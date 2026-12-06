@@ -1,0 +1,15 @@
+{
+  "common": {
+    "preset": "tiny",
+    "steps": 120,
+    "seq_len": 64,
+    "batch_size": 8,
+    "grad_accum": 1,
+    "eval_batches": 5
+  },
+  "arms": [
+    {"name": "baseline_lr3e-3", "lr": 0.003, "seed": 0},
+    {"name": "low_lr1e-3", "lr": 0.001, "seed": 0},
+    {"name": "high_lr6e-3", "lr": 0.006, "seed": 0}
+  ]
+}

@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM 从零到岗位 · 知识原理手册</title>
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --bg-soft: #efeae0;
+    --card: #fffdf8;
+    --ink: #1c2430;
+    --ink-soft: #4c5766;
+    --muted: #7a8494;
+    --line: #ddd6c9;
+    --line-strong: #c9c0b0;
+    --accent: #0f766e;
+    --accent-soft: #d9efec;
+    --blue: #1d4ed8;
+    --blue-soft: #e3ecff;
+    --violet: #6d28d9;
+    --violet-soft: #eee7ff;
+    --amber: #b45309;
+    --amber-soft: #fdf0dc;
+    --rose: #be123c;
+    --rose-soft: #ffe4e9;
+    --slate: #334155;
+    --slate-soft: #e8edf4;
+    --code-bg: #232936;
+    --code-ink: #e8edf4;
+    --shadow: 0 10px 30px rgba(35, 41, 54, .08);
+    --radius: 18px;
+    --max: 980px;
+  }
+  html[data-theme="dark"] {
+    --bg: #11151b;
+    --bg-soft: #171d25;
+    --card: #1a212b;
+    --ink: #e9edf3;
+    --ink-soft: #b7c1ce;
+    --muted: #8b97a7;
+    --line: #2b3542;
+    --line-strong: #3a4655;
+    --accent: #5eead4;
+    --accent-soft: #123a36;
+    --blue: #93b4ff;
+    --blue-soft: #172747;
+    --violet: #c4b5fd;
+    --violet-soft: #2a1f4d;
+    --amber: #fbbf24;
+    --amber-soft: #3b2a0e;
+    --rose: #fda4af;
+    --rose-soft: #401820;
+    --slate: #cbd5e1;
+    --slate-soft: #222d3a;
+    --code-bg: #0b0f14;
+    --code-ink: #dfe7f1;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 500px at 12% -10%, var(--accent-soft), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, var(--blue-soft), transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+      "PingFang SC", "Noto Sans SC", sans-serif;
+    line-height: 1.72;
+    font-size: 16px;
+  }
+  a { color: var(--blue); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--blue) 35%, transparent); }
+  a:hover { border-bottom-color: var(--blue); }
+  code, pre, .mono { font-family: Consolas, "SFMono-Regular", "Cascadia Code", monospace; }
+  code {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    padding: .08em .35em;
+    border-radius: 6px;
+    font-size: .9em;
+  }
+  pre {
+    margin: 0;
+    padding: 16px 18px;
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 12px;
+    overflow-x: auto;
+    line-height: 1.55;
+    font-size: 13.5px;
+    border: 1px solid rgba(255,255,255,.06);
+  }
+  pre code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
+
+  /* ---------- layout ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 1180px; margin: 0 auto; padding: 10px 22px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 210px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--blue));
+    display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px;
+    box-shadow: 0 6px 14px rgba(15, 118, 110, .25);
+  }
+  .brand-title { font-size: 14px; font-weight: 750; letter-spacing: .01em; }
+  .brand-sub { font-size: 11.5px; color: var(--muted); margin-top: -2px; }
+  .nav-wrap { flex: 1; overflow-x: auto; scrollbar-width: none; }
+  .nav-wrap::-webkit-scrollbar { display: none; }
+  .nav-pills { display: flex; gap: 6px; padding: 4px 2px; }
+  .pill {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink-soft);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all .18s ease;
+    font-family: inherit;
+  }
+  .pill:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+  .pill .n { font-weight: 800; opacity: .65; margin-right: 4px; }
+  .pill.active {
+    background: var(--ink); color: var(--bg); border-color: var(--ink);
+    box-shadow: 0 4px 12px rgba(0,0,0,.14);
+  }
+  .pill.active .n { opacity: .8; }
+  .tools { display: flex; gap: 6px; align-items: center; }
+  .icon-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+    border-radius: 10px; width: 34px; height: 34px; cursor: pointer;
+    display: grid; place-items: center; font-size: 15px; transition: all .18s;
+    font-family: inherit;
+  }
+  .icon-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+  .progress-line { height: 3px; background: var(--line); }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--blue));
+    transition: width .3s ease;
+  }
+
+  .shell { max-width: var(--max); margin: 0 auto; padding: 34px 22px 70px; }
+  .stage { display: none; animation: rise .28s ease both; }
+  .stage.active { display: block; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .stage-head { margin-bottom: 22px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 8px;
+  }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.18; margin: 0 0 10px; letter-spacing: -.02em; }
+  h2 { font-size: 24px; line-height: 1.3; margin: 34px 0 12px; letter-spacing: -.01em; }
+  h3 { font-size: 18.5px; margin: 24px 0 8px; }
+  .lede { font-size: 18px; color: var(--ink-soft); max-width: 76ch; margin: 0; }
+  .stage-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .chip {
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+  }
+  .chip.here { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px 24px; box-shadow: var(--shadow); margin: 18px 0;
+  }
+  .card.tight { padding: 18px 20px; }
+  .callout {
+    border-left: 4px solid var(--accent); background: var(--accent-soft);
+    border-radius: 0 12px 12px 0; padding: 14px 18px; margin: 18px 0;
+    color: var(--ink);
+  }
+  .callout.warn { border-color: var(--amber); background: var(--amber-soft); }
+  .callout.key { border-color: var(--blue); background: var(--blue-soft); }
+  .callout .label { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .75; display: block; margin-bottom: 4px; }
+
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+
+  .mini {
+    background: var(--bg-soft); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .mini .k { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .mini .v { font-size: 17px; font-weight: 750; margin-top: 3px; }
+  .mini .d { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14.5px; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--bg-soft); }
+  tr:last-child td { border-bottom: 0; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  ul, ol { padding-left: 1.25em; }
+  li { margin: 5px 0; }
+  .tight-list li { margin: 2px 0; }
+
+  .formula {
+    background: var(--bg-soft); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 18px; margin: 14px 0;
+    font-family: Consolas, "SFMono-Regular", monospace; font-size: 14px;
+    line-height: 1.65; overflow-x: auto; color: var(--ink);
+  }
+  .formula .hl { color: var(--accent); font-weight: 700; }
+  .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 3px; }
+  .frac .top { border-bottom: 1px solid currentColor; padding: 0 4px; }
+  .frac .bot { padding: 0 4px; }
+
+  .svg-wrap { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 16px 0; overflow-x: auto; }
+  .svg-wrap svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  .svg-label { font-family: inherit; font-size: 12px; fill: var(--ink-soft); }
+  .svg-strong { font-family: inherit; font-size: 13px; font-weight: 700; fill: var(--ink); }
+  .svg-accent { fill: var(--accent); }
+  .svg-blue { fill: var(--blue); }
+  .svg-line { stroke: var(--line-strong); stroke-width: 1.5; fill: none; }
+  .svg-dash { stroke: var(--muted); stroke-width: 1.2; fill: none; stroke-dasharray: 4 4; }
+
+  details {
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px;
+    background: var(--card); margin: 10px 0;
+  }
+  details[open] { background: var(--bg-soft); }
+  summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+  summary::marker { color: var(--accent); }
+  details .answer { margin-top: 10px; color: var(--ink-soft); font-size: 14.5px; }
+
+  .stage-foot {
+    display: flex; justify-content: space-between; gap: 12px; align-items: center;
+    margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--line);
+  }
+  .btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 12px; padding: 10px 16px; cursor: pointer; font-size: 14px;
+    font-weight: 650; font-family: inherit; transition: all .18s;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+  .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn.primary:hover { opacity: .92; }
+  .btn:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+  .foot-note { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 18px; }
+
+  .kbd {
+    display: inline-block; border: 1px solid var(--line-strong); border-bottom-width: 2px;
+    border-radius: 6px; padding: 0 5px; font-size: 11.5px; font-family: Consolas, monospace;
+    background: var(--bg-soft); color: var(--ink-soft);
+  }
+  .toc { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin: 16px 0; }
+  @media (max-width: 760px) { .toc { grid-template-columns: 1fr; } }
+  .toc-item {
+    display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft);
+    cursor: pointer; transition: all .18s;
+  }
+  .toc-item:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .toc-num {
+    width: 26px; height: 26px; flex: 0 0 auto; border-radius: 8px;
+    background: var(--card); border: 1px solid var(--line);
+    display: grid; place-items: center; font-weight: 800; font-size: 12px;
+  }
+  .toc-title { font-weight: 700; font-size: 14.5px; line-height: 1.35; }
+  .toc-desc { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .tag { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--line); color: var(--ink-soft); }
+  .tag.core { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .tag.adj { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+  .tag.em { border-color: var(--violet); color: var(--violet); background: var(--violet-soft); }
+
+  .sources { font-size: 13px; color: var(--ink-soft); }
+  .sources li { margin: 4px 0; }
+
+  .hero {
+    padding: 26px 26px 22px; border-radius: 22px; border: 1px solid var(--line);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--card) 84%, var(--accent-soft)), var(--card));
+    box-shadow: var(--shadow);
+  }
+  .hero .big { font-size: clamp(26px, 4vw, 40px); font-weight: 850; line-height: 1.2; letter-spacing: -.02em; margin: 8px 0 10px; }
+  .hero p { color: var(--ink-soft); margin: 0; max-width: 72ch; }
+  .stat-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; }
+  .stat b { font-size: 18px; }
+  .stat span { font-size: 12px; color: var(--muted); display: block; }
+
+  @media print {
+    .topbar, .stage-foot, .tools { display: none !important; }
+    .stage { display: block !important; page-break-after: always; }
+    body { background: #fff; }
+    .card { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">AI</div>
+      <div>
+        <div class="brand-title">LLM 从零到岗位</div>
+        <div class="brand-sub">知识原理手册 · 2026</div>
+      </div>
+    </div>
+    <div class="nav-wrap"><nav class="nav-pills" id="navPills" aria-label="阶段导航"></nav></div>
+    <div class="tools">
+      <button class="icon-btn" id="themeBtn" title="切换明暗主题" aria-label="切换明暗主题">◐</button>
+    </div>
+  </div>
+  <div class="progress-line"><div class="progress-fill" id="progressFill"></div></div>
+</header>
+
+<main class="shell" id="main">
+
+  <!-- ============================== STAGE 0 ============================== -->
+  <section class="stage active" id="stage-0" data-title="神经网络与反向传播" data-short="神经网络" data-phase="foundation">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot"></span> Stage 0 · 起点</div>
+      <h1>从一个人工神经元，到能训练的网络</h1>
+      <p class="lede">这是 Month 1 的内容，也是整张地图的地基：一个线性层、一个非线性激活、一个损失函数，以及把误差一层层传回去的反向传播。把这四个东西真正看懂，后面所有 Transformer、MoE、RL 都只是更大的同一种机器。</p>
+      <div class="stage-meta">
+        <span class="chip here">你在这里 · Month 1</span>
+        <span class="chip">预计 6–8 小时</span>
+        <span class="chip">对应脚手架：month_01_backprop_numpy</span>
+      </div>
+    </div>
+
+    <div class="card tight">
+      <h2 style="margin-top:0">怎么用这本手册</h2>
+      <p style="margin-top:0">14 个阶段，每个阶段是一篇可独立阅读的短章：先看“为什么需要”，再跟公式和例子，最后做自检。顶部按钮切换阶段，左右方向键也能翻页；支持明暗主题。</p>
+      <div class="grid3">
+        <div class="mini"><div class="k">零基础线性学</div><div class="v">0 → 1 → 2 → 3 …</div><div class="d">每阶段先读原理，再跑对应脚手架；卡住就回到上一阶段的自检。</div></div>
+        <div class="mini"><div class="k">赶面试</div><div class="v">12 → 11 → 6 → 5</div><div class="d">先看速查卡和面试页，再补系统/MoE 薄弱项；用 <code>month_16_interview_drills</code> 限时刷题。</div></div>
+        <div class="mini"><div class="k">做项目</div><div class="v">8 → 9 → 6 → 7</div><div class="d">按预训练研究闭环走；需要显存/吞吐时回 Stage 6/7，需要评估时回 Stage 9。</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>0.1 为什么需要“层”和“非线性”</h2>
+      <p>一个线性层只能做一件事：把输入向量旋转、缩放、平移。如果网络里只有线性层，无论叠多少层，整体仍然是一个线性函数——它画不出弯曲的决策边界。ReLU 这样的非线性激活把线性结果“折”一下，多层叠加后才具备逼近复杂函数的能力。</p>
+      <div class="formula">
+        单层线性：<span class="hl">z = W x + b</span><br>
+        批量形式：<span class="hl">Z = X W + b</span>　（X 的每一行是一个样本，b 广播到每一行）<br>
+        激活：<span class="hl">a = ReLU(z) = max(0, z)</span>
+      </div>
+      <div class="grid3">
+        <div class="mini"><div class="k">线性层</div><div class="v">学“怎么组合特征”</div><div class="d">W 的每一列是一个可学习的特征探测器</div></div>
+        <div class="mini"><div class="k">ReLU</div><div class="v">学“什么时候响应”</div><div class="d">负半轴输出 0，正半轴原样通过</div></div>
+        <div class="mini"><div class="k">堆叠</div><div class="v">分段线性逼近</div><div class="d">层数越多，能折出的分段越多</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>0.2 两层网络的前向：把形状走一遍</h2>
+      <p>本月的网络只有两层“可学习”的线性变换，中间夹一个 ReLU，最后用 sigmoid 输出一个概率。输入是二维点，隐藏层 32 维，输出 1 维。</p>
+      <div class="formula">
+        z1 = X @ W1 + b1　　X (N,2) · W1 (2,32) · b1 (1,32) → z1 (N,32)<br>
+        a1 = ReLU(z1)　　　　→ (N,32)<br>
+        z2 = a1 @ W2 + b2　　W2 (32,1) · b2 (1,1) → z2 (N,1)<br>
+        p  = sigmoid(z2)　　　预测“属于类别 1”的概率，形状 (N,1)
+      </div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 720 190" role="img" aria-label="两层网络结构图">
+          <circle cx="60" cy="60" r="14" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+          <circle cx="60" cy="110" r="14" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+          <text x="60" y="150" text-anchor="middle" class="svg-label">输入 x (2)</text>
+          <circle cx="250" cy="40" r="13" fill="none" stroke="var(--blue)" stroke-width="2"/>
+          <circle cx="250" cy="85" r="13" fill="none" stroke="var(--blue)" stroke-width="2"/>
+          <circle cx="250" cy="130" r="13" fill="none" stroke="var(--blue)" stroke-width="2"/>
+          <circle cx="250" cy="170" r="13" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="250" y="195" text-anchor="middle" class="svg-label">隐藏层 a1 (32) · ReLU</text>
+          <circle cx="470" cy="85" r="15" fill="none" stroke="var(--violet)" stroke-width="2.5"/>
+          <text x="470" y="125" text-anchor="middle" class="svg-label">logit z2 (1)</text>
+          <circle cx="620" cy="85" r="17" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
+          <text x="620" y="90" text-anchor="middle" class="svg-strong">p</text>
+          <text x="620" y="125" text-anchor="middle" class="svg-label">sigmoid → 概率</text>
+          <path d="M74 60 L237 40 M74 60 L237 85 M74 60 L237 130 M74 110 L237 40 M74 110 L237 85 M74 110 L237 130" class="svg-line"/>
+          <path d="M263 40 L455 85 M263 85 L455 85 M263 130 L455 85" class="svg-line"/>
+          <path d="M485 85 L603 85" class="svg-line"/>
+          <text x="150" y="20" class="svg-label">W1, b1</text>
+          <text x="360" y="70" class="svg-label">W2, b2</text>
+        </svg>
+      </div>
+      <p>关键习惯：<b>每写一行，就在旁边标形状</b>。反向传播 90% 的错误都能在形状对不上的那一刻被抓出来。</p>
+    </div>
+
+    <div class="card">
+      <h2>0.3 损失：交叉熵在惩罚什么</h2>
+      <p>二分类用二元交叉熵（BCE）。真实标签 y 是 0 或 1，预测概率 p 越接近正确答案，损失越小；越自信地答错，惩罚越重（对数会放大这种惩罚）。</p>
+      <div class="formula">
+        L = − (1/N) Σ<sub>i</sub> [ y<sub>i</sub> log p<sub>i</sub> + (1 − y<sub>i</sub>) log(1 − p<sub>i</sub>) ]
+      </div>
+      <table>
+        <tr><th>真实 y</th><th>预测 p</th><th>单样本损失</th><th>直觉</th></tr>
+        <tr><td>1</td><td>0.99</td><td class="num">0.01</td><td>几乎答对，几乎不罚</td></tr>
+        <tr><td>1</td><td>0.50</td><td class="num">0.69</td><td>完全不确定</td></tr>
+        <tr><td>1</td><td>0.01</td><td class="num">4.61</td><td>自信地答错，重罚</td></tr>
+      </table>
+      <div class="callout key"><span class="label">关键配对</span>Sigmoid + BCE 的梯度会化成非常干净的形式：<code>dL/dz2 = (p − y) / N</code>。Sigmoid 的导数被 BCE 的分母约掉了。这不是巧合，而是这套组合被广泛使用的原因之一。</div>
+    </div>
+
+    <div class="card">
+      <h2>0.4 反向传播：链式法则的矩阵版</h2>
+      <p>反向传播不是新算法，就是微积分里的链式法则，只不过用矩阵批量计算。下面每一行都可以从“上游梯度 × 局部导数”推出来；先自己推，再对照。</p>
+      <div class="formula">
+        dz2 = (p − y) / N　　　　　　　　　(N,1)<br>
+        dW2 = a1<sup>T</sup> @ dz2　　　　　　　(32,1)　← 对 N 个样本累加<br>
+        db2 = sum(dz2, axis=0)　　　　　　(1,1)<br>
+        da1 = dz2 @ W2<sup>T</sup>　　　　　　(N,32)<br>
+        dz1 = da1 * (z1 &gt; 0)　　　　　　(N,32)　← ReLU 门控：负半轴梯度置零<br>
+        dW1 = X<sup>T</sup> @ dz1　　　　　　　(2,32)<br>
+        db1 = sum(dz1, axis=0)　　　　　　(1,32)
+      </div>
+      <div class="callout warn"><span class="label">最容易错的两处</span>① <code>dz1</code> 必须乘 ReLU 的 0/1 掩码，跳过它等于把隐藏层当成了恒等映射；② loss 用了 <code>mean</code>，<code>dz2</code> 里已经有 <code>1/N</code>，所以 <code>db</code> 用 <code>sum</code> 而不是再求一次 <code>mean</code>。</div>
+      <h3>为什么 dW2 要转置</h3>
+      <p>前向是 <code>z2 = a1 @ W2</code>。对 <code>W2</code> 求导时，每个样本的 <code>a1[n,:]</code> 都要和该样本的 <code>dz2[n,:]</code> 做外积再累加，写成矩阵就是 <code>a1.T @ dz2</code>。求 <code>da1</code> 时则反过来：<code>dz2 @ W2.T</code>。记住规则：<code>Y = A @ B</code>，则 <code>dA = G @ B.T</code>，<code>dB = A.T @ G</code>。</p>
+    </div>
+
+    <div class="card">
+      <h2>0.5 训练循环：四行代码的闭环</h2>
+      <pre><code>for step in range(steps):
+    z2 = net.forward(X)          # 1. 前向：算预测
+    loss = net.loss(y)           # 2. 损失：算错得多离谱
+    grads = net.backward(X, y)   # 3. 反向：算每个参数的梯度
+    for p, g in zip(params, grads):
+        p -= lr * g              # 4. 更新：沿梯度反方向走一小步</code></pre>
+      <p>学习率 <code>lr</code> 决定每步走多远：太大容易震荡/发散，太小收敛慢。梯度范数 <code>||dW||</code> 是观察训练是否健康的一个窗口——本月要求你先写下“梯度范数会怎么变”的预测，再对照曲线，这就是预测—校准训练的起点。</p>
+    </div>
+
+    <div class="card">
+      <h2>0.6 梯度检查：为什么数值梯度能抓住错误</h2>
+      <p>解析梯度（你手推的公式）可能写错。数值梯度用中心差分近似：</p>
+      <div class="formula">
+        ∂L/∂θ ≈ [ L(θ + ε) − L(θ − ε) ] / (2ε)　　（ε 取 1e-5 量级）
+      </div>
+      <p>它对每个参数单独扰动，慢但几乎不会错。把解析梯度和数值梯度做相对误差比较：<code>||g_analytic − g_numeric|| / (||g_numeric|| + 1e-10)</code>。通常小于 <code>1e-4</code> 就认为实现正确。这是本月的“判卷器”。</p>
+      <div class="callout"><span class="label">本地文件</span><a href="learning_env/scaffold/month_01_backprop_numpy/two_layer_net.py">two_layer_net.py</a> 是你的实现起点；<a href="learning_env/scaffold/month_01_backprop_numpy/gradient_check.py">gradient_check.py</a> 内置了正确参考实现，会先用数值梯度验证它自己，再来评判你。</div>
+    </div>
+
+    <div class="card">
+      <h2>0.7 自检：现在应该能回答</h2>
+      <details><summary>如果把 ReLU 换成恒等函数，网络还能拟合异或（XOR）吗？</summary><div class="answer">不能。没有非线性，多层线性变换仍然等价于一个线性变换，XOR 不是线性可分的。ReLU 提供了分段线性折点。</div></details>
+      <details><summary>为什么 <code>dz1 = da1 * (z1 &gt; 0)</code> 里的掩码用的是 z1 而不是 a1？</summary><div class="answer">两者等价（a1 = max(0,z1)，a1 &gt; 0 当且仅当 z1 &gt; 0），但 z1 是 ReLU 的输入，语义上更直接：判断“这个神经元激活前是否为正”。</div></details>
+      <details><summary>loss 从 mean 改成 sum，backward 要怎么改？</summary><div class="answer">dz2 不能再除 N；所有依赖 dz2 的梯度会整体放大 N 倍。要么保持 mean+1/N，要么 sum+不除 N，两者必须配套。</div></details>
+      <details><summary>数值梯度检查通过，是否说明模型一定训练得好？</summary><div class="answer">不。它只说明“你实现的梯度”和“你实现的 loss”一致；如果 loss 定义错了、数据错了、学习率错了，梯度检查仍可能通过。它检查的是一致性，不是正确性。</div></details>
+    </div>
+
+    <div class="card">
+      <h2>0.8 记录约定：先预测，后观察，再判定</h2>
+      <p>Month 01 不只要把网络跑通，还要练“预测—校准”：训练前写下可证伪的预测，训练后记录实际事实，并判断自己错在哪。每个 entry 是<strong>同一个实验的一个观测对象</strong>（如 loss 曲线、<code>|dW2|</code> vs <code>|dW1|</code>），不是不同数据集或重复实验。</p>
+      <table>
+        <tr><th>字段</th><th>写什么</th><th>示例</th></tr>
+        <tr><td>观测对象</td><td>这条记录在看什么</td><td>loss 曲线形状</td></tr>
+        <tr><td>expected / reason</td><td>可证伪的预测 + 机制理由</td><td>前 20% 步快速下降；两类点几乎可分</td></tr>
+        <tr><td>direction</td><td>趋势/大小关系</td><td>单调下降；早期 dW2 &gt; dW1</td></tr>
+        <tr><td>observed</td><td>实验后的实际事实（数字/形状）</td><td>0.679 → 0.081（step 10）→ 0.0435（step 3000）</td></tr>
+        <tr><td>deviation</td><td>预测 vs 实际的判定</td><td>偏悲观（实际降得比预期快）</td></tr>
+      </table>
+      <p>判定五档：<code>基本吻合</code>、<code>偏乐观</code>、<code>偏悲观</code>、<code>方向错误</code>、<code>模糊不可判</code>。完整说明见 <a href="README.md">README.md</a> 的“记录约定”；Month 01 的记录在 <a href="learning_env/scaffold/month_01_backprop_numpy/artifacts/predictions.json">predictions.json</a>。</p>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" disabled>← 上一阶段</button>
+      <button class="btn primary" data-next="1">下一阶段：Transformer 与自注意力 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 1 ============================== -->
+  <section class="stage" id="stage-1" data-title="Transformer 与自注意力" data-short="Transformer" data-phase="architecture">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--blue)"></span> Stage 1 · 架构基础</div>
+      <h1>Transformer：让每个 token 自己决定看谁</h1>
+      <p class="lede">RNN 按顺序读序列，长距离依赖要经过很多步；注意力把“看哪里”变成一次矩阵乘法，所有位置可以并行计算。Stage 1 把自注意力、多头、残差、LayerNorm、FFN 和因果掩码连成一条完整的计算链。</p>
+      <div class="stage-meta">
+        <span class="chip">对应 Month 02</span>
+        <span class="chip">预计 10–14 小时</span>
+        <span class="chip">对应脚手架：month_02_transformer_mha</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1.1 从 token 到向量</h2>
+      <p>文本先被 tokenizer 切成 token（子词/字符），每个 token id 查表得到 <code>d_model</code> 维向量。没有位置信息时，注意力对“打乱顺序”是等变的——所以还需要位置编码（下一阶段展开 RoPE）。</p>
+      <div class="formula">
+        X = Embedding(token_ids) + PositionEncoding　　→ (B, T, d_model)
+      </div>
+      <p>B 是 batch，T 是序列长度，d_model 是隐藏维度。后续所有操作的形状都以这三个量为基准。</p>
+    </div>
+
+    <div class="card">
+      <h2>1.2 自注意力：Query、Key、Value</h2>
+      <p>每个位置的向量会产生三个角色：Query（我想找什么）、Key（我能提供什么）、Value（我实际携带的信息）。用 Q 和 K 的相似度决定“看谁”，再把 V 加权求和。</p>
+      <div class="formula">
+        Q = X W<sub>Q</sub>　K = X W<sub>K</sub>　V = X W<sub>V</sub>　（各自 (B,T,d_model)）<br><br>
+        scores = Q K<sup>T</sup> / √d<sub>k</sub>　　→ (B,T,T)<br>
+        attn = softmax(scores, dim=−1)<br>
+        out = attn V　　　　　　　　　→ (B,T,d<sub>v</sub>)
+      </div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 760 220" role="img" aria-label="自注意力计算流程图">
+          <rect x="18" y="78" width="110" height="58" rx="12" fill="none" stroke="var(--line-strong)" stroke-width="2"/>
+          <text x="73" y="103" text-anchor="middle" class="svg-strong">X (B,T,d)</text>
+          <text x="73" y="122" text-anchor="middle" class="svg-label">输入序列</text>
+          <rect x="180" y="18" width="110" height="52" rx="12" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="2"/>
+          <text x="235" y="49" text-anchor="middle" class="svg-strong">Q</text>
+          <rect x="180" y="82" width="110" height="52" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="235" y="113" text-anchor="middle" class="svg-strong">K</text>
+          <rect x="180" y="146" width="110" height="52" rx="12" fill="var(--violet-soft)" stroke="var(--violet)" stroke-width="2"/>
+          <text x="235" y="177" text-anchor="middle" class="svg-strong">V</text>
+          <path d="M128 100 L178 44 M128 107 L178 108 M128 114 L178 172" class="svg-line"/>
+          <text x="150" y="70" class="svg-label">Wq/Wk/Wv</text>
+          <rect x="350" y="55" width="130" height="50" rx="12" fill="none" stroke="var(--line-strong)" stroke-width="2"/>
+          <text x="415" y="77" text-anchor="middle" class="svg-strong">QKᵀ/√dk</text>
+          <text x="415" y="95" text-anchor="middle" class="svg-label">相似度矩阵 (T,T)</text>
+          <rect x="350" y="130" width="130" height="46" rx="12" fill="none" stroke="var(--line-strong)" stroke-width="2"/>
+          <text x="415" y="158" text-anchor="middle" class="svg-strong">softmax</text>
+          <rect x="540" y="86" width="150" height="52" rx="12" fill="none" stroke="var(--line-strong)" stroke-width="2"/>
+          <text x="615" y="108" text-anchor="middle" class="svg-strong">attn @ V</text>
+          <text x="615" y="126" text-anchor="middle" class="svg-label">加权求和 → (B,T,d)</text>
+          <path d="M290 44 L348 70 M290 108 L348 80" class="svg-line"/>
+          <path d="M290 172 L348 150" class="svg-line"/>
+          <path d="M480 80 L538 104" class="svg-line"/>
+          <path d="M480 153 L538 120" class="svg-line"/>
+          <path d="M290 108 L348 150" class="svg-line"/>
+          <path d="M290 172 L348 158" class="svg-line"/>
+        </svg>
+      </div>
+      <div class="callout key"><span class="label">为什么除以 √dk</span>如果 Q、K 的每个分量独立、均值 0、方差 1，点积的方差约为 dk。dk 越大，logits 的绝对值越大，softmax 越容易饱和成“几乎 one-hot”，梯度变小。除以 √dk 把方差拉回 1 量级，训练更稳定。</div>
+    </div>
+
+    <div class="card">
+      <h2>1.3 多头：并行地看不同的关系</h2>
+      <p>一个注意力头只能学一种“相似度”。多头把 d_model 切成 H 份，每份 dk = d_model/H，各自做注意力，最后拼接再投影。不同头可以分别关注局部、全局、语法、指代等不同模式。</p>
+      <div class="formula">
+        head<sub>i</sub> = Attention(X W<sub>Q,i</sub>, X W<sub>K,i</sub>, X W<sub>V,i</sub>)　　→ (B,T,dk)<br>
+        out = Concat(head<sub>1</sub>, …, head<sub>H</sub>) W<sub>O</sub>　　→ (B,T,d_model)
+      </div>
+      <p>工程实现里通常先算完整的 Q/K/V，再 reshape 成 <code>(B,T,H,dk)</code>，transpose 成 <code>(B,H,T,dk)</code>，让 H 进入 batch 维并行计算。</p>
+    </div>
+
+    <div class="card">
+      <h2>1.4 因果掩码：只能看过去</h2>
+      <p>语言模型在预测第 t 个 token 时不能偷看 t+1 及之后。做法是在 softmax 之前，把未来位置的 score 加上一个很大的负数（如 −1e9），softmax 后这些位置的概率就接近 0。</p>
+      <div class="formula">
+        scores<sub>i,j</sub> = −∞（j &gt; i，causal）　⇒　attn<sub>i,j</sub> ≈ 0
+      </div>
+      <div class="callout warn"><span class="label">顺序不能反</span>必须先 mask 再 softmax。如果在 softmax 之后才把未来位置置零，剩余位置的概率和不再是 1，输出尺度会错。</div>
+    </div>
+
+    <div class="card">
+      <h2>1.5 一个 Transformer block 的完整形状</h2>
+      <p>现代 decoder-only LLM 的每个 block 大致是：Pre-LN → 多头注意力 → 残差 → Pre-LN → FFN → 残差。残差让梯度有一条“高速公路”直接回传，LayerNorm 稳定每层的数值尺度。</p>
+      <pre><code>x = x + MHA(LayerNorm(x))     # 注意力子层 + 残差
+x = x + FFN(LayerNorm(x))     # 前馈子层 + 残差
+# FFN: Linear(d_model -> d_ff) -> SiLU/GELU -> Linear(d_ff -> d_model)
+# 通常 d_ff ≈ 4 * d_model，SwiGLU 结构下会调整比例</code></pre>
+      <table>
+        <tr><th>张量</th><th>形状</th><th>说明</th></tr>
+        <tr><td>X</td><td class="num">(B, T, d_model)</td><td>输入序列</td></tr>
+        <tr><td>Q / K / V</td><td class="num">(B, H, T, dk)</td><td>分头后</td></tr>
+        <tr><td>scores / attn</td><td class="num">(B, H, T, T)</td><td>每个头一张 T×T 注意力图</td></tr>
+        <tr><td>head 输出</td><td class="num">(B, T, d_model)</td><td>拼接并过 W_O</td></tr>
+        <tr><td>logits</td><td class="num">(B, T, vocab)</td><td>最后线性层</td></tr>
+      </table>
+      <p>计算复杂度：注意力部分 <code>O(T² · d_model)</code>，FFN 部分 <code>O(T · d_model · d_ff)</code>。T 很大时，T² 项主导——这也是长上下文和 KV cache 问题的根源。</p>
+    </div>
+
+    <div class="card">
+      <h2>1.6 Pre-LN 与 Post-LN</h2>
+      <p>Post-LN 把 LayerNorm 放在残差相加之后（原始 Transformer），深层网络训练更不稳定；Pre-LN 放在子层之前、残差路径上不经过 LN，梯度可以直接回传，是现代 LLM 的主流。代价是表达能力和数值行为略有不同，实际训练常配合 warmup。</p>
+      <div class="callout"><span class="label">面试常问</span>“为什么 Pre-LN 更容易训练？”——因为残差主干上是一条恒等路径，反向传播时梯度不需要反复穿过 LayerNorm 的雅可比，深层梯度更稳定。</div>
+    </div>
+
+    <div class="card">
+      <h2>1.7 MHA backward：链式法则的矩阵版</h2>
+      <p>Month 02 不只要 forward 对齐，还要手写 backward 并用数值梯度检查。下面按单头写，多头只是把 head 维并行化；<code>Y = concat(O) W<sub>O</sub></code>，上游梯度是 <code>dY</code>。</p>
+      <div class="formula">
+        dW<sub>O</sub> = concat<sup>T</sup> dY；dconcat = dY W<sub>O</sub><sup>T</sup><br>
+        dO = dconcat（每个 head 切片）<br>
+        dA = dO V<sup>T</sup>；dV = A<sup>T</sup> dO<br>
+        dS = A ⊙ (dA − sum(dA ⊙ A, axis=−1, keepdims=True)) / √d<sub>k</sub><br>
+        dQ = dS K；dK = dS<sup>T</sup> Q<br>
+        dW<sub>Q</sub> = X<sup>T</sup> dQ；dW<sub>K</sub> = X<sup>T</sup> dK；dW<sub>V</sub> = X<sup>T</sup> dV
+      </div>
+      <p>两个容易错的点：① softmax 的雅可比不是逐元素乘，而是 <code>A ⊙ (dA − row_sum(dA ⊙ A))</code>；② causal mask 位置在 softmax 前被置为 −∞，backward 时这些位置的 <code>dS</code> 也必须置零。用 <a href="learning_env/scaffold/month_02_transformer_mha/backward_lab.py">backward_lab.py</a> 的中心差分检查，四组参数相对误差应在 1e-6 以下。</p>
+    </div>
+
+    <div class="card">
+      <h2>1.8 自检</h2>
+      <details><summary>为什么注意力要分多头，而不是一个 d_model 维的大头？</summary><div class="answer">单个 softmax 只能产生一种注意力分布；多头让模型在不同子空间里同时学习不同的关系模式，再把信息拼接。参数量相近，但表达更丰富。</div></details>
+      <details><summary>如果去掉缩放 1/√dk，会发生什么？</summary><div class="answer">dk 较大时 logits 方差大，softmax 容易饱和，梯度接近 0，训练不稳定/收敛慢。缩放让 logits 方差回到 O(1)。</div></details>
+      <details><summary>因果掩码为什么必须在 softmax 之前？</summary><div class="answer">softmax 的分母是所有位置的指数和。先 mask 再 softmax，未来位置的概率才严格为 0 且其余概率归一化；后 mask 会破坏归一化。</div></details>
+      <details><summary>注意力复杂度为什么是 O(T²)？</summary><div class="answer">QKᵀ 要计算 T×T 个相似度，每个是 dk 维点积；softmax 和加权求和也是 T² 量级。T 翻倍，这部分计算和显存约翻 4 倍。</div></details>
+      <details><summary>softmax 的 backward 为什么不能直接 A ⊙ dA？</summary><div class="answer">softmax 的每个输出都依赖整行输入，雅可比是稠密的。正确形式是 <code>dS = A ⊙ (dA − row_sum(dA ⊙ A))</code>；直接逐元素乘会漏掉“整行归一化”的梯度贡献。</div></details>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="0">← 上一阶段</button>
+      <button class="btn primary" data-next="2">下一阶段：注意力变体与位置编码 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 2 ============================== -->
+  <section class="stage" id="stage-2" data-title="注意力变体与位置编码" data-short="注意力变体" data-phase="architecture">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--blue)"></span> Stage 2 · 架构变体</div>
+      <h1>MHA、GQA、MLA：在质量与 KV cache 之间做选择</h1>
+      <p class="lede">标准多头注意力要为每个 token、每一层、每个头保存 K 和 V。上下文越长、并发越高，KV cache 越快成为显存瓶颈。MQA/GQA 用“共享 KV 头”换显存，MLA 用“低秩压缩”换显存，RoPE 则解决位置信息。这一页把三者的原理、公式和取舍讲清楚。</p>
+      <div class="stage-meta">
+        <span class="chip">对应 Month 03</span>
+        <span class="chip">预计 10–12 小时</span>
+        <span class="chip">对应脚手架：month_03_attention_variants</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2.1 问题：KV cache 为什么贵</h2>
+      <p>自回归生成时，每生成一个新 token，都要把它和之前所有 token 的 K/V 做注意力。为了避免重复计算，推理框架会把历史 K/V 缓存起来。标准 MHA 的 cache 大小是：</p>
+      <div class="formula">
+        cache = 2 × batch × seq_len × n_layers × n_kv_heads × head_dim × dtype_bytes<br>
+        <span class="hl">n_kv_heads = n_heads</span>（MHA）
+      </div>
+      <p>以 Llama-3-8B 为例（32 层、32 头、8 个 KV 头、head_dim=128、fp16）：每 token 的 cache 是 128 KiB；8K 上下文、batch=1 就要 1 GiB；如果 batch=32、32K 上下文，cache 会超过 128 GiB。这还没算权重和激活。</p>
+      <div class="callout key"><span class="label">关键洞察</span>推理的显存瓶颈往往不是模型权重，而是 KV cache；长上下文和高并发会把这个问题放大。所有 attention 变体本质上都在回答：<b>能不能少存一点 K/V，同时别把质量掉太多？</b></div>
+    </div>
+
+    <div class="card">
+      <h2>2.2 MQA 与 GQA：共享 KV 头</h2>
+      <p><b>MQA（Multi-Query Attention）</b>让所有 query 头共享同一组 K/V，cache 直接降到 1/n_heads。代价是多个头被迫看同一份键值，表达能力下降，训练也可能更不稳定。</p>
+      <p><b>GQA（Grouped-Query Attention）</b>是折中：把 query 头分成若干组，每组共享一组 K/V。设 <code>n_heads=32</code>、<code>n_kv_heads=8</code>，就是 4 个 query 头共享 1 组 K/V，cache 降到 1/4。</p>
+      <div class="formula">
+        cache 比例 = n_kv_heads / n_heads<br>
+        MHA: n_kv_heads = n_heads　→ 1×<br>
+        GQA: 1 &lt; n_kv_heads &lt; n_heads　→ 例如 1/4×<br>
+        MQA: n_kv_heads = 1　→ 1/n_heads×
+      </div>
+      <p>前向时把 K/V 沿头维复制 <code>n_heads / n_kv_heads</code> 次，再和 Q 做注意力。参数量上，Wk/Wv 的输出维度从 <code>n_heads·dk</code> 降到 <code>n_kv_heads·dk</code>，所以权重也略小。GQA 目前是开源模型最常用的折中：Llama 3 的 8B/70B/405B 分别用 32/64/128 个 query heads，统一 8 个 KV heads；Mistral 7B 也用 GQA + 滑窗。</p>
+    </div>
+
+    <div class="card">
+      <h2>2.3 MLA：把 K/V 压成一个低秩潜向量</h2>
+      <p><b>MLA（Multi-head Latent Attention）</b>由 DeepSeek-V2 提出。它不直接缓存每个头的 K/V，而是先把隐藏状态压缩成一个低维潜向量 <code>c</code>，缓存 <code>c</code>；需要时再用上投影还原出 K 和 V。</p>
+      <div class="formula">
+        c<sub>t</sub><sup>KV</sup> = W<sub>DKV</sub> h<sub>t</sub>　　　　（下投影，d_model → d<sub>c</sub>）<br>
+        k<sub>t</sub><sup>C</sup> = W<sub>UK</sub> c<sub>t</sub><sup>KV</sup>　　（上投影还原 K）<br>
+        v<sub>t</sub><sup>C</sup> = W<sub>UV</sub> c<sub>t</sub><sup>KV</sup>　　（上投影还原 V）<br>
+        另外保留一个解耦的 RoPE key：k<sub>t</sub><sup>R</sup> ∈ R<sup>d<sub>rope</sub></sup>
+      </div>
+      <p>缓存里只存 <code>c_t</code> 和 <code>k_t^R</code>，每个 token 每层是 <code>d_c + d_rope</code> 个元素，而不是 <code>2·n_heads·dk</code>。DeepSeek-V2 论文的配置量级是 <code>d_c=512</code>、<code>d_rope=64</code>；具体层数/头数请以官方论文和 config 为准。直观上，它把“每个头各存一份 K/V”换成了“所有头共享一份压缩表示”。</p>
+      <div class="callout warn"><span class="label">MLA 不是“更极端的 MQA”</span>MQA 是让多个头共享同一组 K/V，信息损失是“头之间被迫一致”；MLA 是先压缩再还原，信息损失来自低秩瓶颈，但每个头仍可以有自己的上投影。两者的取舍不同，不能简单说谁更省谁更好。</div>
+    </div>
+
+    <div class="card">
+      <h2>2.4 RoPE：用旋转编码相对位置</h2>
+      <p>注意力本身对顺序不敏感。RoPE（Rotary Position Embedding）把位置信息编码进 Q/K 的旋转角度：位置 t 的向量旋转 <code>t·θ</code>，位置差为 Δ 的两个向量点积只依赖 Δ，不依赖绝对位置。</p>
+      <div class="formula">
+        q<sub>t</sub> = R(tθ) q　　k<sub>s</sub> = R(sθ) k<br>
+        q<sub>t</sub><sup>T</sup> k<sub>s</sub> = q<sup>T</sup> R((s−t)θ) k　　→ 只依赖相对距离 s−t
+      </div>
+      <p>实现上把 head_dim 两两配对，用 cos/sin 做二维旋转。RoPE 不增加参数，外推性也比学习式位置编码好，因此成为主流 LLM 的默认选择。</p>
+      <h3>长上下文外推</h3>
+      <p>直接超出训练长度时，旋转角会进入训练时没见过的范围，注意力模式退化。常见做法：</p>
+      <ul class="tight-list">
+        <li><b>位置插值（PI）</b>：把位置缩放到训练范围内；</li>
+        <li><b>NTK-aware 缩放</b>：按频率调整 base，让低频维度变化更慢；</li>
+        <li><b>YaRN</b>：组合不同频率的缩放，并对 attention 温度做修正。</li>
+      </ul>
+      <p>这些方法能让模型“撑到”更长上下文，但不等于真正学会了长距离依赖；后者需要长上下文数据训练和评估。</p>
+    </div>
+
+    <div class="card">
+      <h2>2.5 稀疏、滑窗、线性与混合注意力</h2>
+      <p>标准注意力是 O(T²)。长上下文下，工业界常用几类替代/补充：</p>
+      <table>
+        <tr><th>类型</th><th>核心思想</th><th>代表</th><th>取舍</th></tr>
+        <tr><td>滑动窗口</td><td>每个 token 只看最近 W 个位置</td><td>Mistral 7B 的 SWA、Longformer</td><td>局部强、全局弱；常与少量全局 token 混用</td></tr>
+        <tr><td>稀疏注意力</td><td>只计算部分 token 对</td><td>DeepSeek 的 NSA / DSA、Block-Sparse</td><td>需要学习/设计选择模式，kernel 复杂</td></tr>
+        <tr><td>线性注意力</td><td>用核函数改写 softmax，使复杂度降到 O(T)</td><td>Linear Attention、RetNet、GLA</td><td>表达力和训练稳定性是难点</td></tr>
+        <tr><td>状态空间/混合</td><td>用 SSM 处理长序列，少量注意力补全局</td><td>Mamba-2、Jamba、Nemotron-H</td><td>生态和工具链仍在成熟</td></tr>
+      </table>
+      <p>两个可核实的 2025 年例子：<b>NSA（Native Sparse Attention）</b>把压缩块、选中块和滑动窗口用学习到的 gate 组合，论文报告 27B/3B 激活的 MoE 在 64K 解码上最高 11.6× 加速；<b>DSA（DeepSeek Sparse Attention）</b>用 lightning indexer 选 top-k=2048 个 KV token，把注意力从 O(L²) 降到 O(L·k)，V3.2-Exp 用约 943.7B token 做稀疏训练。2026 年的 DeepSeek-V4 进一步用滑窗 + CSA + HCA 交错支持 1M 上下文（以官方 config/论文为准）。</p>
+      <p>这些不是“替代 Transformer”的单一答案，而是按场景组合：短序列用稠密注意力，长序列用滑窗+稀疏/全局 token，超长序列用线性/SSM 混合。</p>
+    </div>
+
+    <div class="card">
+      <h2>2.6 选型速查</h2>
+      <table>
+        <tr><th>场景</th><th>优先选择</th><th>理由</th></tr>
+        <tr><td>通用开源 LLM</td><td>GQA + RoPE</td><td>质量接近 MHA，cache 省 4–8 倍，生态成熟</td></tr>
+        <tr><td>推理成本极敏感</td><td>MQA 或 GQA（更少 KV 头）</td><td>cache 最小，但需评估质量损失</td></tr>
+        <tr><td>超长上下文 / 高并发</td><td>MLA 或稀疏/滑窗</td><td>压缩 cache 或减少计算量</td></tr>
+        <tr><td>长序列、低延迟</td><td>线性/SSM 混合</td><td>O(T) 或近似线性，但需训练适配</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>2.7 自检</h2>
+      <details><summary>GQA 的 cache 为什么是 MHA 的 n_kv_heads/n_heads？</summary><div class="answer">MHA 每个 query 头都有自己的 K/V；GQA 每 n_heads/n_kv_heads 个 query 头共享一组 K/V，所以 K/V 的存储量按 KV 头数计，比例就是 n_kv_heads/n_heads。计算时再复制到每个 query 头。</div></details>
+      <details><summary>MLA 缓存的是什么？为什么能省？</summary><div class="answer">缓存低秩潜向量 c 和解耦的 RoPE key，而不是每个头的完整 K/V。每个 token 每层只存 d_c + d_rope 个元素；需要时用上投影还原 K/V。省的是 cache 带宽和显存，代价是低秩压缩带来的表达能力损失和额外的投影计算。</div></details>
+      <details><summary>RoPE 为什么能编码相对位置？</summary><div class="answer">旋转矩阵满足 R(a)R(b)=R(a+b)，所以 q_t 与 k_s 的点积只依赖两者旋转角之差 (s−t)θ，与绝对位置无关。这是“相对位置”性质。</div></details>
+      <details><summary>位置插值和 YaRN 解决了什么，没解决什么？</summary><div class="answer">它们让模型在超出训练长度时仍能保持合理的注意力分布，缓解“外推崩溃”；但没有教模型使用远距离信息，真正的长距离能力仍需要长上下文数据训练和评测。</div></details>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="1">← 上一阶段</button>
+      <button class="btn primary" data-next="3">下一阶段：训练目标与优化 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 3 ============================== -->
+  <section class="stage" id="stage-3" data-title="训练目标、优化与稳定性" data-short="训练优化" data-phase="architecture">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--blue)"></span> Stage 3 · 训练动力学</div>
+      <h1>模型怎么从“随机权重”变成“会预测下一个词”</h1>
+      <p class="lede">架构只定义计算图，训练才让参数动起来。这一页讲清楚：语言模型的损失到底是什么、AdamW 在做什么、学习率为什么要 warmup、混合精度和稳定性技巧为什么必要，以及 scaling law 能预测什么、不能预测什么。</p>
+      <div class="stage-meta">
+        <span class="chip">对应 Month 02 / 08</span>
+        <span class="chip">预计 8–10 小时</span>
+        <span class="chip">关联：month_08_pretrain_ablation、month_06_systems</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3.1 语言模型的训练目标：下一个 token 预测</h2>
+      <p>给定前 t 个 token，模型输出词表上每个 token 的 logits，softmax 后得到概率分布。训练目标是最大化真实下一个 token 的概率，等价于最小化交叉熵：</p>
+      <div class="formula">
+        logits = h<sub>t</sub> W<sub>vocab</sub>　　→ (B, T, V)<br>
+        p = softmax(logits / τ)　　（τ 通常为 1）<br>
+        L = − (1/N) Σ log p( y<sub>t+1</sub> | y<sub>≤t</sub> )
+      </div>
+      <p>实现上把输入和标签错开一位：输入 <code>tokens[:-1]</code>，标签 <code>tokens[1:]</code>。这就是 teacher forcing：训练时每个位置都提供真实前缀，并行计算所有位置的损失。</p>
+      <div class="callout key"><span class="label">为什么用交叉熵而不是 MSE</span>交叉熵直接优化“正确 token 的概率”，梯度形式是 <code>p − onehot</code>，数值稳定；MSE 对概率不敏感，且 softmax 饱和时梯度会消失。</div>
+    </div>
+
+    <div class="card">
+      <h2>3.2 AdamW：为什么大模型几乎都用它</h2>
+      <p>纯 SGD 对所有参数用同一个学习率，而不同参数的梯度尺度差异很大。Adam 为每个参数维护一阶矩（梯度均值）和二阶矩（梯度平方均值），做自适应缩放：</p>
+      <div class="formula">
+        m<sub>t</sub> = β<sub>1</sub> m<sub>t−1</sub> + (1−β<sub>1</sub>) g<sub>t</sub><br>
+        v<sub>t</sub> = β<sub>2</sub> v<sub>t−1</sub> + (1−β<sub>2</sub>) g<sub>t</sub><sup>2</sup><br>
+        m̂<sub>t</sub> = m<sub>t</sub> / (1−β<sub>1</sub><sup>t</sup>)　　v̂<sub>t</sub> = v<sub>t</sub> / (1−β<sub>2</sub><sup>t</sup>)<br>
+        θ<sub>t</sub> = θ<sub>t−1</sub> − lr · ( m̂<sub>t</sub> / (√v̂<sub>t</sub> + ε) + λ θ<sub>t−1</sub> )
+      </div>
+      <p>典型超参：<code>β1=0.9, β2=0.95~0.999, ε=1e-8</code>。大模型常用 <code>β2=0.95</code>，因为训练后期梯度噪声大，太长的二阶矩记忆会反应迟钝。<b>AdamW</b> 把 weight decay 从梯度里解耦出来（直接乘在参数上），比原始 Adam 的 L2 正则更可控。</p>
+    </div>
+
+    <div class="card">
+      <h2>3.3 学习率调度：warmup + cosine</h2>
+      <p>训练初期参数随机、梯度方向不稳定，直接用大学习率容易发散；所以先线性 warmup 到峰值，再按 cosine（或线性）衰减到一个小值。</p>
+      <pre><code>lr(t) = peak_lr * min(t / warmup_steps, 1)          # warmup
+lr(t) = min_lr + 0.5 * (peak_lr - min_lr) *
+         (1 + cos(pi * progress))                    # cosine decay</code></pre>
+      <ul class="tight-list">
+        <li><b>warmup</b> 给 Adam 的矩估计时间稳定，避免早期大步长破坏参数；</li>
+        <li><b>cosine</b> 后期小学习率让 loss 更平滑地收敛；</li>
+        <li><b>batch size</b> 与学习率通常同向调整（线性/平方根缩放），但不是定律，要小规模验证；</li>
+        <li><b>梯度累积</b> 用小显存模拟大 batch：累积 K 步再更新，等效 batch = micro_batch × K × 数据并行数。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>3.4 初始化、归一化与数值稳定</h2>
+      <div class="grid2">
+        <div class="mini"><div class="k">初始化</div><div class="v">方差要守恒</div><div class="d">Xavier/Kaiming 让每层输出方差接近输入；LLM 常用较小标准差（如 0.02）或按 fan-in 缩放。</div></div>
+        <div class="mini"><div class="k">RMSNorm</div><div class="v">只除以均方根</div><div class="d">比 LayerNorm 少减均值，计算更省；现代 LLM 常用。</div></div>
+        <div class="mini"><div class="k">Pre-LN</div><div class="v">残差主干不被归一化</div><div class="d">梯度高速公路，深层更稳；Post-LN 需要更小心 warmup。</div></div>
+        <div class="mini"><div class="k">QK-Norm</div><div class="v">对 Q/K 做归一化</div><div class="d">防止 attention logits 爆炸，长训练/大模型常用。</div></div>
+      </div>
+      <p>其他稳定技巧：<b>z-loss</b> 惩罚 logits 的平方和，防止 softmax 过度自信；<b>logit soft-capping</b> 把 logits 压到固定范围；<b>梯度裁剪</b>（global norm clip，常见 1.0）防止单个坏 batch 造成大更新。</p>
+      <div class="callout key"><span class="label">可核实的证据</span>Pre-LN 论文（Xiong et al., 2020）报告 Pre-LN 让 BERT 预训练约快 40%，并减少对 warmup 的依赖；QK-Norm 在 22B ViT 训练中被用来压住超过 50,000 的 attention logits，否则约 8B 规模就发散；Gemma 2 用 soft-cap 把 attention logits 限制在 50、最终 logits 限制在 30。这些是“稳定性技巧不是玄学”的具体证据。</div>
+    </div>
+
+    <div class="card">
+      <h2>3.5 混合精度：BF16、FP16、FP8</h2>
+      <table>
+        <tr><th>格式</th><th>位数</th><th>特点</th><th>常见用法</th></tr>
+        <tr><td>FP32</td><td>32</td><td>精度高、显存/带宽大</td><td>master weights、optimizer state</td></tr>
+        <tr><td>BF16</td><td>16</td><td>指数范围与 FP32 相同，尾数少</td><td>训练主力：前向/反向/激活</td></tr>
+        <tr><td>FP16</td><td>16</td><td>尾数多、范围小，易溢出</td><td>需要 loss scaling 的推理/训练</td></tr>
+        <tr><td>FP8（E4M3/E5M2）</td><td>8</td><td>显存/带宽再减半，需 scaling</td><td>H100 等新硬件上的训练/推理</td></tr>
+      </table>
+      <p>混合精度训练通常保留一份 FP32 master weights，前向/反向用 BF16 计算，更新时回到 FP32。FP16 需要 loss scaling 把梯度放大到可表示范围；BF16 因为指数范围大，通常不需要。</p>
+    </div>
+
+    <div class="card">
+      <h2>3.6 训练不稳定的表现与处理</h2>
+      <ul>
+        <li><b>loss spike</b>：突然上升，常见于坏数据、学习率过大、attention logits 爆炸；处理包括降 lr、梯度裁剪、跳过该 batch、回滚 checkpoint。</li>
+        <li><b>梯度爆炸/消失</b>：看梯度范数曲线；裁剪、QK-norm、调整初始化。</li>
+        <li><b>loss 长期不降</b>：检查数据/标签错位、mask、学习率、初始化；先在小 batch 上过拟合验证管线。</li>
+        <li><b>数值 NaN/Inf</b>：检查除零、log(0)、FP16 溢出、异常的 attention mask。</li>
+      </ul>
+      <div class="callout warn"><span class="label">先过拟合一个小 batch</span>这是排查训练管线最快的方法：取 1–2 个 batch，关掉正则，训练到 loss 接近 0。如果做不到，问题在模型/损失/优化器，而不是数据规模。</div>
+    </div>
+
+    <div class="card">
+      <h2>3.7 Scaling law：能预测什么，不能预测什么</h2>
+      <p>Kaplan 等人发现，模型 loss 随参数量 N、数据量 D、计算量 C 呈幂律下降；Chinchilla 进一步指出，在固定计算预算下，N 和 D 应大致同比增加，约 <b>20 tokens/parameter</b> 是一个常用的 compute-optimal 经验值。</p>
+      <div class="formula">
+        训练计算量 ≈ 6 · N · D　　（forward 2ND + backward 4ND）<br>
+        Chinchilla 经验：D ≈ 20 · N
+      </div>
+      <p>但 scaling law 不是万能：它通常拟合的是“同一数据分布、同一架构、同一训练配方”下的平滑趋势；数据质量、架构变化（MoE）、RL 后训练、长上下文都会让外推失效。正确用法是：用小子模型拟合曲线，明确外推假设，再用一个中间规模验证。</p>
+    </div>
+
+    <div class="card">
+      <h2>3.8 自检</h2>
+      <details><summary>为什么大模型常用 β2=0.95 而不是 0.999？</summary><div class="answer">训练后期梯度噪声大，0.999 的二阶矩记忆太长，会低估近期梯度尺度，导致更新过大/不稳定；0.95 反应更快。具体值仍需按模型和 batch 调。</div></details>
+      <details><summary>BF16 为什么通常不需要 loss scaling？</summary><div class="answer">BF16 的指数位与 FP32 相同，动态范围大，梯度下溢风险小；FP16 指数位少，小梯度容易变成 0，所以需要缩放。</div></details>
+      <details><summary>Chinchilla 的 20 tokens/param 是硬规则吗？</summary><div class="answer">不是。它是特定训练设置下的 compute-optimal 经验；实际还要考虑推理成本（小模型多训数据更利于部署）、数据质量、重复 epoch 的收益递减。很多现代模型会显著超过 20。</div></details>
+      <details><summary>训练 loss 突然 spike，你会按什么顺序排查？</summary><div class="answer">先看是否可复现、对应哪个 batch/step；检查梯度范数、学习率、数据异常、attention logits；尝试梯度裁剪/降 lr/跳过该 batch；必要时回滚到最近 checkpoint。不要一上来就改架构。</div></details>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="2">← 上一阶段</button>
+      <button class="btn primary" data-next="4">下一阶段：后训练与强化学习 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 4 ============================== -->
+  <section class="stage" id="stage-4" data-title="后训练与强化学习" data-short="后训练 RL" data-phase="posttrain">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--violet)"></span> Stage 4 · 对齐与推理</div>
+      <h1>预训练之后：SFT、偏好优化与可验证奖励</h1>
+      <p class="lede">预训练让模型会“续写”，后训练让它“听话、有用、会推理”。这一页从 SFT 讲到 PPO、DPO、GRPO、RLVR 和 agentic RL：每种方法需要什么数据、优化什么目标、代价是什么。</p>
+      <div class="stage-meta">
+        <span class="chip">对应 Month 04</span>
+        <span class="chip">预计 10–14 小时</span>
+        <span class="chip">对应脚手架：month_04_post_training</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4.1 后训练的整体流水线</h2>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 900 150" role="img" aria-label="后训练流水线">
+          <rect x="10" y="45" width="130" height="58" rx="12" fill="none" stroke="var(--line-strong)" stroke-width="2"/>
+          <text x="75" y="70" text-anchor="middle" class="svg-strong">预训练</text>
+          <text x="75" y="88" text-anchor="middle" class="svg-label">next-token</text>
+          <rect x="180" y="45" width="130" height="58" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="245" y="70" text-anchor="middle" class="svg-strong">SFT</text>
+          <text x="245" y="88" text-anchor="middle" class="svg-label">指令/对话</text>
+          <rect x="350" y="45" width="150" height="58" rx="12" fill="var(--violet-soft)" stroke="var(--violet)" stroke-width="2"/>
+          <text x="425" y="70" text-anchor="middle" class="svg-strong">偏好 / RL</text>
+          <text x="425" y="88" text-anchor="middle" class="svg-label">DPO / PPO / GRPO</text>
+          <rect x="540" y="45" width="150" height="58" rx="12" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="2"/>
+          <text x="615" y="70" text-anchor="middle" class="svg-strong">推理 RL</text>
+          <text x="615" y="88" text-anchor="middle" class="svg-label">RLVR / 拒绝采样</text>
+          <rect x="730" y="45" width="150" height="58" rx="12" fill="none" stroke="var(--line-strong)" stroke-width="2"/>
+          <text x="805" y="70" text-anchor="middle" class="svg-strong">部署 / 评估</text>
+          <text x="805" y="88" text-anchor="middle" class="svg-label">蒸馏 / 量化</text>
+          <path d="M140 74 L178 74 M310 74 L348 74 M500 74 L538 74 M690 74 L728 74" class="svg-line"/>
+        </svg>
+      </div>
+      <p>不是每个模型都走完全部阶段；但“先 SFT、再偏好/RL、最后评估/蒸馏”是当前主流。后训练的数据量通常远小于预训练（百万级 vs 万亿 token），但对行为的影响很大。</p>
+    </div>
+
+    <div class="card">
+      <h2>4.2 SFT：教模型“按格式回答”</h2>
+      <p>监督微调用（指令，回答）对训练，损失只算回答部分，不算指令部分。实现上构造 loss mask：用户 token 的标签设为 <code>-100</code>，不参与交叉熵。</p>
+      <pre><code>input : &lt;user&gt;问题&lt;/user&gt; &lt;assistant&gt;回答&lt;/assistant&gt;
+labels:  -100 ... -100       回答 token 的真实 id
+loss  = cross_entropy(logits[mask], labels[mask])</code></pre>
+      <p>常见工程点：多轮对话拼接、packing 多条短样本到固定长度、EOS 处理、数据去重和质量过滤。SFT 主要学“格式、语气、任务分布”，很难教新知识或复杂推理。</p>
+    </div>
+
+    <div class="card">
+      <h2>4.3 偏好数据与 Bradley-Terry</h2>
+      <p>人类标注两个回答哪个更好，得到偏好对 <code>(y_w, y_l)</code>。Bradley-Terry 模型假设：</p>
+      <div class="formula">
+        P(y<sub>w</sub> ≻ y<sub>l</sub>) = σ( r(x, y<sub>w</sub>) − r(x, y<sub>l</sub>) )
+      </div>
+      <p>训练 reward model 时最小化负对数似然：<code>−log σ(r_w − r_l)</code>。但 reward model 只是人类偏好的近似，强化学习会去“钻它的空子”（reward hacking）——这是 PPO 类方法需要 KL 约束和谨慎评估的根本原因。</p>
+    </div>
+
+    <div class="card">
+      <h2>4.4 PPO：四个模型一起跑</h2>
+      <p>PPO 用一个 actor 生成回答、一个 critic 估计价值、一个 reward model 打分、一个 reference model 约束偏离。核心是带裁剪的策略梯度：</p>
+      <div class="formula">
+        ratio = π<sub>θ</sub>(a|s) / π<sub>old</sub>(a|s)<br>
+        L<sup>clip</sup> = − E[ min( ratio · A, clip(ratio, 1−ε, 1+ε) · A ) ]<br>
+        总目标 ≈ L<sup>clip</sup> − c<sub>1</sub> L<sup>value</sup> + c<sub>2</sub> H(π) + β · KL(π || π<sub>ref</sub>)
+      </div>
+      <p>优点：在线探索、能优化不可微的 reward；缺点：四个模型显存/计算开销大，critic 难训，超参敏感，训练不稳定。</p>
+    </div>
+
+    <div class="card">
+      <h2>4.5 DPO：把偏好直接变成分类损失</h2>
+      <p>DPO 的关键推导：在 KL 约束下，最优策略可以写成 <code>π*(y|x) ∝ π_ref(y|x) exp(r(x,y)/β)</code>。把它代回 Bradley-Terry，reward 被消掉，只剩策略和参考策略的 log-prob 差：</p>
+      <div class="formula">
+        margin = [log π<sub>θ</sub>(y<sub>w</sub>|x) − log π<sub>θ</sub>(y<sub>l</sub>|x)]<br>
+        　　　 − [log π<sub>ref</sub>(y<sub>w</sub>|x) − log π<sub>ref</sub>(y<sub>l</sub>|x)]<br>
+        L<sub>DPO</sub> = − log σ( β · margin )
+      </div>
+      <p>不需要 reward model，不需要在线采样；只需偏好对和 reference model 的 log-prob。代价是离线数据分布固定，可能受分布偏移影响；对偏好数据质量、β 选择敏感。</p>
+      <details><summary>展开：DPO 的四步推导（面试要求能白板写）</summary><div class="answer">
+        <ol>
+          <li>带 KL 约束的目标：<code>max_π E[r(x,y)] − β KL(π || π_ref)</code>。</li>
+          <li>该目标的最优策略有闭式解：<code>π*(y|x) ∝ π_ref(y|x) exp(r(x,y)/β)</code>。</li>
+          <li>把它反解出 reward：<code>r(x,y) = β log(π*/π_ref) + β log Z(x)</code>；同一 prompt 下 <code>Z(x)</code> 在相减时抵消。</li>
+          <li>代回 Bradley-Terry：<code>P(y_w ≻ y_l) = σ(β[(logπ_w−logπ_l) − (logref_w−logref_l)])</code>；取负 log 就是 DPO loss。</li>
+        </ol>
+        <p>所以 DPO 不是“另一个 RL 算法”，而是“把 KL 约束下的最优策略代回偏好模型”的代数结果。</p>
+      </div></details>
+      <div class="callout key"><span class="label">β 在控制什么</span>β 越大，最优策略越贴近 reference（KL 约束更强），行为更保守；β 越小，越敢偏离 reference 去拟合偏好，但也更容易过拟合/退化。</div>
+    </div>
+
+    <div class="card">
+      <h2>4.6 GRPO：不要 critic，用组内 baseline</h2>
+      <p>GRPO（Group Relative Policy Optimization）对每个 prompt 采样一组 G 个回答，用组内均值/标准差做 baseline，替代 PPO 的 critic：</p>
+      <div class="formula">
+        A<sub>i</sub> = (r<sub>i</sub> − mean(r<sub>1..G</sub>)) / (std(r<sub>1..G</sub>) + ε)<br>
+        L<sub>GRPO</sub> = − (1/G) Σ min( ratio<sub>i</sub> A<sub>i</sub>, clip(ratio<sub>i</sub>) A<sub>i</sub> )
+        + β · KL(π<sub>θ</sub> || π<sub>ref</sub>)
+      </div>
+      <p>省掉 critic 的显存和训练难度，适合“奖励可验证、组内可比较”的场景（数学、代码、规则题）。代价是每个 prompt 要采样多次；组太小 advantage 噪声大，组太大采样成本高。常见改进包括非对称 clip、去掉 std 归一化、按难度调整采样等（以具体论文为准）。可核实的两个变体：<b>DAPO</b> 用 4 项技巧并去掉 KL，报告 Qwen2.5-32B 在 AIME 2024 上 50 分、用约一半 step 超过 R1-Zero-Qwen-32B 的 47 分；<b>Dr. GRPO</b> 指出 GRPO 的长度/难度归一化会引入优化偏差（倾向变长），并给出无偏修正。面试时能说出“为什么改、改了什么偏差”比背分数更有用。</p>
+    </div>
+
+    <div class="card">
+      <h2>4.7 RLVR：用“可验证的奖励”训练推理</h2>
+      <p>RLVR（Reinforcement Learning with Verifiable Rewards）不训练 reward model，而是用规则/执行器判断答案对不对：数学题比对最终答案、代码跑单元测试、格式题用解析器。奖励通常是 0/1，信号稀疏但不容易被 reward hack。</p>
+      <p>DeepSeek-R1 公开的流程（R1 论文）大致是：少量冷启动 SFT → 面向推理的大规模 RL → 拒绝采样生成约 60 万条推理数据 + 约 20 万条非推理数据（合计约 80 万，训练 2 epoch）→ 再 SFT → 蒸馏到小模型（蒸馏阶段只用 SFT，约 80 万样本）。R1-Zero 则跳过冷启动，直接在 base 模型上做 RL，奖励由规则正确性 + 格式组成。这个流程说明了一个重要趋势：<b>先让模型会探索，再用它自己生成的数据固化能力</b>。</p>
+      <div class="callout warn"><span class="label">RLVR 的边界</span>它依赖“答案可自动验证”。开放写作、主观对话、长程 agent 任务没有便宜的验证器，仍需 reward model、过程奖励或人工评估。</div>
+    </div>
+
+    <div class="card">
+      <h2>4.8 Agentic RL 与多轮任务</h2>
+      <p>让模型在多轮环境中使用工具、检索、执行代码，奖励来自任务完成度。难点：<b>信用分配</b>（哪一步导致成功/失败）、<b>环境成本</b>（每次 rollout 要真实执行）、<b>奖励设计</b>（稀疏、可被 hack）。常见手段：过程奖励模型（PRM）、轨迹级优势、课程学习、环境并行化。这个方向在 2025–2026 很热，但生产落地仍集中在少数任务。</p>
+    </div>
+
+    <div class="card">
+      <h2>4.9 方法对比</h2>
+      <table>
+        <tr><th>方法</th><th>需要什么</th><th>在线采样</th><th>优点</th><th>主要风险</th></tr>
+        <tr><td>SFT</td><td>指令-回答对</td><td>否</td><td>简单、稳定、见效快</td><td>只模仿，不会探索；数据质量决定上限</td></tr>
+        <tr><td>DPO</td><td>偏好对 + ref</td><td>否</td><td>无 reward model、实现简单</td><td>离线分布偏移、偏好数据偏差</td></tr>
+        <tr><td>PPO</td><td>RM + critic + ref</td><td>是</td><td>在线优化、通用</td><td>四模型开销、不稳定、reward hacking</td></tr>
+        <tr><td>GRPO</td><td>可验证 reward + ref</td><td>是（组采样）</td><td>省 critic、适合推理</td><td>组成本、稀疏奖励、方差</td></tr>
+        <tr><td>RLVR</td><td>规则/执行器</td><td>是</td><td>奖励可靠、可 scale</td><td>仅限可验证任务</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>4.10 自检</h2>
+      <details><summary>DPO 为什么不需要 reward model？</summary><div class="answer">它把“KL 约束下的最优策略”写成 reference 策略乘以 reward 的指数，再代回 Bradley-Terry，reward 项被消掉，只剩策略与 reference 的 log-prob 差。因此只需要偏好对和两个模型的 log-prob。</div></details>
+      <details><summary>GRPO 的 advantage 为什么要除以组内标准差？</summary><div class="answer">把不同 prompt 的奖励尺度归一化，让同一套学习率在“全对/全错/有区分度”的组上都稳定；但除以 std 也会放大低方差组的噪声，所以后续工作有去掉它的变体。</div></details>
+      <details><summary>PPO 的 KL 项在防止什么？</summary><div class="answer">防止策略为了拿高 reward 而偏离 reference 太远，钻 reward model 的空子；它也是训练稳定性的约束。</div></details>
+      <details><summary>什么任务适合 RLVR，什么不适合？</summary><div class="answer">适合答案可自动判定、奖励不易被 hack 的任务（数学、代码、结构化输出）；不适合主观、开放、长程且验证成本高的任务。</div></details>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="3">← 上一阶段</button>
+      <button class="btn primary" data-next="5">下一阶段：MoE 与稀疏模型 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 5 ============================== -->
+  <section class="stage" id="stage-5" data-title="MoE 与稀疏模型" data-short="MoE" data-phase="posttrain">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--violet)"></span> Stage 5 · 稀疏扩展</div>
+      <h1>Mixture-of-Experts：用更多参数，但不按比例多算</h1>
+      <p class="lede">稠密模型每个 token 都过所有参数；MoE 把 FFN 拆成多个专家，每个 token 只激活其中少数几个。这样总参数量可以很大，单 token 的计算量却只按激活参数增长。代价是路由、负载均衡和 all-to-all 通信。</p>
+      <div class="stage-meta">
+        <span class="chip">对应 Month 05</span>
+        <span class="chip">预计 8–10 小时</span>
+        <span class="chip">对应脚手架：month_05_moe</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>5.1 稠密 vs 稀疏：两个参数量</h2>
+      <p>MoE 模型必须区分两个数字：<b>总参数量</b>（所有专家之和）和<b>激活参数量</b>（每个 token 实际用到的部分）。前者决定显存和训练/推理的部署成本，后者决定单 token 的 FLOPs。</p>
+      <div class="formula">
+        激活参数量 ≈ 注意力参数 + shared experts + top_k × 单个 routed expert 参数<br>
+        单 token FLOPs ≈ 6 × 激活参数量 × token 数（训练，粗略）
+      </div>
+      <p>所以“671B 总参数、37B 激活”这类说法并不矛盾：模型很大，但每个 token 只走一小部分。稠密模型没有这个区分，总参数 = 激活参数。</p>
+    </div>
+
+    <div class="card">
+      <h2>5.2 路由：每个 token 去哪几个专家</h2>
+      <p>Router 是一个小的线性层，把隐藏状态映射到 E 个专家的分数，取 top-k，再 softmax/归一化得到 gate。每个被选中的专家是一个独立的 FFN。</p>
+      <div class="formula">
+        logits = x W<sub>gate</sub>　→ (T, E)<br>
+        gates, indices = top_k(softmax(logits), k)<br>
+        out = Σ<sub>j∈topk</sub> gate<sub>j</sub> · Expert<sub>j</sub>(x) + SharedExpert(x)
+      </div>
+      <p>DeepSeekMoE 的两个设计点：<b>细粒度专家</b>（把专家切得更小、激活更多个，组合更灵活）和<b>共享专家</b>（始终激活，捕捉通用知识，减少 routed experts 的冗余）。具体配置以论文为准。</p>
+    </div>
+
+    <div class="card">
+      <h2>5.3 负载均衡：不让所有 token 挤向同一个专家</h2>
+      <p>如果 router 把大部分 token 都送给少数专家，其他专家闲置，训练效率和效果都会崩。两种主流做法：</p>
+      <h3>辅助损失（aux loss）</h3>
+      <div class="formula">
+        aux = E · Σ<sub>i</sub> f<sub>i</sub> · p<sub>i</sub><br>
+        f<sub>i</sub> = top-1 路由到专家 i 的 token 比例<br>
+        p<sub>i</sub> = router 给专家 i 的平均概率
+      </div>
+      <p>均匀时 aux=1，全部挤到一个专家时趋于 E。它作为正则项加在语言模型 loss 上，会和主目标竞争梯度。</p>
+      <h3>aux-loss-free（DeepSeek-V3 风格）</h3>
+      <p>给每个专家一个只用于路由选择的 bias <code>b_i</code>，不进入 gate 值、不进入 loss。每一步结束后：过载专家 <code>b_i -= γ</code>，欠载专家 <code>b_i += γ</code>。它不污染语言模型梯度，但需要额外的 bias 状态和更新逻辑。</p>
+      <div class="callout key"><span class="label">另一种控制：capacity factor</span>给每个专家设最大 token 容量，超出的 token 被丢弃（或溢出到下一层）。capacity 太小会丢信息，太大则失去负载控制的意义。</div>
+    </div>
+
+    <div class="card">
+      <h2>5.4 Expert Parallel 与 all-to-all</h2>
+      <p>训练大 MoE 时，不同专家放在不同 GPU 上（Expert Parallel, EP）。每个 token 要被发送到持有其目标专家的 rank，算完再发回。这是 MoE 特有的通信开销。</p>
+      <div class="formula">
+        dispatch + combine ≈ 2 × tokens × top_k × hidden × dtype_bytes
+      </div>
+      <p>8192 tokens、hidden=4096、top-2、fp16：<code>2 × 8192 × 2 × 4096 × 2 = 256 MiB</code>。100 Gbps 下理想传输约 21.5 ms；真实值受拥塞、路由偏斜、NCCL 协议影响。EP 的通信量随 top-k 线性增长，随专家数/并行度变化的是“跨 rank 比例”。</p>
+    </div>
+
+    <div class="card">
+      <h2>5.5 代表模型与设计差异</h2>
+      <table>
+        <tr><th>模型族</th><th>路由/专家设计</th><th>要点</th></tr>
+        <tr><td>Mixtral 8×7B</td><td>8 个专家，top-2</td><td>较早的开源 MoE，验证了稀疏 FFN 的可行性</td></tr>
+        <tr><td>DeepSeekMoE / V3</td><td>V3：256 个 routed experts + 1 个 shared expert，top-8；aux-loss-free 均衡</td><td>把“通用知识”和“专用知识”分开，追求更高的参数效率</td></tr>
+        <tr><td>Qwen 系列 MoE</td><td>不同规模采用不同专家数/top-k</td><td>工程实现和推理优化是重点</td></tr>
+      </table>
+      <p>具体专家数、top-k、共享专家数、激活参数量随版本变化很大；面试时引用具体数字前，先确认模型卡/论文版本。</p>
+    </div>
+
+    <div class="card">
+      <h2>5.6 2025–2026 真实配置对照（只记模式，不背全部数字）</h2>
+      <table>
+        <tr><th>模型</th><th>总/激活参数</th><th>专家/路由</th><th>注意力</th></tr>
+        <tr><td>DeepSeek-V3</td><td>671B / 37B</td><td>256 routed + 1 shared，top-8</td><td>MLA</td></tr>
+        <tr><td>Kimi K2</td><td>1.0T / 32B</td><td>384 routed + 1 shared，top-8</td><td>MLA</td></tr>
+        <tr><td>GLM-4.5</td><td>355B / 32B</td><td>160 experts，top-8 + 1 shared</td><td>GQA + QK-Norm</td></tr>
+        <tr><td>Qwen3-MoE</td><td>随规模变化</td><td>128 experts，top-8，无 shared</td><td>GQA + QK-Norm</td></tr>
+        <tr><td>Llama 4 Maverick</td><td>400B / 17B</td><td>128 experts，top-1 + shared</td><td>iRoPE（局部/全局交替）</td></tr>
+      </table>
+      <p>这些数字随版本变化，面试时先说“以某版本论文/config 为准”。真正要理解的是模式：<b>专家数、top-k、是否有 shared expert、用什么注意力</b>——它们共同决定激活参数、通信量和训练稳定性。</p>
+    </div>
+
+    <div class="card">
+      <h2>5.7 MoE 的代价与诊断</h2>
+      <ul>
+        <li><b>显存</b>：总参数大，权重占用高；EP/ZeRO 组合更复杂。</li>
+        <li><b>通信</b>：all-to-all 对网络带宽和拓扑敏感；跨节点比节点内贵得多。</li>
+        <li><b>负载不均</b>：专家计数、token drop rate、all-to-all 时间是三个常用诊断指标。</li>
+        <li><b>训练不稳定</b>：路由坍缩、专家利用率两极分化；需要 aux loss/bias/capacity 组合。</li>
+        <li><b>推理</b>：batch 内 token 路由分散，专家权重的加载和 cache 局部性变差。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>5.8 自检</h2>
+      <details><summary>为什么 MoE 的“总参数”和“激活参数”要分开报？</summary><div class="answer">总参数决定显存/部署成本，激活参数决定单 token 计算量。只报总参数会高估计算成本，只报激活参数会低估显存需求。</div></details>
+      <details><summary>aux loss 和 aux-loss-free 的核心区别？</summary><div class="answer">aux loss 把负载均衡作为正则项加进总损失，会影响语言模型梯度；aux-loss-free 用只作用于路由选择的 bias 做调整，不进入 loss，因此不污染主目标。</div></details>
+      <details><summary>top-k 从 2 增到 4，通信量和计算量怎么变？</summary><div class="answer">每个 token 要发给更多专家，dispatch/combine 通信量约线性增加；激活参数和 FLOPs 也约线性增加。收益是表达/组合能力，代价是带宽和计算。</div></details>
+      <details><summary>如何诊断专家负载不均衡？</summary><div class="answer">看每个专家的 token 计数/利用率、token drop rate、all-to-all 时间分布；结合 router 概率和 bias 更新记录，判断是路由坍缩还是容量不足。</div></details>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="4">← 上一阶段</button>
+      <button class="btn primary" data-next="6">下一阶段：分布式训练与显存 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 6 ============================== -->
+  <section class="stage" id="stage-6" data-title="分布式训练与显存估算" data-short="分布式" data-phase="systems">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--amber)"></span> Stage 6 · 系统基本功</div>
+      <h1>一张 GPU 放不下时：显存、并行与通信</h1>
+      <p class="lede">训练大模型的第一个硬约束不是算法，是显存。这一页把“参数、梯度、优化器状态、激活、KV cache”逐项算清楚，再讲 DP、ZeRO/FSDP、TP、PP、EP 各自切什么、通信什么，最后用 7B/70B 的例子走一遍。</p>
+      <div class="stage-meta">
+        <span class="chip">对应 Month 06</span>
+        <span class="chip">预计 12–16 小时</span>
+        <span class="chip">对应脚手架：month_06_systems、month_06_systems/simulations</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>6.1 显存账本：16 字节/参数的由来</h2>
+      <p>混合精度 Adam 训练时，每个参数通常对应五份数据：BF16 参数、BF16 梯度、FP32 master weight、Adam 一阶矩、Adam 二阶矩。</p>
+      <div class="formula">
+        2 (BF16 param) + 2 (BF16 grad) + 4 (FP32 master) + 4 (m) + 4 (v)<br>
+        = <span class="hl">16 bytes / parameter</span><br><br>
+        7B 模型：16 × 7e9 = 112e9 B = 104.3 GiB（注意 GiB ≠ GB）
+      </div>
+      <p>再加快照：激活值、KV cache、临时 buffer、通信 buffer。激活值常用一阶估算：无 checkpointing 约 <code>34 × B × S × H × L × bytes</code>，有 checkpointing 约 <code>2 × ...</code>。7B、batch=1、seq=2048 时，无 checkpointing 约 17 GiB，有 checkpointing 约 1 GiB——差 17 倍。</p>
+      <table>
+        <tr><th>7B 训练（8 卡，batch=1，seq=2048，有 checkpointing）</th><th>每卡 state</th><th>激活</th><th>KV</th><th>合计</th></tr>
+        <tr><td>DDP</td><td class="num">104.31 GiB</td><td class="num">1.00</td><td class="num">0.25</td><td class="num">105.56</td></tr>
+        <tr><td>ZeRO-1</td><td class="num">35.86</td><td class="num">1.00</td><td class="num">0.25</td><td class="num">37.11</td></tr>
+        <tr><td>ZeRO-2</td><td class="num">24.45</td><td class="num">1.00</td><td class="num">0.25</td><td class="num">25.70</td></tr>
+        <tr><td>ZeRO-3</td><td class="num">13.04</td><td class="num">1.00</td><td class="num">0.25</td><td class="num">14.29</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>6.2 五种并行：各自切什么</h2>
+      <table>
+        <tr><th>方式</th><th>切什么</th><th>通信</th><th>适用</th></tr>
+        <tr><td>数据并行（DP）</td><td>不同 batch 分到不同卡；模型复制</td><td>每步梯度 all-reduce</td><td>模型能放进单卡时最简单</td></tr>
+        <tr><td>ZeRO / FSDP</td><td>参数、梯度、优化器状态分片</td><td>all-gather / reduce-scatter</td><td>单卡放不下完整 state</td></tr>
+        <tr><td>张量并行（TP）</td><td>同一层内的矩阵按列/行切分</td><td>每层 all-reduce</td><td>节点内高带宽（NVLink）</td></tr>
+        <tr><td>流水并行（PP）</td><td>不同层放到不同卡</td><td>相邻 stage 传激活</td><td>跨节点、模型很深</td></tr>
+        <tr><td>专家并行（EP）</td><td>不同专家放到不同卡</td><td>all-to-all</td><td>MoE</td></tr>
+      </table>
+      <p>实际训练通常是组合：例如 TP=8（节点内）+ PP=4 + DP=8 + ZeRO-1。选择时先看“什么是瓶颈”：显存不够→ZeRO/TP/PP；带宽不够→少跨节点 TP；batch 太小→梯度累积/DP。</p>
+    </div>
+
+    <div class="card">
+      <h2>6.3 ZeRO 的三个阶段</h2>
+      <div class="formula">
+        ZeRO-1：切优化器状态　（省最多，通信与 DP 相近）<br>
+        ZeRO-2：再切梯度<br>
+        ZeRO-3 / FSDP：再切参数　（每层前向要 all-gather，反向要 reduce-scatter）
+      </div>
+      <p>以 7B、8 卡为例：DDP 每卡 104.3 GiB；ZeRO-1 降到 35.9；ZeRO-2 降到 24.5；ZeRO-3 降到 13.0。代价是 ZeRO-3 的 all-gather 通信更多，计算和通信要重叠好，否则吞吐下降。</p>
+    </div>
+
+    <div class="card">
+      <h2>6.4 FLOPs 与 GPU-hours：面试必算</h2>
+      <div class="formula">
+        训练 FLOPs ≈ 6 · N · D　（forward 2ND + backward 4ND）<br>
+        attention 额外项 ≈ 12 · L · H · tokens · seq_len<br>
+        GPU-hours = FLOPs / (peak_flops_per_gpu × MFU × 3600)<br>
+        MFU = 实际吞吐 / 峰值吞吐
+      </div>
+      <p>例子：0.1B 模型、20B tokens、峰值 400 TFLOPS/GPU、MFU 0.4：</p>
+      <div class="formula">
+        6 × 0.1e9 × 20e9 = 1.2e19 FLOPs（模型项）<br>
+        + attention ≈ 4.5e18 → 约 1.65e19<br>
+        GPU-hours ≈ 1.65e19 / (400e12 × 0.4 × 3600) ≈ 28.7
+      </div>
+      <p>0.5B / 10B tokens 约 63 GPUh；7B / 140B tokens 约 11,800 GPUh。这些数字能帮你判断“200–500 GPUh 的消融预算”能做什么。</p>
+    </div>
+
+    <div class="card">
+      <h2>6.5 通信原语与拓扑</h2>
+      <ul class="tight-list">
+        <li><b>all-reduce</b>：所有卡的梯度求和/平均（DP 每步）。</li>
+        <li><b>reduce-scatter / all-gather</b>：ZeRO/FSDP 的分片聚合；把 all-reduce 拆成两半，省带宽。</li>
+        <li><b>all-to-all</b>：MoE 的 token 分发/回收；对拓扑最敏感。</li>
+        <li><b>点对点</b>：PP 的 stage 间激活传输。</li>
+      </ul>
+      <p>节点内 NVLink/NVSwitch 带宽远高于节点间 InfiniBand/RoCE；所以 TP 通常放在节点内，PP/DP 跨节点。通信能否与计算重叠（DualPipe、异步 all-gather）直接决定 MFU。</p>
+    </div>
+
+    <div class="card">
+      <h2>6.6 真实锚点：DeepSeek-V3 是怎么放下的</h2>
+      <p>DeepSeek-V3 训练配置（来自官方技术报告，2024-12）：<b>671B 总参数 / 37B 激活参数</b>，14.8T tokens，预训练约 <b>2.664M H800 GPU-hours</b>（含上下文扩展与后训练约 2.788M）；使用 <b>PP=16、EP=64、ZeRO-1、无 TP</b>，2048 张 H800。这个组合很值得记：它没有用 TP，而是用 PP 切层、EP 切专家、ZeRO-1 切优化器状态，把通信压在可重叠的范围内。</p>
+      <div class="callout key"><span class="label">面试用法</span>被问“70B/671B 怎么并行”时，不要只背 TP/PP/DP；先给约束（模型多大、卡多少、节点带宽），再解释为什么 V3 选 PP+EP+ZeRO-1 而不是 TP：专家并行天然适合 MoE，TP 的每层 all-reduce 太频繁，跨节点不划算。</div>
+    </div>
+
+    <div class="card">
+      <h2>6.7 自检</h2>
+      <details><summary>7B 模型为什么是 104.3 GiB 而不是 112 GB？</summary><div class="answer">16 B/param × 7e9 = 112e9 字节（十进制 GB）；1 GiB = 2^30 字节，所以 112e9 / 2^30 = 104.3 GiB。面试里要说明单位。</div></details>
+      <details><summary>ZeRO-3 和 TP 都在切参数，区别是什么？</summary><div class="answer">TP 把同一层的矩阵切到多卡，每层计算都要通信；ZeRO-3 把参数按层/分片切到数据并行组，前向按需 all-gather、反向 reduce-scatter。TP 是“层内并行”，ZeRO-3 是“数据并行组内的参数分片”。</div></details>
+      <details><summary>序列长度翻倍，哪些显存项翻倍、哪些翻 4 倍？</summary><div class="answer">激活和 KV cache 随 seq 线性增长；attention 的 scores/attn 矩阵是 T²，若实现不 fused 会翻 4 倍。FlashAttention 通过 tiling 避免物化 T² 矩阵，所以显存主要随 T 线性。</div></details>
+      <details><summary>为什么 TP 通常不跨节点？</summary><div class="answer">TP 每层都要 all-reduce，通信频繁且延迟敏感；节点内 NVLink 带宽远高于节点间网络。跨节点 TP 会把通信变成瓶颈。</div></details>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="5">← 上一阶段</button>
+      <button class="btn primary" data-next="7">下一阶段：高效训练与推理系统 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 7 ============================== -->
+  <section class="stage" id="stage-7" data-title="高效训练与推理系统" data-short="高效系统" data-phase="systems">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--amber)"></span> Stage 7 · 效率工程</div>
+      <h1>FlashAttention、FP8 与推理引擎：把 FLOPs 变成吞吐</h1>
+      <p class="lede">纸面 FLOPs 不等于真实速度。显存带宽、kernel 启动、通信、batch 调度都会限制吞吐。这一页讲训练侧的 IO-aware attention、低精度和通信重叠，以及推理侧的 KV cache 管理、连续批处理、投机解码和分离式部署。</p>
+      <div class="stage-meta">
+        <span class="chip">对应 Month 06 / 07</span>
+        <span class="chip">预计 8–10 小时</span>
+        <span class="chip">横向扩展：vLLM / SGLang / FlashAttention</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>7.1 FlashAttention：不把 T×T 矩阵写回显存</h2>
+      <p>标准注意力会物化 <code>T×T</code> 的 scores/attn 矩阵，显存和 HBM 读写都是 O(T²)。FlashAttention 把 Q/K/V 切成小块，在 SRAM 里做分块计算，用 online softmax 逐步累积，不把完整矩阵写回 HBM。</p>
+      <div class="formula">
+        标准：HBM 读写 O(T²)，显存 O(T²)<br>
+        FlashAttention：HBM 读写 O(T² / M)（M 为块大小），显存 O(T)<br>
+        计算量不变，变的是 IO 和中间存储
+      </div>
+      <p>FlashAttention-2 改进了并行度和工作划分；FlashAttention-3 针对 Hopper 的异步/FP8 特性优化。它不是“近似注意力”，数学结果与标准注意力一致（浮点误差内）。</p>
+    </div>
+
+    <div class="card">
+      <h2>7.2 FP8 训练与推理</h2>
+      <p>FP8 有两种常用格式：E4M3（尾数多、范围小，适合前向权重/激活）和 E5M2（范围大、尾数少，适合梯度）。关键是 <b>scaling</b>：把张量乘以一个 scale 映射到 FP8 可表示范围，计算后再除回来。</p>
+      <div class="formula">
+        x<sub>fp8</sub> = quantize(x / s)　　x̂ = dequantize(x<sub>fp8</sub>) × s<br>
+        常见：per-tensor / per-channel / per-block scaling
+      </div>
+      <p>FP8 训练需要处理精度损失：关键路径（LayerNorm、softmax、残差）保留高精度，矩阵乘用 FP8；DeepSeek-V3 公开了大规模 FP8 混合精度训练的工程细节，可作为案例阅读（具体数值以论文为准）。推理侧 FP8 主要省显存和带宽，是否加速取决于硬件。</p>
+    </div>
+
+    <div class="card">
+      <h2>7.3 通信重叠与 DualPipe</h2>
+      <p>分布式训练的瓶颈常是“等通信”。思路是把通信切块，与计算重叠：</p>
+      <ul class="tight-list">
+        <li><b>序列并行</b>：把 LayerNorm/激活按序列维切分，减少 TP 的重复计算和通信；</li>
+        <li><b>DualPipe</b>：DeepSeek-V3 公开的双向流水线调度，让前向/反向的通信与计算重叠（具体调度以论文为准）；</li>
+        <li><b>异步 all-gather</b>：FSDP 在计算当前层时预取下一层参数。</li>
+      </ul>
+      <p>判断重叠是否有效，看 MFU 和通信时间占比；如果通信时间没有被隐藏，加计算或换拓扑比调 kernel 更有效。</p>
+    </div>
+
+    <div class="card">
+      <h2>7.4 推理的两个阶段：prefill 与 decode</h2>
+      <table>
+        <tr><th>阶段</th><th>做什么</th><th>瓶颈</th><th>优化</th></tr>
+        <tr><td>Prefill</td><td>一次性处理完整 prompt，填充 KV cache</td><td>计算密集（大矩阵乘）</td><td>FlashAttention、chunked prefill、TP</td></tr>
+        <tr><td>Decode</td><td>逐 token 生成，每步读全部 KV cache</td><td>显存带宽密集</td><td>KV cache 管理、continuous batching、量化、投机解码</td></tr>
+      </table>
+      <p>推理服务的核心指标：<b>TTFT</b>（首 token 延迟）、<b>TPOT</b>（每 token 时间）、<b>吞吐</b>（tokens/s）、<b>并发</b>。Prefill 和 decode 的瓶颈不同，所以有了 PD 分离（prefill/decode disaggregation）：把两个阶段放到不同 GPU 池，分别优化。</p>
+    </div>
+
+    <div class="card">
+      <h2>7.5 KV cache 管理与连续批处理</h2>
+      <p>朴素实现为每个请求预分配最大长度的连续显存，浪费严重。vLLM 的 <b>PagedAttention</b> 把 KV cache 切成固定大小的 block，用页表映射，按需分配，显著降低碎片和浪费；<b>continuous batching</b> 在每个 decode step 动态加入/移除请求，提高 GPU 利用率。</p>
+      <p>SGLang 的 <b>RadixAttention</b> 进一步用前缀树复用相同前缀的 KV cache（系统提示、few-shot 示例），对多轮对话/RAG 很有效。</p>
+    </div>
+
+    <div class="card">
+      <h2>7.6 投机解码与量化</h2>
+      <p><b>投机解码（speculative decoding）</b>：用一个小 draft model 快速生成 k 个候选 token，大模型一次前向并行验证；接受的 token 保持原分布，被拒绝的从大模型重新采样。它在低 batch、延迟敏感场景有效，batch 大时收益下降。</p>
+      <p><b>量化</b>：INT8/INT4/FP8 权重/激活，降低显存和带宽；常见方法有 GPTQ、AWQ、SmoothQuant、FP8。量化会带来精度损失，需要在目标任务上评估，不能只看困惑度。</p>
+    </div>
+
+    <div class="card">
+      <h2>7.7 真实锚点：FP8 格式与 H100 数字</h2>
+      <table>
+        <tr><th>格式</th><th>指数/尾数位</th><th>可表示最大值</th><th>典型用途</th></tr>
+        <tr><td>E4M3</td><td>4 / 3</td><td class="num">±448</td><td>权重、前向激活</td></tr>
+        <tr><td>E5M2</td><td>5 / 2</td><td class="num">±57,344</td><td>梯度（范围更大）</td></tr>
+      </table>
+      <p>H100 SXM 的公开峰值：<b>989 TFLOPS dense BF16/FP16</b>（稀疏 1,979），<b>1,979 TFLOPS dense FP8</b>（稀疏 3,958），80 GB HBM3、3.35 TB/s，NVLink 900 GB/s。算 MFU 要用 <b>dense</b> 峰值，不能拿稀疏/FP8 峰值去算 BF16 的吞吐。</p>
+      <p>DeepSeek-V3 的 FP8 配方（官方报告）：大部分 GEMM 用 E4M3，激活按 1×128 tile、权重按 128×128 block 做 scaling，每 128 个元素把部分和提升到 CUDA core 累加；embedding、输出头、MoE gating、归一化和 attention 保留 BF16/FP32。相对 BF16 的 loss 误差控制在 0.25% 以内。</p>
+    </div>
+
+    <div class="card">
+      <h2>7.8 自检</h2>
+      <details><summary>FlashAttention 减少了 FLOPs 吗？</summary><div class="answer">没有。它减少的是 HBM 读写和中间矩阵的显存占用，计算量仍是 O(T²d)。速度提升来自 IO 效率和避免物化大矩阵。</div></details>
+      <details><summary>为什么 decode 阶段是显存带宽瓶颈？</summary><div class="answer">每生成一个 token 都要读取全部 KV cache 和权重，计算量相对小，数据搬运量大；GPU 的算力用不满，带宽先饱和。</div></details>
+      <details><summary>PagedAttention 解决了什么问题？</summary><div class="answer">传统 KV cache 需要连续大块显存，长度不一导致碎片和过度预留；PagedAttention 用固定大小 block + 页表按需分配，提高显存利用率和并发。</div></details>
+      <details><summary>投机解码为什么能保持输出分布？</summary><div class="answer">验证阶段对大模型和 draft 的分布做接受/拒绝采样，接受概率设计成使最终采样分布等于大模型分布；被拒绝时从修正后的分布重采样。</div></details>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="6">← 上一阶段</button>
+      <button class="btn primary" data-next="8">下一阶段：预训练研究闭环 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 8 ============================== -->
+  <section class="stage" id="stage-8" data-title="预训练研究闭环" data-short="预训练研究" data-phase="research">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--rose)"></span> Stage 8 · 研究执行</div>
+      <h1>一次小规模预训练课题：从问题到 memo</h1>
+      <p class="lede">面试里最有说服力的不是“我读过论文”，而是“我做过一次受控消融，能讲清每个变量、每个失败和每个结论的边界”。这一页给出 0.05B–0.5B 规模、200–500 GPUh 预算下的完整研究闭环。</p>
+      <div class="stage-meta">
+        <span class="chip">对应 Month 08–15</span>
+        <span class="chip">预计 8 个月（与学习并行）</span>
+        <span class="chip">产出：3 组消融 + memo + 可复现代码</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>8.1 选题：一个变量，一个可证伪假设</h2>
+      <p>推荐三类课题：<b>数据配比消融</b>（不同来源/质量比例）、<b>优化器/调度消融</b>（AdamW vs 其他、warmup/decay）、<b>小型 MoE 负载均衡实验</b>。规模控制在 0.05B–0.5B、200–500 GPUh，长训练挂后台，2h 块只做配置、监控、分析和写作。</p>
+      <div class="callout key"><span class="label">立项五问</span>问题是什么？竞争假设是什么？自变量/因变量是什么？预算多少？什么结果会让你停止或转向？五个问题写不出来，说明课题还没想清楚。</div>
+    </div>
+
+    <div class="card">
+      <h2>8.2 Baseline：先复现，再改动</h2>
+      <p>没有 baseline 的消融没有意义。Baseline 必须包含：固定的模型配置、固定的 token 预算、固定的评估 harness、固定的 seed、可复现的数据管线。</p>
+      <ul class="tight-list">
+        <li><b>固定 token 预算</b>：不同配比/优化器要比较“同样看到多少 token”下的 loss，而不是同样 step。</li>
+        <li><b>固定评估</b>：验证集、评测任务、prompt 格式、解码参数都要冻结。</li>
+        <li><b>固定 seed</b>：至少 2–3 个 seed 估计方差，否则小差异无法解释。</li>
+        <li><b>config freeze</b>：配置文件哈希，防止“跑着跑着改了参数”。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>8.3 数据管线：比模型更容易出错</h2>
+      <p>小规模预训练的效果差异，很多时候来自数据而不是架构。要记录：tokenizer 版本、数据来源、去重/过滤规则、token 数、packing 方式、EOS 处理、训练/验证划分哈希。</p>
+      <div class="callout warn"><span class="label">污染检查</span>评估集是否出现在训练数据里？至少做 n-gram 重叠检查；否则“提升”可能只是记忆。数据划分要按内容哈希，而不是按行号，保证跨机器可复现。</div>
+    </div>
+
+    <div class="card">
+      <h2>8.4 消融设计：控制变量与剂量—响应</h2>
+      <p>好的消融不是“跑一个配置看看”，而是让竞争假设产生不同的预测模式：</p>
+      <div class="formula">
+        假设 A：效果来自数据质量 → 提高高质量比例应单调改善<br>
+        假设 B：效果来自数据多样性 → 只加高质量但单一来源会饱和甚至变差
+      </div>
+      <p>设计至少 3 个点（低/中/高），看趋势是否单调、是否饱和、是否出现拐点；单点对比无法区分“有效”和“噪声”。同时记录 loss、梯度范数、吞吐、显存，别只看最终 loss。</p>
+    </div>
+
+    <div class="card">
+      <h2>8.5 Checkpoint 分析：能力是什么时候出现的</h2>
+      <p>不要只在训练结束评估一次。保存多个 checkpoint，画能力随训练进度/ token 数的轨迹：某能力是突然出现（相变）、线性提升，还是先升后降（过拟合/遗忘）。对每个拐点，检验替代解释：学习率调度、数据顺序、评估噪声、checkpoint 选择偏差。</p>
+    </div>
+
+    <div class="card">
+      <h2>8.6 失败归因：没 work 的实验也是产出</h2>
+      <p>如果消融没有效果，先问：是假设错了、实现错了、评估不敏感，还是预算不够？做低成本验证：</p>
+      <ul class="tight-list">
+        <li>用更小的模型/更短的训练复现同样的趋势；</li>
+        <li>换一个更敏感的指标（perplexity 不敏感时看任务准确率）；</li>
+        <li>检查数据/配置是否真的按预期变化；</li>
+        <li>增加 seed，看差异是否落在噪声内。</li>
+      </ul>
+      <p>一个被干净否定的假设，写进 memo 比硬说“有提升”更有价值。</p>
+    </div>
+
+    <div class="card">
+      <h2>8.7 Scaling 外推：从小曲线到大预算</h2>
+      <p>用 0.05B/0.1B/0.2B 的曲线拟合幂律，预测 10 倍算力下的 loss/能力；明确外推假设（架构不变、数据分布不变、超参按规则缩放），并指出风险：数据瓶颈、推理成本、训练稳定性。外推不是预言，是“如果趋势成立，应该看到什么”。</p>
+    </div>
+
+    <div class="card">
+      <h2>8.8 Memo：2–3 页，回答 20 个追问</h2>
+      <p>结构建议：问题与动机（1 段）→ 方法/实验设计（变量、baseline、预算）→ 结果（3 组消融、拐点、失败）→ 机制解释与替代解释 → 边界与下一步。然后列出面试官可能追问的 20 个问题，逐个用“假设—证据—下一步”回答。</p>
+    </div>
+
+    <div class="card">
+      <h2>8.9 算力预算：200–500 GPUh 到底能做什么</h2>
+      <table>
+        <tr><th>规模</th><th>FLOPs</th><th>H100 GPUh/run（989T dense，MFU 30–40%）</th><th>10 runs</th></tr>
+        <tr><td>0.1B / 20B tokens</td><td class="num">1.2e19</td><td class="num">8–11</td><td class="num">80–110 GPUh</td></tr>
+        <tr><td>0.4B / 8.2B tokens</td><td class="num">~2e19</td><td class="num">~26（DCLM 公开锚点）</td><td class="num">~260 GPUh</td></tr>
+        <tr><td>0.5B / 50B tokens</td><td class="num">1.5e20</td><td class="num">105–140</td><td class="num">4 arms ≈ 420–560 GPUh</td></tr>
+      </table>
+      <p>2026 年末 H100 80GB on-demand 中位约 $3.25–3.45/h；0.1B 十 run 约 $300–400，0.5B 四臂约 $1.4k–1.8k。注意用 <b>989 TFLOPS dense</b>，不要用 1,979 的稀疏峰值。</p>
+      <div class="callout key"><span class="label">真正的瓶颈</span>算力不是主要约束：固定 eval harness、数据质量、受控变量和工程时间才是。预算够的时候，优先加 seed/对照，而不是盲目加模型规模。</div>
+    </div>
+
+    <div class="card">
+      <h2>8.10 自检</h2>
+      <details><summary>为什么消融要固定 token 预算而不是 step？</summary><div class="answer">不同配置的吞吐/ batch 可能不同，同样 step 看到的 token 数不同；固定 token 预算才能公平比较“学习效率”。</div></details>
+      <details><summary>只有一个 seed 的结果为什么不可信？</summary><div class="answer">训练有随机性（初始化、数据顺序、dropout），小差异可能完全在噪声内；至少 2–3 个 seed 估计方差，才能判断效应是否真实。</div></details>
+      <details><summary>消融没有效果，怎么判断是假设错还是实验不敏感？</summary><div class="answer">做阳性对照（已知有效的改动能否被同一指标测出）、增加 seed、换更敏感指标、检查实现/数据是否真的变了。先排除实验问题，再否定假设。</div></details>
+      <details><summary>Scaling 外推最常见的错误是什么？</summary><div class="answer">把小子模型的趋势无条件外推到大数据/新架构；忽略数据瓶颈、超参未随规模调整、评估污染。外推必须写清假设和验证点。</div></details>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="7">← 上一阶段</button>
+      <button class="btn primary" data-next="9">下一阶段：评估、可复现性与工程 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 9 ============================== -->
+  <section class="stage" id="stage-9" data-title="评估、可复现性与工程" data-short="评估复现" data-phase="research">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--rose)"></span> Stage 9 · 可信度</div>
+      <h1>让每个数字都能被另一个人重跑</h1>
+      <p class="lede">研究结论的可信度，取决于“评估是否有效”和“结果是否可复现”。这一页讲评估设计、污染、方差、种子、配置冻结、数据哈希、复现清单，以及如何把 claim 和证据一一对齐。</p>
+      <div class="stage-meta">
+        <span class="chip">对应 Month 09–15</span>
+        <span class="chip">预计 4–6 小时</span>
+        <span class="chip">对应脚手架：month_09_data_pipeline、month_08_pretrain_ablation</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>9.1 评估设计：指标必须能回答你的问题</h2>
+      <table>
+        <tr><th>指标</th><th>衡量什么</th><th>局限</th></tr>
+        <tr><td>Perplexity / CE</td><td>语言建模拟合程度</td><td>不直接对应任务能力；对 tokenizer/数据分布敏感</td></tr>
+        <tr><td>Accuracy / F1</td><td>分类/抽取正确率</td><td>受阈值、类别不平衡影响</td></tr>
+        <tr><td>pass@k</td><td>代码/数学可验证任务</td><td>依赖采样温度、测试用例质量</td></tr>
+        <tr><td>Win rate / Elo</td><td>偏好/对话质量</td><td>评审偏差、提示敏感、可被刷</td></tr>
+        <tr><td>校准 / 置信度</td><td>概率是否可信</td><td>需要足够样本和分箱</td></tr>
+      </table>
+      <p>评估 harness 必须冻结：prompt 模板、few-shot 示例、解码参数（temperature/top-p/max tokens）、答案抽取规则。否则模型之间的比较没有意义。</p>
+    </div>
+
+    <div class="card">
+      <h2>9.2 污染与泄漏：最容易被忽视的伪提升</h2>
+      <p>如果评测题出现在训练数据里，模型可能只是记忆。至少做：</p>
+      <ul class="tight-list">
+        <li>训练/验证按内容哈希划分，避免同一文档跨集；</li>
+        <li>对评测集做 n-gram 重叠检查；</li>
+        <li>使用新发布的/私有的评测集做复核；</li>
+        <li>报告评测集版本和获取日期。</li>
+      </ul>
+      <div class="callout warn"><span class="label">不要只看 benchmark 分数</span>分数提升可能来自格式对齐、答案猜测、评测集泄漏，而不是能力。结合错误分析、消融和定性样例判断。</div>
+    </div>
+
+    <div class="card">
+      <h2>9.3 方差、种子与误差棒</h2>
+      <p>训练和评估都有随机性。至少记录：初始化 seed、数据顺序 seed、dropout/采样 seed、评测采样 seed。小规模消融建议 2–3 个 seed，报告中位数/均值 + 范围；如果效应小于种子间波动，不能宣称有效。</p>
+      <div class="formula">
+        观测差异 = 真实效应 + 种子噪声 + 评估噪声 + 实现差异<br>
+        先估计后三项，再谈第一项
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>9.4 可复现性工程：五件套</h2>
+      <ol>
+        <li><b>种子管理</b>：一个全局种子派生各模块种子，清单落盘；</li>
+        <li><b>配置冻结</b>：所有超参数进单一配置，sha256 冻结；改动未重新冻结要报警；</li>
+        <li><b>数据划分哈希</b>：按样本内容哈希分 train/val/test，跨机器一致；</li>
+        <li><b>一键复现</b>：run manifest 记录命令、环境、退出码、耗时、输出哈希；</li>
+        <li><b>诚实标注</b>：复现不了的数字写进 nonreproducible 账本，并从 claim 中移除依赖。</li>
+      </ol>
+      <p>标准：一个没看过你代码的人，按 README 从零 clone + 一条命令，能拿到同样的核心数字（或明确知道哪一步复现不了）。</p>
+    </div>
+
+    <div class="card">
+      <h2>9.5 Claim—证据对齐</h2>
+      <p>每个 claim 旁边标注：支撑它的实验编号、证据强度（强/中/弱）、成立/不成立条件。反向检查每组实验：它是在支撑、限定、证伪，还是与 claim 无关？无关的实验从叙事中剔除，即使数字漂亮。</p>
+      <table>
+        <tr><th>Claim</th><th>证据</th><th>强度</th><th>边界</th></tr>
+        <tr><td>数据配比 A 在同等 token 下优于 B</td><td>exp-03/04/05，3 seeds</td><td>中</td><td>仅在 0.1B/10B token 规模、该 tokenizer 下成立</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>9.6 数据管线：去重、配比、packing</h2>
+      <p>Month 09 的脚手架把“数据工程”落成可复现步骤。它比模型改动更容易决定小规模预训练的结果，也更容易出错：</p>
+      <ul class="tight-list">
+        <li><b>精确去重</b>：按文档 sha256 去重；真实语料还需要近重复（MinHash/SimHash）。</li>
+        <li><b>按内容哈希划分</b>：同一文档永远落在 train 或 val，不能按行随机切，否则近重复会泄漏。</li>
+        <li><b>配比按 token 数</b>：记录每个来源的有效 token，不要只数原始行/文档。</li>
+        <li><b>packing</b>：固定长度切块，尾部 padding；注意 EOS 与 attention mask 不被破坏。</li>
+        <li><b>数据卡</b>：tokenizer 版本、来源、去重数、配比、划分 salt、污染率全部落盘。</li>
+      </ul>
+      <p>对应脚手架：<a href="learning_env/scaffold/month_09_data_pipeline/">month_09_data_pipeline</a>（<code>pipeline.py --demo</code> 生成 <code>train.bin</code>/<code>val.bin</code>/<code>data_card.json</code>）。</p>
+    </div>
+
+    <div class="card">
+      <h2>9.7 自检</h2>
+      <details><summary>为什么按内容哈希划分数据，而不是随机按行？</summary><div class="answer">同一文档可能被切成多行/多段，随机按行会把同一来源泄漏到训练和验证集；按内容哈希（或文档 id）划分能避免近重复泄漏，且跨机器可复现。</div></details>
+      <details><summary>两个配置的 loss 差 0.01，如何判断是否真实？</summary><div class="answer">跑多个 seed 估计方差，做配对比较/置信区间；检查差异是否大于种子和评估噪声。0.01 可能完全在噪声内，也可能有意义，取决于规模和数据。</div></details>
+      <details><summary>可复现的最低标准是什么？</summary><div class="answer">别人能在干净环境按 README 重跑核心结果，或明确知道哪一步不可复现、为什么、影响哪个 claim。代码、配置、数据划分、种子、命令都要有记录。</div></details>
+      <details><summary>为什么无关的实验要剔除？</summary><div class="answer">claim 的可信度来自证据链的聚焦；无关实验会稀释叙事、增加审稿人质疑面。数字漂亮但不能支撑/限定/证伪 claim 的实验，对结论没有贡献。</div></details>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="8">← 上一阶段</button>
+      <button class="btn primary" data-next="10">下一阶段：前沿横向扩展 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 10 ============================== -->
+  <section class="stage" id="stage-10" data-title="前沿横向扩展" data-short="前沿扩展" data-phase="research">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--rose)"></span> Stage 10 · 2025–2026 技术地图</div>
+      <h1>哪些技术值得学，哪些只是热度</h1>
+      <p class="lede">“前沿”不等于“必须学”。这一页按与目标岗位的相关度分层：core（面试和项目直接用到）、adjacent（理解即可/按需深入）、emerging（观察，别押上全部时间）。每项给出它解决什么问题、当前成熟度、以及值不值得投入。</p>
+      <div class="stage-meta">
+        <span class="chip">2025–2026 视角</span>
+        <span class="chip">按需深入</span>
+        <span class="chip">判断力比清单更重要</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>10.1 分层原则：三把筛子</h2>
+      <ol>
+        <li><b>岗位相关</b>：目标岗位明确要求/面试会问的，优先；</li>
+        <li><b>项目需要</b>：你正在做的实验/系统真的会用到，优先；</li>
+        <li><b>采用证据</b>：有开源实现、论文复现、生产部署，而不只是 demo/营销。</li>
+      </ol>
+      <p>三者都不满足的，归入“知道名字即可”，不要投入深水区。</p>
+    </div>
+
+    <div class="card">
+      <h2>10.2 Core：直接服务于训练/研究岗位</h2>
+      <table>
+        <tr><th>方向</th><th>为什么重要</th><th>学到什么程度</th></tr>
+        <tr><td>长上下文</td><td>RoPE scaling、稀疏/滑窗、KV cache 管理是长上下文模型的核心</td><td>能推导 cache/复杂度，能解释外推失效与训练数据的关系</td></tr>
+        <tr><td>MoE</td><td>大模型扩展的主流路线之一；路由/均衡/EP 是系统与算法交叉点</td><td>能算激活参数、通信量，能设计负载均衡诊断</td></tr>
+        <tr><td>RLVR / 推理后训练</td><td>R1 类模型证明了可验证奖励的规模化价值</td><td>能推导 GRPO/DPO，能设计 reward 与评估</td></tr>
+        <tr><td>分布式与显存</td><td>训练任何 0.1B+ 模型都绕不开</td><td>能手算显存/FLOPs，能选 TP/PP/DP/ZeRO 组合</td></tr>
+        <tr><td>推理系统</td><td>部署成本直接决定模型可用性</td><td>理解 prefill/decode、PagedAttention、continuous batching、投机解码</td></tr>
+        <tr><td>数据工程</td><td>小规模预训练的主要变量往往是数据</td><td>会做去重、配比、污染检查、固定评估</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>10.3 Adjacent：理解即可，按项目深入</h2>
+      <table>
+        <tr><th>方向</th><th>它是什么</th><th>什么时候深入</th></tr>
+        <tr><td>机制可解释性</td><td>logit lens、activation patching、circuit discovery、SAE</td><td>需要诊断模型内部行为/失效根因时</td></tr>
+        <tr><td>多模态 LLM</td><td>视觉/音频编码器 + 投影层 + LLM</td><td>课题涉及多模态，或面试岗位偏多模态时</td></tr>
+        <tr><td>量化与压缩</td><td>INT4/FP8、GPTQ/AWQ、蒸馏</td><td>部署/推理优化是项目目标时</td></tr>
+        <tr><td>小模型与蒸馏</td><td>用大模型数据/ logits 训练小模型</td><td>需要低成本部署或边缘场景时</td></tr>
+        <tr><td>合成数据</td><td>用强模型生成训练/推理数据</td><td>数据瓶颈、需要规模化高质量数据时</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>10.4 Emerging：观察，别 all-in</h2>
+      <table>
+        <tr><th>方向</th><th>现状（谨慎表述）</th><th>建议</th></tr>
+        <tr><td>Agentic RL / 多轮工具使用</td><td>2025–2026 很热，工业界在探索；环境成本、信用分配、奖励设计仍未标准化</td><td>理解框架，做一个小任务闭环即可；不要盲目追论文数量</td></tr>
+        <tr><td>线性/SSM 混合架构</td><td>Mamba-2、Jamba 等展示了长序列效率，但生态和训练配方仍在成熟</td><td>理解原理和取舍，面试能说清“为什么不是纯替代”</td></tr>
+        <tr><td>世界模型 / 具身</td><td>与 LLM 训练岗位交集较小，偏机器人/视频生成</td><td>除非目标岗位明确，否则保持了解</td></tr>
+        <tr><td>超长上下文（百万级）</td><td>工程和评估都很难，真实需求集中在少数场景</td><td>先掌握 32K–128K 的工程，再谈百万</td></tr>
+      </table>
+      <div class="callout warn"><span class="label">热度的陷阱</span>“某模型用了 X”不等于“X 是通用最优”。很多技术是特定规模/数据/硬件下的工程选择；面试官更看重你能否说清适用条件和代价，而不是背名词。</div>
+    </div>
+
+    <div class="card">
+      <h2>10.5 2025–2026 值得关注的工程趋势</h2>
+      <ul>
+        <li><b>FP8 训练/推理</b>：新硬件上的默认选项之一，但数值稳定和 scaling 仍需工程处理；</li>
+        <li><b>稀疏/混合注意力</b>：长上下文成本压力下的结构性优化；</li>
+        <li><b>MoE 与 EP</b>：大模型扩展的主流；通信和负载均衡是核心难点；</li>
+        <li><b>RLVR + 拒绝采样 + 蒸馏</b>：推理能力后训练的工业流水线；</li>
+        <li><b>推理引擎</b>：vLLM/SGLang 的调度、KV cache 管理、PD 分离；</li>
+        <li><b>数据质量/合成数据</b>：模型规模边际收益下降后，数据成为主要杠杆。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>10.6 2025–2026 的模型采用证据（只记模式）</h2>
+      <table>
+        <tr><th>模型</th><th>值得记的架构选择</th></tr>
+        <tr><td>Llama 3</td><td>GQA（8 KV heads）+ RoPE theta 500k；3.1 扩到 128K</td></tr>
+        <tr><td>Llama 4</td><td>top-1 MoE + shared expert；iRoPE：3 层 chunked RoPE + 1 层 NoPE 全注意力</td></tr>
+        <tr><td>Qwen3</td><td>MoE 128 experts top-8、无 shared；全系 QK-Norm；YaRN + Dual Chunk Attention 扩到 131K</td></tr>
+        <tr><td>Qwen3-Next</td><td>3:1 Gated DeltaNet / Gated Attention 混合；512 experts（10 routed + 1 shared）；262K 原生上下文</td></tr>
+        <tr><td>Kimi K2</td><td>1T/32B；384 routed + 1 shared，top-8；DeepSeek-V3 风格 MLA</td></tr>
+        <tr><td>GLM-4.5</td><td>355B/32B；160 experts top-8+1；GQA + QK-Norm（不是 MLA）</td></tr>
+        <tr><td>gpt-oss</td><td>GQA；128/32 experts top-4；滑窗与全注意力交替；attention sinks；YaRN×32</td></tr>
+        <tr><td>MiniMax-01</td><td>7/8 层 lightning linear attention + 1/8 softmax；1M 训练 / 4M 推理</td></tr>
+        <tr><td>DeepSeek-V4（2026）</td><td>滑窗 + CSA + HCA 交错；mHC 多残差流；1M 上下文（以官方 config 为准）</td></tr>
+      </table>
+      <p>这张表的用途不是背配置，而是回答“为什么同一时期不同模型选不同方案”：GQA 生态成熟、MLA 省 cache、线性/SSM 适合超长、MoE 提升参数效率。面试时给出取舍，比报数字更重要。</p>
+    </div>
+
+    <div class="card">
+      <h2>10.7 自检</h2>
+      <details><summary>为什么 MoE 不是“免费增大参数量”？</summary><div class="answer">总参数大带来显存/部署成本；路由和 all-to-all 带来通信开销；负载不均和训练不稳定需要额外机制。激活参数只决定单 token FLOPs，不决定全部成本。</div></details>
+      <details><summary>长上下文模型“支持 1M”意味着什么？</summary><div class="answer">通常指位置编码/注意力实现能处理 1M token，但不代表模型能在 1M 范围有效利用信息。要看长上下文评测（needle、长文推理）和训练数据长度。</div></details>
+      <details><summary>如何判断一个“前沿技术”值不值得学？</summary><div class="answer">看岗位是否要求、项目是否用到、是否有开源/生产采用证据；再评估学习成本与替代方案。三者都不满足，就只留名字。</div></details>
+      <details><summary>为什么说“面试官更看重取舍”？</summary><div class="answer">技术选择没有绝对优劣，只有场景匹配。能说清“在什么规模/硬件/数据下选它、代价是什么”比背结论更能证明理解。</div></details>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="9">← 上一阶段</button>
+      <button class="btn primary" data-next="11">下一阶段：面试形态化 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 11 ============================== -->
+  <section class="stage" id="stage-11" data-title="面试形态化" data-short="面试" data-phase="interview">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--slate)"></span> Stage 11 · Month 16–18</div>
+      <h1>把“我学过”变成“我在压力下能讲清楚”</h1>
+      <p class="lede">面试不考你收藏了多少论文，而考三件事：能不能在白板上推导、能不能估算系统成本、能不能把项目讲成“假设—证据—下一步”的链条。这一页给出 4 小时模拟面的结构、题型和评分表。</p>
+      <div class="stage-meta">
+        <span class="chip">对应 Month 16–18</span>
+        <span class="chip">4 小时全真模拟</span>
+        <span class="chip">目标：≥3.5/5，单维度 ≥3</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>11.1 4 小时模拟面结构</h2>
+      <table>
+        <tr><th>时段</th><th>内容</th><th>考察</th></tr>
+        <tr><td>1.5h</td><td>闭卷八股：手写 MHA/backward、DPO/GRPO 推导、MoE 通信、显存估算</td><td>推导正确性、系统估算</td></tr>
+        <tr><td>1.5h</td><td>项目提案/追问答辩：变量、baseline、预算、停止条件、失败归因</td><td>项目归因深度、研究品味</td></tr>
+        <tr><td>1h</td><td>复盘：错在哪、为什么、下一步怎么补</td><td>压力表达、自我校准</td></tr>
+      </table>
+      <p>阶段一出口还要求：20 分钟内白板写出 MHA 核心，并解释 sequence/batch/FP16→FP8 时显存和计算量怎么变。</p>
+      <div class="callout warn"><span class="label">真实 DeepSeek 面试长什么样（候选人报告，非官方）</span>一次笔试 + 三轮面试；笔试约 3 小时，20+ 单选、10+ 多选、3 道 ACM 式编程（禁 AI）；技术面 1.5–2 小时，考 ML 基础、手写 MHA、DPO 推导、MoE 通信、推理加速和 DeepSeek 论文。2026-09 社招高级岗改为系统设计、去掉 ACM 编程；校招保留旧格式。这个 4 小时模拟面就是按“限时推导 + 系统估算 + 项目追问”组合出来的训练。</div>
+    </div>
+
+    <div class="card">
+      <h2>11.2 限时推导题：必须能在白板上写出来</h2>
+      <ul>
+        <li>MHA forward：Q/K/V、分头、scores、softmax、concat、Wo，标出每一步形状；</li>
+        <li>MHA backward：dW/db 的链式法则，说明转置和 ReLU/softmax 的位置；</li>
+        <li>MLA cache 公式：标准 cache vs 压缩 latent，算节省倍数；</li>
+        <li>DPO：从 Bradley-Terry + KL 约束推到最终 loss；</li>
+        <li>GRPO：组内 advantage、policy loss，解释为什么不需要 critic；</li>
+        <li>MoE：激活参数、aux loss、all-to-all 字节数；</li>
+        <li>显存：7B/70B 的 state、激活、KV，ZeRO-3 每卡。 </li>
+      </ul>
+      <div class="callout key"><span class="label">练习方法</span>用计时器，先讲思路再写公式；卡住时说出“我缺哪个假设”，而不是沉默。面试官看的是推理过程，不只是最终答案。</div>
+    </div>
+
+    <div class="card">
+      <h2>11.3 系统估算题：先假设，后数字</h2>
+      <p>标准回答结构：</p>
+      <ol>
+        <li>复述配置：参数量、精度、并行策略、序列长度、batch；</li>
+        <li>列出公式和假设（16 B/param、34× 激活、MFU 0.4 等）；</li>
+        <li>算数量级，说明单位（GiB vs GB）；</li>
+        <li>指出瓶颈和验证方法（显存/带宽/通信/计算）。</li>
+      </ol>
+      <p>示例：70B、64 卡 80G、seq 4096、ZeRO-3 + TP/PP，问“能不能放下、瓶颈在哪”。答案不是“能/不能”，而是“在 TP=8/PP=1/DP=8 下每卡约 17.6 GiB，显存放得下；瓶颈在 TP 的 all-reduce 和跨节点带宽，建议测 MFU 和通信占比”。</p>
+    </div>
+
+    <div class="card">
+      <h2>11.4 项目追问：20 个问题，一条链</h2>
+      <p>把你的预训练课题拆成 20 个可能追问，每个回答都落到“假设—证据—下一步”：</p>
+      <ul class="tight-list">
+        <li>为什么选这个变量？其他变量为什么不选？</li>
+        <li>baseline 是什么？怎么保证公平？</li>
+        <li>3 个 seed 的方差多大？效应是否显著？</li>
+        <li>最可能的替代解释是什么？你排除了吗？</li>
+        <li>如果给你 10 倍算力，你会怎么设计？</li>
+        <li>如果结果相反，你会怎么解释/转向？</li>
+        <li>这个结论在什么条件下不成立？</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>11.5 DeepSeek 设计选择：能答“为什么不是替代方案”</h2>
+      <table>
+        <tr><th>设计</th><th>一句话</th><th>追问</th></tr>
+        <tr><td>MLA</td><td>低秩压缩 KV cache，兼顾长上下文与推理成本</td><td>为什么不用 GQA/MQA？压缩损失怎么补？</td></tr>
+        <tr><td>DeepSeekMoE</td><td>细粒度 + 共享专家，提高参数效率</td><td>为什么不直接用稠密模型？负载均衡怎么做？</td></tr>
+        <tr><td>MTP（多 token 预测）</td><td>训练时预测多个未来 token，提高数据效率/表示</td><td>推理时怎么用？和投机解码什么关系？</td></tr>
+        <tr><td>FP8 训练</td><td>降低显存/带宽，提高吞吐</td><td>哪些层必须高精度？scaling 怎么做？</td></tr>
+        <tr><td>DualPipe</td><td>通信与计算重叠的流水线调度</td><td>和 1F1B 的区别？bubble 怎么算？</td></tr>
+        <tr><td>GRPO</td><td>组内 baseline 替代 critic</td><td>为什么 R1 类工作偏向它？组大小怎么选？</td></tr>
+      </table>
+      <div class="callout key"><span class="label">可引用的版本锚点</span>DeepSeek-V2：236B/21B，MLA 每 token 每层 576 个元素，KV cache 相对 DeepSeek 67B 减少 93.3%。V3：671B/37B，14.8T tokens，约 2.664M H800 GPU-hours，PP=16、EP=64、ZeRO-1、无 TP。引用时带上“V2/V3 + 论文日期”，不要把 V3 的配置套到 V2 上。</div>
+      <div class="callout warn"><span class="label">数字要带版本</span>具体层数、专家数、激活参数随模型版本变化。面试时先说“以某版本论文/config 为准”，再给量级，避免把不同版本的数字混在一起。</div>
+    </div>
+
+    <div class="card">
+      <h2>11.6 评分表（自评/互评）</h2>
+      <table>
+        <tr><th>维度</th><th>1–2 分</th><th>3 分</th><th>4–5 分</th></tr>
+        <tr><td>推导正确性</td><td>公式记错/形状混乱</td><td>能推核心，少量提示</td><td>完整、能解释每步假设</td></tr>
+        <tr><td>系统估算</td><td>数量级错</td><td>公式对、单位/假设有遗漏</td><td>数量级对、能指出瓶颈与验证</td></tr>
+        <tr><td>项目归因</td><td>只讲结果</td><td>有假设/证据</td><td>能讲替代解释、失败与边界</td></tr>
+        <tr><td>压力表达</td><td>卡住沉默/防御</td><td>能结构化回答</td><td>主动澄清假设、承认不确定</td></tr>
+        <tr><td>研究品味</td><td>追热点</td><td>能说取舍</td><td>能判断什么问题值得做</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>11.7 自检</h2>
+      <details><summary>20 分钟白板写 MHA，你会按什么顺序？</summary><div class="answer">先画 X→Q/K/V 和形状，再写分头 reshape/transpose，scores/√dk、causal mask、softmax、attn@V、concat、Wo；最后补参数量和复杂度。先框架后细节。</div></details>
+      <details><summary>系统估算题没有计算器怎么办？</summary><div class="answer">用数量级和可心算的近似：7e9×16≈1.1e11 B≈104 GiB；6ND 取 6×N×D；MFU 取 0.4；带宽按 100/400 Gbps 分档。先说假设，再算。</div></details>
+      <details><summary>被问到不会的论文怎么办？</summary><div class="answer">诚实说没读过，但把问题拆成你熟悉的机制（cache/路由/RL 目标），给出推理和验证方法。不要编造数字或结论。</div></details>
+      <details><summary>项目追问最关键的一题是什么？</summary><div class="answer">“这个结论在什么条件下不成立？”能答出边界，说明你真的理解机制和实验范围；答不出，说明只是记住了结果。</div></details>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="10">← 上一阶段</button>
+      <button class="btn primary" data-next="12">下一阶段：公式与数字速查 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 12 ============================== -->
+  <section class="stage" id="stage-12" data-title="公式与数字速查" data-short="速查卡" data-phase="interview">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--slate)"></span> Stage 12 · 考前速查</div>
+      <h1>一页纸：公式、数字与一句话解释</h1>
+      <p class="lede">这一页不引入新知识，只把前面阶段的公式和关键数字压缩成可打印的速查卡。面试前 10 分钟看一遍，重点记“公式 + 假设 + 常见错误”。</p>
+      <div class="stage-meta">
+        <span class="chip">建议打印</span>
+        <span class="chip">配合 Stage 0–11 使用</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>12.1 基础与前向/反向</h2>
+      <div class="formula">
+        z1 = X W1 + b1；a1 = ReLU(z1)；z2 = a1 W2 + b2；p = σ(z2)<br>
+        L = −mean[ y log p + (1−y) log(1−p) ]<br>
+        dz2 = (p − y)/N；dW2 = a1ᵀ dz2；db2 = sum(dz2)<br>
+        da1 = dz2 W2ᵀ；dz1 = da1 ⊙ 1[z1&gt;0]；dW1 = Xᵀ dz1；db1 = sum(dz1)
+      </div>
+      <p class="sources">常见错误：忘记 ReLU 掩码；mean/sum 不配套；返回顺序错。</p>
+    </div>
+
+    <div class="card">
+      <h2>12.2 注意力与 KV cache</h2>
+      <div class="formula">
+        scores = QKᵀ/√dk；attn = softmax(scores)；out = attn V<br>
+        标准 cache/token = 2 · n_kv_heads · head_dim · n_layers · bytes<br>
+        GQA 比例 = n_kv_heads/n_heads<br>
+        MLA cache/token = (d_c + d_rope) · n_layers · bytes<br>
+        RoPE：q_tᵀk_s 只依赖 s−t
+      </div>
+      <p class="sources">Llama-3-8B GQA：128 KiB/token，8K ctx = 1 GiB（batch=1, fp16）。</p>
+    </div>
+
+    <div class="card">
+      <h2>12.3 训练显存与并行</h2>
+      <div class="formula">
+        混合精度 Adam state = 16 B/param<br>
+        7B state = 112e9 B = 104.3 GiB<br>
+        ZeRO-1: params + grads + opt/W<br>
+        ZeRO-2: params + (grads+opt)/W<br>
+        ZeRO-3: (params+grads+opt)/W<br>
+        激活（无 ckpt）≈ 34·B·S·H·L·bytes；有 ckpt ≈ 2·B·S·H·L·bytes<br>
+        KV cache = 2·B·S·L·n_kv·d_head·bytes<br>
+        PP bubble = (PP−1)/(PP+M−1)
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>12.4 FLOPs 与成本</h2>
+      <div class="formula">
+        训练 FLOPs ≈ 6ND；推理 ≈ 2ND<br>
+        attention 额外项 ≈ 12·L·H·tokens·S<br>
+        GPU-hours = FLOPs / (peak × MFU × 3600)<br>
+        Chinchilla 经验：D ≈ 20N
+      </div>
+      <p class="sources">0.1B/20B tokens：约 1.2e19 FLOPs；400T×0.4 保守口径约 29 GPUh，H100 989T×30–40% 约 8–11 GPUh。0.4B/8.2B 的 DCLM 锚点约 26 H100 GPUh/run。</p>
+    </div>
+
+    <div class="card">
+      <h2>12.5 后训练</h2>
+      <div class="formula">
+        DPO margin = (logπ_c − logπ_r) − (logref_c − logref_r)<br>
+        L_DPO = −log σ(β · margin)<br>
+        GRPO A_i = (r_i − mean)/std；L = −mean(logπ · A)<br>
+        PPO：L = −mean(min(rA, clip(r,1±ε)A))
+      </div>
+      <p class="sources">DPO 不需要 reward model/在线采样；GRPO 不需要 critic，但每个 prompt 要组采样。</p>
+    </div>
+
+    <div class="card">
+      <h2>12.6 MoE 与通信</h2>
+      <div class="formula">
+        激活参数 ≈ attention + shared + top_k × expert<br>
+        aux loss = E · Σ f_i p_i（均匀时 =1）<br>
+        all-to-all = 2 · tokens · top_k · hidden · bytes<br>
+        8192×top2×4096×fp16 → 256 MiB；100 Gbps ≈ 21.5 ms
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>12.7 如果只能记 10 个数字</h2>
+      <ol>
+        <li>16 B/param（混合精度 Adam）</li>
+        <li>6ND（训练 FLOPs）</li>
+        <li>2ND（推理 FLOPs）</li>
+        <li>7B → 104.3 GiB state</li>
+        <li>Llama-3-8B → 128 KiB/token KV cache</li>
+        <li>GQA 4× / MQA 32× cache 节省（以 32 头为例）</li>
+        <li>PP=8, M=8 → 46.67% bubble</li>
+        <li>0.1B/20B tokens → ~29 GPUh @ 400T×0.4</li>
+        <li>MoE all-to-all 8192 tokens top-2 hidden 4096 fp16 → 256 MiB</li>
+        <li>DPO 零 margin loss = log 2 ≈ 0.693</li>
+      </ol>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="11">← 上一阶段</button>
+      <button class="btn primary" data-next="13">下一阶段：参考来源 →</button>
+    </div>
+  </section>
+
+  <!-- ============================== STAGE 13 ============================== -->
+  <section class="stage" id="stage-13" data-title="参考来源与延伸阅读" data-short="来源" data-phase="interview">
+    <div class="stage-head">
+      <div class="eyebrow"><span class="dot" style="background:var(--slate)"></span> Stage 13 · 出处</div>
+      <h1>这些结论从哪里来</h1>
+      <p class="lede">这份手册是教学整理，不是权威规范。下面按主题列出一手来源；具体模型配置、论文数字和工具版本更新很快，引用前请回查官方页面。标注“教学近似”的内容不要当官方数字用。</p>
+      <div class="stage-meta">
+        <span class="chip">核查日期 2026-12-06</span>
+        <span class="chip">优先论文/官方文档</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>13.1 基础与架构</h2>
+      <ul class="sources">
+        <li>Vaswani et al., <i>Attention Is All You Need</i> — <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a></li>
+        <li>Su et al., <i>RoFormer / RoPE</i> — <a href="https://arxiv.org/abs/2104.09864">arXiv:2104.09864</a></li>
+        <li>Shazeer, <i>Fast Transformer Decoding (MQA)</i> — <a href="https://arxiv.org/abs/1911.02150">arXiv:1911.02150</a></li>
+        <li>Ainslie et al., <i>GQA</i> — <a href="https://arxiv.org/abs/2305.13245">arXiv:2305.13245</a></li>
+        <li>Chen et al., <i>Position Interpolation</i> — <a href="https://arxiv.org/abs/2306.15595">arXiv:2306.15595</a></li>
+        <li>Peng et al., <i>YaRN</i> — <a href="https://arxiv.org/abs/2309.00071">arXiv:2309.00071</a></li>
+        <li>Xiong et al., <i>On Layer Normalization in the Transformer Architecture</i> — <a href="https://arxiv.org/abs/2002.04745">arXiv:2002.04745</a></li>
+        <li>Zhang &amp; Sennrich, <i>RMSNorm</i> — <a href="https://arxiv.org/abs/1910.07467">arXiv:1910.07467</a></li>
+        <li>Shazeer, <i>GLU Variants Improve Transformer</i> — <a href="https://arxiv.org/abs/2002.05202">arXiv:2002.05202</a></li>
+        <li>Dehghani et al., <i>Scaling Vision Transformers to 22B (QK-Norm)</i> — <a href="https://arxiv.org/abs/2302.05442">arXiv:2302.05442</a></li>
+        <li>Gemma 2 / Gemma 3 technical reports — <a href="https://arxiv.org/abs/2408.00118">arXiv:2408.00118</a> / <a href="https://arxiv.org/abs/2503.19786">arXiv:2503.19786</a></li>
+        <li>Dao &amp; Gu, <i>Mamba-2 / Transformers are SSMs</i> — <a href="https://arxiv.org/abs/2405.21060">arXiv:2405.21060</a></li>
+        <li>Lieber et al., <i>Jamba</i> — <a href="https://arxiv.org/abs/2403.19887">arXiv:2403.19887</a>；Nemotron-H — <a href="https://arxiv.org/abs/2504.03624">arXiv:2504.03624</a></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>13.2 MoE</h2>
+      <ul class="sources">
+        <li>Shazeer et al., <i>Outrageously Large Neural Networks</i> — <a href="https://arxiv.org/abs/1701.06538">arXiv:1701.06538</a></li>
+        <li>Lepikhin et al., <i>GShard</i> — <a href="https://arxiv.org/abs/2006.16668">arXiv:2006.16668</a></li>
+        <li>Fedus et al., <i>Switch Transformers</i> — <a href="https://arxiv.org/abs/2101.03961">arXiv:2101.03961</a></li>
+        <li>DeepSeekMoE — <a href="https://arxiv.org/abs/2401.06066">arXiv:2401.06066</a></li>
+        <li>Mixtral of Experts — <a href="https://arxiv.org/abs/2401.04088">arXiv:2401.04088</a></li>
+        <li>Auxiliary-Loss-Free Load Balancing — <a href="https://arxiv.org/abs/2408.15664">arXiv:2408.15664</a></li>
+        <li>DeepEP（EP 通信库）— <a href="https://github.com/deepseek-ai/DeepEP">github.com/deepseek-ai/DeepEP</a></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>13.3 后训练与强化学习</h2>
+      <ul class="sources">
+        <li>Schulman et al., <i>PPO</i> — <a href="https://arxiv.org/abs/1707.06347">arXiv:1707.06347</a></li>
+        <li>Rafailov et al., <i>DPO</i> — <a href="https://arxiv.org/abs/2305.18290">arXiv:2305.18290</a></li>
+        <li>Shao et al., <i>DeepSeekMath / GRPO</i> — <a href="https://arxiv.org/abs/2402.03300">arXiv:2402.03300</a></li>
+        <li>DeepSeek-R1 — <a href="https://arxiv.org/abs/2501.12948">arXiv:2501.12948</a></li>
+        <li>DeepSeek-V3（含 MTP/FP8/训练系统）— <a href="https://arxiv.org/abs/2412.19437">arXiv:2412.19437</a></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>13.4 系统、训练与推理</h2>
+      <ul class="sources">
+        <li>Rajbhandari et al., <i>ZeRO</i> — <a href="https://arxiv.org/abs/1910.02054">arXiv:1910.02054</a></li>
+        <li>Shoeybi et al., <i>Megatron-LM</i> — <a href="https://arxiv.org/abs/1909.08053">arXiv:1909.08053</a></li>
+        <li>Narayanan et al., <i>Megatron-LM 1F1B</i> — <a href="https://arxiv.org/abs/2104.04473">arXiv:2104.04473</a></li>
+        <li>Huang et al., <i>GPipe</i> — <a href="https://arxiv.org/abs/1811.06965">arXiv:1811.06965</a></li>
+        <li>Korthikanti et al., <i>Megatron sequence parallelism</i> — <a href="https://arxiv.org/abs/2205.05198">arXiv:2205.05198</a></li>
+        <li>Dao et al., <i>FlashAttention</i> — <a href="https://arxiv.org/abs/2307.08691">arXiv:2307.08691</a></li>
+        <li>Shah et al., <i>FlashAttention-3</i> — <a href="https://arxiv.org/abs/2407.08608">arXiv:2407.08608</a></li>
+        <li>Kwon et al., <i>vLLM / PagedAttention</i> — <a href="https://arxiv.org/abs/2309.06180">arXiv:2309.06180</a></li>
+        <li>Yu et al., <i>Orca (continuous batching)</i> — <a href="https://www.usenix.org/conference/osdi22/presentation/yu">USENIX OSDI 2022</a></li>
+        <li>Zheng et al., <i>SGLang / RadixAttention</i> — <a href="https://arxiv.org/abs/2312.07104">arXiv:2312.07104</a></li>
+        <li>Leviathan et al., <i>Speculative decoding</i> — <a href="https://arxiv.org/abs/2211.17192">arXiv:2211.17192</a></li>
+        <li>Zhong et al., <i>DistServe (PD disaggregation)</i> — <a href="https://arxiv.org/abs/2401.09670">arXiv:2401.09670</a></li>
+        <li>Hoffmann et al., <i>Chinchilla</i> — <a href="https://arxiv.org/abs/2203.15556">arXiv:2203.15556</a></li>
+        <li>Kaplan et al., <i>Scaling Laws</i> — <a href="https://arxiv.org/abs/2001.08361">arXiv:2001.08361</a></li>
+        <li>Llama 3 herd — <a href="https://arxiv.org/abs/2407.21783">arXiv:2407.21783</a></li>
+        <li>PyTorch FSDP docs — <a href="https://docs.pytorch.org/docs/2.3/fsdp.html">docs.pytorch.org</a></li>
+        <li>Megatron-Core context parallel docs — <a href="https://docs.nvidia.com/megatron-core/developer-guide/0.19.2/user-guide/features/context_parallel.html">docs.nvidia.com</a></li>
+        <li>HF Ultra-Scale Playbook — <a href="https://huggingface.co/spaces/nanotron/ultrascale-playbook">huggingface.co</a></li>
+        <li>NVIDIA H100 datasheet — <a href="https://resources.nvidia.com/en-us-gpu-resources/h100-datasheet-24306">resources.nvidia.com</a></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>13.5 DeepSeek 与 2025–2026 模型</h2>
+      <ul class="sources">
+        <li>DeepSeek-V2（MLA）— <a href="https://arxiv.org/abs/2405.04434">arXiv:2405.04434</a></li>
+        <li>DeepSeek-V3（MoE/MTP/FP8/DualPipe）— <a href="https://arxiv.org/abs/2412.19437">arXiv:2412.19437</a></li>
+        <li>DeepSeek-V3.2-Exp（DSA）— <a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp">GitHub</a>；V3.2 — <a href="https://arxiv.org/abs/2512.02556">arXiv:2512.02556</a></li>
+        <li>DeepSeek-V4（2026，版本敏感）— <a href="https://huggingface.co/docs/transformers/v5.9.0/model_doc/deepseek_v4">HF Transformers docs</a></li>
+        <li>Kimi K2 — <a href="https://arxiv.org/abs/2507.20534">arXiv:2507.20534</a></li>
+        <li>GLM-4.5 — <a href="https://arxiv.org/abs/2508.06471">arXiv:2508.06471</a></li>
+        <li>Qwen3 — <a href="https://arxiv.org/abs/2505.09388">arXiv:2505.09388</a>；Qwen3-Next — <a href="https://qwenlm.github.io/blog/qwen3_next/">官方博客</a></li>
+        <li>MiniMax-01 — <a href="https://arxiv.org/abs/2501.08313">arXiv:2501.08313</a></li>
+        <li>gpt-oss model card — <a href="https://openai.com/index/gpt-oss-model-card/">openai.com</a></li>
+        <li>Llama 4 release — <a href="https://huggingface.co/blog/llama4-release">HF blog</a></li>
+        <li>NSA — <a href="https://arxiv.org/abs/2502.11089">arXiv:2502.11089</a></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>13.6 本地文件与 Month 01—18 索引</h2>
+      <p><a href="learning_env/ROADMAP_18M.md">ROADMAP_18M.md</a>（路线/门禁/算力） · <a href="learning_env/SETUP.md">SETUP.md</a>（环境/命令） · <a href="learning_env/SOURCES.md">SOURCES.md</a>（核查表） · <a href="README.md">README.md</a>（记录约定与 18 个月索引）</p>
+      <table>
+        <tr><th>月</th><th>任务卡</th><th>脚手架</th></tr>
+        <tr><td>01</td><td><a href="learning_env/monthly_tasks/month_01_backprop.md">month_01_backprop.md</a></td><td><a href="learning_env/scaffold/month_01_backprop_numpy/">month_01_backprop_numpy</a></td></tr>
+        <tr><td>02</td><td><a href="learning_env/monthly_tasks/month_02_transformer_mha.md">month_02_transformer_mha.md</a></td><td><a href="learning_env/scaffold/month_02_transformer_mha/">month_02_transformer_mha</a></td></tr>
+        <tr><td>03</td><td><a href="learning_env/monthly_tasks/month_03_attention_variants.md">month_03_attention_variants.md</a></td><td><a href="learning_env/scaffold/month_03_attention_variants/">month_03_attention_variants</a></td></tr>
+        <tr><td>04</td><td><a href="learning_env/monthly_tasks/month_04_post_training.md">month_04_post_training.md</a></td><td><a href="learning_env/scaffold/month_04_post_training/">month_04_post_training</a></td></tr>
+        <tr><td>05</td><td><a href="learning_env/monthly_tasks/month_05_moe.md">month_05_moe.md</a></td><td><a href="learning_env/scaffold/month_05_moe/">month_05_moe</a></td></tr>
+        <tr><td>06</td><td><a href="learning_env/monthly_tasks/month_06_systems.md">month_06_systems.md</a></td><td><a href="learning_env/scaffold/month_06_systems/">month_06_systems</a></td></tr>
+        <tr><td>07</td><td><a href="learning_env/monthly_tasks/month_07_synthesis.md">month_07_synthesis.md</a></td><td><a href="learning_env/scaffold/month_07_synthesis/">month_07_synthesis</a></td></tr>
+        <tr><td>08</td><td><a href="learning_env/monthly_tasks/month_08_pretrain_baseline.md">month_08_pretrain_baseline.md</a></td><td><a href="learning_env/scaffold/month_08_pretrain_ablation/">month_08_pretrain_ablation</a></td></tr>
+        <tr><td>09</td><td><a href="learning_env/monthly_tasks/month_09_data_pipeline.md">month_09_data_pipeline.md</a></td><td><a href="learning_env/scaffold/month_09_data_pipeline/">month_09_data_pipeline</a></td></tr>
+        <tr><td>10</td><td><a href="learning_env/monthly_tasks/month_10_ablation_round1.md">month_10_ablation_round1.md</a></td><td><a href="learning_env/scaffold/month_10_ablation_round1/">month_10_ablation_round1</a></td></tr>
+        <tr><td>11</td><td><a href="learning_env/monthly_tasks/month_11_checkpoint_analysis.md">month_11_checkpoint_analysis.md</a></td><td><a href="learning_env/scaffold/month_11_checkpoint_analysis/">month_11_checkpoint_analysis</a></td></tr>
+        <tr><td>12</td><td><a href="learning_env/monthly_tasks/month_12_ablation_round2.md">month_12_ablation_round2.md</a></td><td><a href="learning_env/scaffold/month_12_ablation_round2/">month_12_ablation_round2</a></td></tr>
+        <tr><td>13</td><td><a href="learning_env/monthly_tasks/month_13_failure_attribution.md">month_13_failure_attribution.md</a></td><td><a href="learning_env/scaffold/month_13_failure_attribution/">month_13_failure_attribution</a></td></tr>
+        <tr><td>14</td><td><a href="learning_env/monthly_tasks/month_14_scaling.md">month_14_scaling.md</a></td><td><a href="learning_env/scaffold/month_14_scaling/">month_14_scaling</a></td></tr>
+        <tr><td>15</td><td><a href="learning_env/monthly_tasks/month_15_memo_interview.md">month_15_memo_interview.md</a></td><td><a href="learning_env/scaffold/month_15_memo_interview/">month_15_memo_interview</a></td></tr>
+        <tr><td>16</td><td><a href="learning_env/monthly_tasks/month_16_interview_drills.md">month_16_interview_drills.md</a></td><td><a href="learning_env/scaffold/month_16_interview_drills/">month_16_interview_drills</a></td></tr>
+        <tr><td>17</td><td><a href="learning_env/monthly_tasks/month_17_deepseek_deepdive.md">month_17_deepseek_deepdive.md</a></td><td><a href="learning_env/scaffold/month_17_deepseek_deepdive/">month_17_deepseek_deepdive</a></td></tr>
+        <tr><td>18</td><td><a href="learning_env/monthly_tasks/month_18_mock_interview.md">month_18_mock_interview.md</a></td><td><a href="learning_env/scaffold/month_18_mock_interview/">month_18_mock_interview</a></td></tr>
+      </table>
+      <div class="callout warn"><span class="label">引用纪律</span>数字要带版本（模型/论文日期）；区分“论文报告”与“我实测”；区分“教学近似”与“官方配置”。面试里说“我记得大概量级，具体以论文为准”比编一个精确数字更安全。</div>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn" data-prev="12">← 上一阶段</button>
+      <button class="btn primary" data-next="0">回到起点 ↺</button>
+    </div>
+  </section>
+
+  <p class="foot-note">这是一份学习手册，不是权威规范。具体模型配置、论文数字和工具版本以官方来源为准；每个阶段的“延伸阅读”会给出处。</p>
+
+
+</main>
+
+<script>
+(function () {
+  const stages = Array.from(document.querySelectorAll('.stage'));
+  const pills = document.getElementById('navPills');
+  const progress = document.getElementById('progressFill');
+  const themeBtn = document.getElementById('themeBtn');
+  let current = 0;
+
+  // Build navigation pills from the stage sections.
+  stages.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.className = 'pill';
+    b.innerHTML = '<span class="n">' + i + '</span>' + s.dataset.short;
+    b.addEventListener('click', () => go(i, true));
+    pills.appendChild(b);
+  });
+  const pillEls = Array.from(pills.children);
+
+  function go(i, push) {
+    if (i < 0 || i >= stages.length) return;
+    current = i;
+    stages.forEach((s, k) => s.classList.toggle('active', k === i));
+    pillEls.forEach((p, k) => p.classList.toggle('active', k === i));
+    progress.style.width = ((i + 1) / stages.length * 100) + '%';
+    const activePill = pillEls[i];
+    if (activePill) activePill.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    if (push) {
+      try { history.replaceState(null, '', '#stage-' + i); } catch (e) {}
+    }
+    try { localStorage.setItem('llm-map-stage', String(i)); } catch (e) {}
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Delegate prev/next buttons.
+  document.addEventListener('click', (e) => {
+    const next = e.target.closest('[data-next]');
+    const prev = e.target.closest('[data-prev]');
+    if (next) go(Number(next.dataset.next), true);
+    if (prev) go(Number(prev.dataset.prev), true);
+  });
+
+  // Keyboard navigation.
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, textarea, select')) return;
+    if (e.key === 'ArrowRight') go(current + 1, true);
+    if (e.key === 'ArrowLeft') go(current - 1, true);
+  });
+
+  // Theme.
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('llm-map-theme', t); } catch (e) {}
+  }
+  themeBtn.addEventListener('click', () => {
+    const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(t);
+  });
+  let savedTheme = 'light';
+  try { savedTheme = localStorage.getItem('llm-map-theme') || 'light'; } catch (e) {}
+  applyTheme(savedTheme);
+
+  // Initial stage from hash or localStorage.
+  let initial = 0;
+  const m = location.hash.match(/#stage-(\d+)/);
+  if (m) initial = Number(m[1]);
+  else {
+    try {
+      const saved = localStorage.getItem('llm-map-stage');
+      if (saved !== null) initial = Number(saved);
+    } catch (e) {}
+  }
+  go(Math.max(0, Math.min(stages.length - 1, initial)), false);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "topic": "MLA",
+      "layer1": "MLA 是什么？它缓存什么？",
+      "layer2": "为什么低秩压缩能省 KV cache，同时保留多头表达？",
+      "layer3": "为什么不用 GQA/MQA？压缩损失怎么补？",
+      "answer": "MLA 缓存低秩潜向量 c（512 维）+ 解耦 RoPE key（64 维），每 token 每层 576 个元素；标准 MHA 128 头要 32768 个。它把所有头共享的 K/V 先压缩再上投影还原，因此比 GQA/MQA 的“共享同一组 K/V”更灵活，但多了一次投影计算和低秩瓶颈。",
+      "source": "arXiv:2405.04434"
+    },
+    {
+      "topic": "DeepSeekMoE",
+      "layer1": "DeepSeekMoE 的专家/路由配置是什么？",
+      "layer2": "细粒度专家 + 共享专家解决了什么问题？",
+      "layer3": "为什么不用稠密模型或普通 top-2 MoE？负载均衡怎么做？",
+      "answer": "V3 用 256 个 routed experts + 1 个 shared expert，top-8；细粒度让组合更灵活，shared expert 捕捉通用知识；aux-loss-free bias 只改路由、不进 loss。代价是 EP all-to-all 通信和负载均衡工程。",
+      "source": "arXiv:2412.19437 / arXiv:2401.06066 / arXiv:2408.15664"
+    },
+    {
+      "topic": "MTP",
+      "layer1": "MTP（多 token 预测）训练时做什么？",
+      "layer2": "为什么预测多个未来 token 能提高数据效率/表示质量？",
+      "layer3": "推理时怎么用？和投机解码是什么关系？为什么不只用更长训练？",
+      "answer": "MTP 在训练时让模型额外预测未来多个 token，提供更密集的监督信号；推理时可作为 draft/验证机制的一部分。它不改变自回归生成的定义，但增加训练计算/参数；是否值得取决于数据效率与推理收益。",
+      "source": "arXiv:2412.19437"
+    },
+    {
+      "topic": "FP8",
+      "layer1": "FP8 训练用哪两种格式？各自适合什么？",
+      "layer2": "为什么需要 per-tile/block scaling？哪些层必须保留高精度？",
+      "layer3": "为什么不直接用 BF16？FP8 的误差如何控制？",
+      "answer": "E4M3（max 448）适合权重/前向激活，E5M2（max 57344）适合梯度；激活按 1×128 tile、权重按 128×128 block scaling，部分和每 128 元素提升到 CUDA core。Embedding/输出头/gating/norm/attention 保留 BF16/FP32。FP8 省显存/带宽，但需要 scaling 和稳定性工程。",
+      "source": "arXiv:2412.19437 / arXiv:2209.05433"
+    },
+    {
+      "topic": "DualPipe",
+      "layer1": "DualPipe 的流水线调度是什么？",
+      "layer2": "它如何把通信与计算重叠？bubble 公式是什么？",
+      "layer3": "为什么不用 1F1B？代价是什么？",
+      "answer": "DualPipe 从流水线两端同时喂 micro-batch，让前向/反向与 PP/all-to-all 通信重叠；bubble 从 1F1B 的 (PP-1)(F+B) 降到 (PP/2-1)(F&B+B-3W)，代价是 2× 参数内存和 PP+1 激活 buffer。它适合 EP 已经分散专家的 MoE 训练。",
+      "source": "arXiv:2412.19437"
+    },
+    {
+      "topic": "GRPO",
+      "layer1": "GRPO 的目标是什么？和 PPO 的区别？",
+      "layer2": "为什么组内均值/标准差可以替代 critic？",
+      "layer3": "为什么不直接用 PPO？组大小/奖励设计有什么风险？",
+      "answer": "GRPO 对同一 prompt 采一组回答，用组内 mean/std 做 baseline，省掉 critic；适合可验证奖励（数学/代码）。风险是组采样成本、稀疏奖励、长度/难度偏差（Dr. GRPO 指出）；PPO 更通用但需要 critic/RM，开销大且不稳定。",
+      "source": "arXiv:2402.03300 / arXiv:2501.12948"
+    }
+  ]
+}

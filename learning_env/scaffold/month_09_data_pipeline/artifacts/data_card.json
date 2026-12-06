@@ -1,0 +1,22 @@
+{
+  "tokenizer": "byte-level-v1",
+  "sources": [
+    "base",
+    "extra"
+  ],
+  "weights": {
+    "base": 0.7,
+    "extra": 0.3
+  },
+  "raw_docs": 70,
+  "dedup_removed": 10,
+  "train_docs": 49,
+  "val_docs": 11,
+  "train_tokens": 4060,
+  "val_tokens": 1582,
+  "seq_len": 64,
+  "train_sequences": 64,
+  "val_sequences": 25,
+  "split_salt": "seed0",
+  "contamination_rate_demo": 0.7575757575757576
+}

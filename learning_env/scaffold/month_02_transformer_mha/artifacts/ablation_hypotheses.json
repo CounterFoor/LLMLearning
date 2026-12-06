@@ -1,0 +1,30 @@
+{
+  "_instructions": "每个 entry 是同一个消融实验的一个观测对象（前 4 维 MSE），不是不同数据集或重复实验。消融前填 hypothesis/reason；消融后填 observed（实际 MSE）和 verdict（成立 | 不成立 | 部分成立）。详见仓库 README 的“记录约定”。",
+  "model_mechanism": "head 0 is a planted 'fetch the last token' head: Wq routes the constant input channel to head-0 queries (=e0), the position table carries the key marker 8*e0 only on the last token, V=X, Wo routes head 0 (dims 0:4) at weight 1 and heads 1-3 (dims 4:16) at weight 0.05. Metric = mean MSE(out[t,0:4], X[T-1,0:4]); lower = better.",
+  "entries": [
+    {
+      "id": "m2-abl-position",
+      "ablation": "remove position encoding (position=False)",
+      "hypothesis": "",
+      "reason": "",
+      "observed": "",
+      "verdict": ""
+    },
+    {
+      "id": "m2-abl-causal",
+      "ablation": "add causal mask (causal=True)",
+      "hypothesis": "",
+      "reason": "",
+      "observed": "",
+      "verdict": ""
+    },
+    {
+      "id": "m2-abl-heads",
+      "ablation": "keep heads [1,2,3] (drop head 0)",
+      "hypothesis": "",
+      "reason": "",
+      "observed": "",
+      "verdict": ""
+    }
+  ]
+}

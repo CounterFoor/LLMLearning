@@ -1,0 +1,16 @@
+{
+  "implementation": "reference",
+  "metric": "mean MSE(out[t, 0:4], X[T-1, 0:4]); lower = better",
+  "results": {
+    "baseline": 0.013243736865942256,
+    "ablation: remove position encoding": 0.1298316376103455,
+    "ablation: add causal mask": 0.18209096649675446,
+    "ablation: keep heads [1,2,3] (drop head 0)": 0.365278308682987
+  },
+  "ground_truth_expectation": {
+    "baseline": "low (~0.013, near-perfect fetch)",
+    "ablation: remove position encoding": "large rise (~0.13, uniform attention -> mean(X))",
+    "ablation: add causal mask": "rise (~0.18, only the last query may see the marker)",
+    "ablation: keep heads [1,2,3] (drop head 0)": "rise (~0.37, dims 0:4 output zero)"
+  }
+}

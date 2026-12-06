@@ -1,0 +1,156 @@
+# LLM 学习工作区（18 个月 · Month 01—18）
+
+> 目标来源：[`DS_jd_target.md`](DS_jd_target.md)（原始 18 个月岗位目标，保留原名）
+> 执行路线：[`learning_env/ROADMAP_18M.md`](learning_env/ROADMAP_18M.md)
+> 知识原理手册：[`llm_knowledge_map.html`](llm_knowledge_map.html)（单文件，浏览器打开）
+
+## 怎么开始
+
+1. 从 `learning_env/monthly_tasks/month_01_backprop.md` 开始，按顺序执行 Month 01—18 任务卡。
+2. 每月的代码/记录/预测/复盘都放到 `workspace/month_XX/`。
+3. 每月先读任务卡的“能力目标/门禁”，再跑对应 `scaffold/month_XX_.../` 的 `selfcheck.py`。
+4. 环境与全部命令见 `learning_env/SETUP.md`；原理查 `llm_knowledge_map.html`。
+5. Month 08—15 的真实预训练需要 GPU；先用 tiny 配置跑通管线。
+
+## 记录约定（全项目通用）
+
+所有月份共用同一条“预测 → 观察 → 判定”原则：**先写下可证伪的预测，再做实验，最后判断自己错在哪**。记录不是实验日志的重复，而是训练判断力的载体。
+
+### 一个实验，多个观测对象
+
+一次训练/实验可以有多条记录；每条 entry 对应一个**可观察量**（loss 曲线、`|dW2|` vs `|dW1|`、消融后的 MSE、专家利用率……），不是不同数据集，也不是重复实验。
+
+### 字段怎么填
+
+| 字段 | 含义 | 示例 |
+| --- | --- | --- |
+| 观测对象 / id | 这条记录在看什么 | `m1-loss-curve`：loss 曲线形状 |
+| 预测 / expected | 可证伪的预测 | "前 20% 步快速下降，然后平台" |
+| 理由 / reason | 为什么这么预测 | "两类点几乎可分，早期梯度大" |
+| 方向 / direction | 趋势、大小关系、形状 | "单调下降"；"早期 \|dW2\| > \|dW1\|，差距缩小" |
+| 实际 / observed | 实验后这个观测量的**事实**（数字/形状） | "0.679 → 0.081（step 10）→ 0.0435（step 3000）" |
+| 偏差 / deviation | 预测 vs 实际的判定 | `基本吻合` / `偏乐观` / `偏悲观` / `方向错误` / `模糊不可判` |
+| 结论 / verdict | 机制假设是否成立（Month 02 等） | `成立` / `不成立` / `部分成立` |
+
+### 偏差五档
+
+| 取值 | 含义 |
+| --- | --- |
+| `基本吻合` | 方向/量级与预测一致，偏差在噪声内 |
+| `偏乐观` | 实际比预期更差/更慢/更高 |
+| `偏悲观` | 实际比预期更好/更快/更低 |
+| `方向错误` | 趋势或大小关系反了 |
+| `模糊不可判` | 预测太模糊/数据不足/噪声太大，无法判定（这条本身要重写） |
+
+简洁写法（等价于 JSON）：
+
+```text
+观测：loss 曲线
+预测：前 20% 步快速下降，然后平台；理由：两类点几乎可分
+实际：0.679 → 0.081（step 10）→ 0.0435（step 3000）
+判定：偏悲观——实际比预期降得快得多
+```
+
+### 记录文件在哪里
+
+| 文件 | 用途 |
+| --- | --- |
+| `scaffold/month_01_backprop_numpy/artifacts/predictions.json` | Month 01 的 loss/梯度预测记录 |
+| `scaffold/month_02_transformer_mha/artifacts/ablation_hypotheses.json` | Month 02 的三个消融机制假设 |
+| `templates/predictions_log.md` | 跨月预测档案（人工可读） |
+| `templates/mechanism_hypothesis.md` | 单次消融/干预的机制假设 |
+| `templates/experiment_design.md` | Month 08—15 的竞争假设与判别判据 |
+| `templates/claim_evidence_table.md` | Month 15 的 claim—证据对齐 |
+| `templates/weekly_deep_block.md` | 每周深度块记录 |
+| `templates/question_list.md` | 重要问题清单（追加式演化） |
+| `scaffold/month_13_failure_attribution/artifacts/failure_log.jsonl` | 失败归因记录 |
+
+Month 10/11 的 `ablation_results.json`、checkpoint 评估 CSV 是 `observed` 的数据源；预测仍写在 `predictions_log.md` 或实验设计单里。
+
+JSON 只是存储格式；如果只想快速记录，用上面的四行文本或 `predictions_log.md` 表格即可，字段含义完全一致。
+
+## 工作区地图
+
+```
+LLMLearning/
+├── DS_jd_target.md            # 原始 18 个月目标（保留原名）
+├── llm_knowledge_map.html     # ★ 0→1 知识原理手册（单文件 HTML）
+├── learning_env/              # ★ 学习环境（先读 SETUP.md）
+│   ├── SETUP.md               # 环境指南 + 全部脚手架命令
+│   ├── ROADMAP_18M.md         # ★ 18 个月路线：门禁、算力、资产映射
+│   ├── SOURCES.md             # 事实核查与参考来源（2025–2026）
+│   ├── DECISIONS.md           # 设计决策 + 工具查证 + 调参教训
+│   ├── VERIFICATION.md        # 全部脚手架本机验证结果
+│   ├── requirements.txt       # 按月分组依赖
+│   ├── monthly_tasks/         # ★ month_01…month_18 任务卡（18 张）
+│   ├── scaffold/              # ★ month_01…month_18 脚手架（18 个）
+│   ├── templates/             # 7 类落盘模板
+└── workspace/                 # ★ 你的产出（month_01..month_18 + global）
+```
+
+## 18 个脚手架一览
+
+| 月份 | 脚手架 | 覆盖 | 状态 |
+| --- | --- | --- | --- |
+| 01 | `month_01_backprop_numpy` | 两层网络、梯度检查、训练循环 | selfcheck PASS |
+| 02 | `month_02_transformer_mha` | MHA forward/对齐 + backward 数值梯度 + 三类消融 | selfcheck PASS |
+| 03 | `month_03_attention_variants` | MQA/GQA/MLA 记账、RoPE、KV cache | 7/7 PASS |
+| 04 | `month_04_post_training` | DPO/GRPO/PPO loss、bandit demo | 9/9 PASS |
+| 05 | `month_05_moe` | top-k 路由、aux loss、aux-loss-free、all-to-all | 7/7 PASS |
+| 06 | `month_06_systems` | 显存/FLOPs/并行 planner + NumPy 模拟 | 11/11 PASS |
+| 07 | `month_07_synthesis` | FlashAttention tiled/online softmax + 提案模板 | selfcheck PASS |
+| 08 | `month_08_pretrain_ablation` | PyTorch 小模型预训练/评估骨架 | 5/5 PASS |
+| 09 | `month_09_data_pipeline` | 去重/哈希划分/配比/packing/污染检查 | 5/5 PASS |
+| 10 | `month_10_ablation_round1` | 受控消融运行器（调用 Month 08） | 3 arms PASS |
+| 11 | `month_11_checkpoint_analysis` | checkpoint 轨迹/拐点/seed 噪声 | 4/4 PASS |
+| 12 | `month_12_ablation_round2` | 公平对照审计器 | 3/3 PASS |
+| 13 | `month_13_failure_attribution` | 失败日志/分类/汇总 | 3/3 PASS |
+| 14 | `month_14_scaling` | 幂律拟合 + 10× 外推 | 5/5 PASS |
+| 15 | `month_15_memo_interview` | memo 骨架 + 20 个追问 | selfcheck PASS |
+| 16 | `month_16_interview_drills` | 45 题题库 + drill + 4h mock 模板 | selfcheck PASS |
+| 17 | `month_17_deepseek_deepdive` | DeepSeek 6 个设计点三层追问 | selfcheck PASS |
+| 18 | `month_18_mock_interview` | 4h 模拟流程 + 五维评分 | selfcheck PASS |
+
+## 18 个月路线（一页版）
+
+| 阶段 | 月份 | 内容 | 出口 |
+| --- | --- | --- | --- |
+| Phase 1 | 01—07 | 反向传播 → Transformer/MHA → 注意力变体 → 后训练 → MoE → 分布式 → 综合/提案 | Month 07：4h 模拟，每项 ≥3/5 |
+| Phase 2 | 08—15 | 立项/baseline → 数据管线 → 第一轮消融 → checkpoint → 第二轮 → 失败归因 → scaling → memo | Month 15：3 组消融 + memo + 追问 |
+| Phase 3 | 16—18 | 限时题库 → 项目追问/DeepSeek 专项 → 全真模拟/投递 | Month 18：4h 模拟 ≥3.5/5 |
+
+详细周表、门禁、算力预算、旧资产映射见
+[`learning_env/ROADMAP_18M.md`](learning_env/ROADMAP_18M.md)。
+
+## 怎么用知识手册
+
+`llm_knowledge_map.html` 是 0→1 的原理教材，不是任务清单。14 个阶段：
+
+0. 神经网络与反向传播（Month 01）
+1. Transformer 与自注意力（Month 02）
+2. 注意力变体与位置编码（Month 03）
+3. 训练目标、优化与稳定性
+4. 后训练与强化学习（Month 04）
+5. MoE 与稀疏模型（Month 05）
+6. 分布式训练与显存估算（Month 06）
+7. 高效训练与推理系统
+8. 预训练研究闭环（Month 08—15）
+9. 评估、可复现性与工程
+10. 前沿横向扩展
+11. 面试形态化（Month 16—18）
+12. 公式与数字速查
+13. 参考来源与延伸阅读
+
+每页含“为什么需要 → 原理 → 公式/形状 → 例子 → 常见错误 → 自检”。顶部按钮切换
+阶段，左右方向键也能翻页；支持明暗主题。
+
+## 规则备忘
+
+- **产出只落 `workspace/`**；`learning_env/` 是环境与脚手架。
+- **任务卡/路线里的“通过线”是硬门禁**：不过不进入下月新主题。
+- **命名统一**：任务卡 `month_XX_能力.md`；脚手架 `month_XX_能力/`；不再使用
+  `jd_` 前缀。旧 12 个月材料已删除。
+- **事实核查**：`SOURCES.md` 区分“已核实”与“推断/待核实”；具体模型配置、
+  论文数字、工具版本以官方来源为准。
+- **环境**：Month 01—03 零安装可跑；Month 06 的 FSDP/OOM lab 需要 torch + GPU；
+  Month 08—15 真实训练需要 GPU。

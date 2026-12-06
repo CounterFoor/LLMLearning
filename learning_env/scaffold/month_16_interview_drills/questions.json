@@ -1,0 +1,321 @@
+{
+  "version": 1,
+  "note": "Month 16 interview drill bank. Answers are concise prompts for recall, not full textbook explanations.",
+  "questions": [
+    {
+      "id": "q001",
+      "category": "fundamentals",
+      "difficulty": 1,
+      "question": "反向传播中 dW2 为什么写成 a1.T @ dz2？",
+      "answer": "前向 z2=a1@W2。每个样本对 W2 的贡献是 a1[n,:] 与 dz2[n,:] 的外积，沿样本维累加后就是 a1.T @ dz2；形状 (H,N)@(N,1)->(H,1)。"
+    },
+    {
+      "id": "q002",
+      "category": "fundamentals",
+      "difficulty": 1,
+      "question": "dz1 里的 (z1>0) 掩码能不能省？",
+      "answer": "不能。ReLU 在负半轴导数为 0，掩码把未激活神经元的梯度清零；省掉等价于把隐藏层当恒等映射，梯度会错。"
+    },
+    {
+      "id": "q003",
+      "category": "fundamentals",
+      "difficulty": 1,
+      "question": "Sigmoid + BCE 对 logit 的梯度是什么？",
+      "answer": "dL/dz = p - y；因为 sigmoid 导数 p(1-p) 与 BCE 分母约掉。批量平均后再乘 1/N。"
+    },
+    {
+      "id": "q004",
+      "category": "fundamentals",
+      "difficulty": 2,
+      "question": "数值梯度检查的原理与常见容差？",
+      "answer": "中心差分 (L(θ+ε)-L(θ-ε))/(2ε)，逐参数扰动；解析梯度与数值梯度的相对误差通常 <1e-4 视为通过。它验证一致性，不验证损失定义是否合理。"
+    },
+    {
+      "id": "q005",
+      "category": "fundamentals",
+      "difficulty": 2,
+      "question": "loss 用 mean 和用 sum 时，backward 有什么不同？",
+      "answer": "mean 时 dz2 含 1/N；sum 时 dz2 不含 1/N。两者必须与 loss 的归一化配套，否则梯度差 N 倍。"
+    },
+    {
+      "id": "q006",
+      "category": "fundamentals",
+      "difficulty": 2,
+      "question": "梯度消失和梯度爆炸的常见原因？",
+      "answer": "深层链式乘积、饱和激活（sigmoid/tanh）、不合适的初始化、过大学习率；可用 ReLU/残差/归一化/梯度裁剪/合适初始化缓解。"
+    },
+    {
+      "id": "q007",
+      "category": "transformer",
+      "difficulty": 1,
+      "question": "写出缩放点积注意力的公式。",
+      "answer": "Attention(Q,K,V)=softmax(QK^T/sqrt(dk))V；Q/K/V 由输入乘投影矩阵得到。"
+    },
+    {
+      "id": "q008",
+      "category": "transformer",
+      "difficulty": 1,
+      "question": "为什么要除以 sqrt(dk)？",
+      "answer": "Q、K 分量独立且方差为 1 时，点积方差约 dk；不缩放会让 logits 过大、softmax 饱和、梯度变小。除以 sqrt(dk) 把方差拉回 O(1)。"
+    },
+    {
+      "id": "q009",
+      "category": "transformer",
+      "difficulty": 2,
+      "question": "多头注意力相比单头的好处？",
+      "answer": "不同头在不同子空间学习不同的关系模式（局部/全局/语法/指代），拼接后表达更丰富；参数量与单头相近。"
+    },
+    {
+      "id": "q010",
+      "category": "transformer",
+      "difficulty": 1,
+      "question": "因果掩码为什么要在 softmax 之前？",
+      "answer": "softmax 分母包含所有位置；先 mask 再 softmax 才能让未来位置概率严格为 0 且剩余概率归一化。"
+    },
+    {
+      "id": "q011",
+      "category": "transformer",
+      "difficulty": 2,
+      "question": "Pre-LN 和 Post-LN 的区别与优劣？",
+      "answer": "Post-LN 在残差相加后归一化，原始 Transformer 用法，深层易不稳；Pre-LN 在子层前归一化，残差主干是恒等路径，梯度更稳，是现代 LLM 主流。"
+    },
+    {
+      "id": "q012",
+      "category": "transformer",
+      "difficulty": 2,
+      "question": "Transformer block 里残差和 LayerNorm 的作用？",
+      "answer": "残差提供梯度高速公路和恒等映射，缓解深层退化；LayerNorm/RMSNorm 稳定每层数值尺度，控制激活方差。"
+    },
+    {
+      "id": "q013",
+      "category": "attention",
+      "difficulty": 1,
+      "question": "MQA、GQA、MHA 的区别？",
+      "answer": "MHA 每个 query 头有独立 K/V；MQA 所有 query 头共享 1 组 K/V；GQA 分组共享，n_kv_heads 介于两者之间。cache 比例约 n_kv_heads/n_heads。"
+    },
+    {
+      "id": "q014",
+      "category": "attention",
+      "difficulty": 2,
+      "question": "MLA 缓存什么？为什么能省？",
+      "answer": "缓存低秩潜向量 c 和解耦 RoPE key，而不是每个头的完整 K/V；每 token 每层存 d_c+d_rope 个元素，需要时上投影还原 K/V。代价是低秩压缩的表达损失和额外投影计算。"
+    },
+    {
+      "id": "q015",
+      "category": "attention",
+      "difficulty": 2,
+      "question": "RoPE 为什么能表达相对位置？",
+      "answer": "旋转矩阵满足 R(a)R(b)=R(a+b)，q_t 与 k_s 的点积只依赖 (s-t)θ，与绝对位置无关。"
+    },
+    {
+      "id": "q016",
+      "category": "attention",
+      "difficulty": 2,
+      "question": "YaRN/位置插值解决了什么？没解决什么？",
+      "answer": "让模型在超出训练长度时保持合理注意力分布，缓解外推崩溃；但没有教模型利用远距离信息，真正的长上下文能力仍需长数据训练与评测。"
+    },
+    {
+      "id": "q017",
+      "category": "attention",
+      "difficulty": 2,
+      "question": "FlashAttention 减少的是 FLOPs 还是显存 IO？",
+      "answer": "减少 HBM 读写和中间 T×T 矩阵的显存占用；计算量仍是 O(T^2 d)，数学结果与标准注意力一致（浮点误差内）。"
+    },
+    {
+      "id": "q018",
+      "category": "attention",
+      "difficulty": 2,
+      "question": "稀疏注意力、滑窗、线性注意力各自的取舍？",
+      "answer": "滑窗局部强、全局弱；稀疏需要设计/学习选择模式，kernel 复杂；线性/SSM 复杂度低但表达力和训练稳定性是难点。常组合使用。"
+    },
+    {
+      "id": "q019",
+      "category": "posttrain",
+      "difficulty": 1,
+      "question": "SFT 的 loss 通常只算哪部分？",
+      "answer": "只算 assistant 回答 token；用户/系统 token 的标签设为 -100，不参与交叉熵。"
+    },
+    {
+      "id": "q020",
+      "category": "posttrain",
+      "difficulty": 2,
+      "question": "Bradley-Terry 偏好模型是什么？",
+      "answer": "P(y_w>y_l)=sigmoid(r(x,y_w)-r(x,y_l))；reward model 用 -log sigmoid(r_w-r_l) 训练。"
+    },
+    {
+      "id": "q021",
+      "category": "posttrain",
+      "difficulty": 2,
+      "question": "PPO 训练 LLM 需要哪几个模型？",
+      "answer": "actor（策略）、critic（价值）、reward model、reference model；actor 采样，critic 估 advantage，RM 打分，ref 提供 KL 约束。"
+    },
+    {
+      "id": "q022",
+      "category": "posttrain",
+      "difficulty": 3,
+      "question": "推导 DPO 的核心思路。",
+      "answer": "在 KL 约束下最优策略可写成 π_ref 乘 exp(r/β)；代回 Bradley-Terry 消掉 reward，得到 -log sigmoid(β*[(logπ_c-logπ_r)-(logref_c-logref_r)])。"
+    },
+    {
+      "id": "q023",
+      "category": "posttrain",
+      "difficulty": 2,
+      "question": "GRPO 为什么不需要 critic？",
+      "answer": "对同一 prompt 采一组回答，用组内均值/标准差做 baseline 估计 advantage；省掉 value network，但每个 prompt 要多次采样。"
+    },
+    {
+      "id": "q024",
+      "category": "posttrain",
+      "difficulty": 2,
+      "question": "RLVR 的奖励从哪来？",
+      "answer": "规则/执行器：数学答案比对、代码单测、格式解析等；奖励可靠但只适用于可自动验证的任务。"
+    },
+    {
+      "id": "q025",
+      "category": "posttrain",
+      "difficulty": 2,
+      "question": "reward hacking 是什么？如何缓解？",
+      "answer": "策略钻 reward model 的空子拿高分但行为变差；缓解包括 KL 约束、reward 集成/正则、人工评估、可验证奖励。"
+    },
+    {
+      "id": "q026",
+      "category": "posttrain",
+      "difficulty": 2,
+      "question": "PPO、DPO、GRPO 的主要区别？",
+      "answer": "PPO 在线、需要 critic+RM；DPO 离线、只需偏好对和 ref，无 RM/在线采样；GRPO 在线组采样、无可学习 critic，适合可验证奖励。"
+    },
+    {
+      "id": "q027",
+      "category": "moe",
+      "difficulty": 1,
+      "question": "MoE 的总参数量和激活参数量有什么区别？",
+      "answer": "总参数是所有专家之和，决定显存/部署成本；激活参数是每 token 实际用到的部分（shared + top-k routed），决定单 token FLOPs。"
+    },
+    {
+      "id": "q028",
+      "category": "moe",
+      "difficulty": 2,
+      "question": "Switch 式 aux loss 的公式和性质？",
+      "answer": "aux=E*sum(f_i p_i)，f_i 是 top-1 路由比例，p_i 是平均 router 概率；均匀时 =1，全部挤一个专家时趋于 E。"
+    },
+    {
+      "id": "q029",
+      "category": "moe",
+      "difficulty": 2,
+      "question": "aux-loss-free 负载均衡怎么更新 bias？",
+      "answer": "bias 只加在路由分数上，不进 gate/loss；每步后过载专家 b_i-=γ，欠载专家 b_i+=γ，从而把流量从过载专家挪走。"
+    },
+    {
+      "id": "q030",
+      "category": "moe",
+      "difficulty": 2,
+      "question": "MoE 的 all-to-all 通信量怎么估？",
+      "answer": "dispatch+combine ≈ 2*tokens*top_k*hidden*dtype_bytes；8192 tokens、hidden 4096、top-2、fp16 约 256 MiB。"
+    },
+    {
+      "id": "q031",
+      "category": "systems",
+      "difficulty": 1,
+      "question": "混合精度 Adam 每个参数占多少字节？",
+      "answer": "BF16 param 2 + BF16 grad 2 + FP32 master 4 + Adam m 4 + Adam v 4 = 16 B/param。7B 约 104.3 GiB。"
+    },
+    {
+      "id": "q032",
+      "category": "systems",
+      "difficulty": 1,
+      "question": "ZeRO-1/2/3 分别切什么？",
+      "answer": "ZeRO-1 切优化器状态；ZeRO-2 再切梯度；ZeRO-3/FSDP 再切参数。每卡显存依次下降，通信依次增加。"
+    },
+    {
+      "id": "q033",
+      "category": "systems",
+      "difficulty": 2,
+      "question": "TP 和 PP 的区别？",
+      "answer": "TP 把同一层矩阵切到多卡，每层都要 all-reduce，适合节点内高带宽；PP 把不同层放到不同 stage，stage 间传激活，适合跨节点但有空闲 bubble。"
+    },
+    {
+      "id": "q034",
+      "category": "systems",
+      "difficulty": 2,
+      "question": "FlashAttention 为什么省显存？",
+      "answer": "分块计算 + online softmax，不物化完整 T×T 矩阵；显存从 O(T^2) 降到 O(T)，HBM 读写也大幅减少。"
+    },
+    {
+      "id": "q035",
+      "category": "systems",
+      "difficulty": 1,
+      "question": "KV cache 的显存公式？",
+      "answer": "2*batch*seq*n_layers*n_kv_heads*head_dim*dtype_bytes；GQA/MQA 通过减少 n_kv_heads 降低 cache。"
+    },
+    {
+      "id": "q036",
+      "category": "systems",
+      "difficulty": 2,
+      "question": "PagedAttention 解决了什么？",
+      "answer": "传统 KV cache 需连续大块显存，长度不一导致碎片/过度预留；PagedAttention 用固定 block + 页表按需分配，提高利用率和并发。"
+    },
+    {
+      "id": "q037",
+      "category": "systems",
+      "difficulty": 2,
+      "question": "投机解码的原理与适用场景？",
+      "answer": "draft model 快速生成 k 个候选，大模型一次并行验证；接受/拒绝采样保持目标分布。适合低 batch、延迟敏感；大 batch 收益下降。"
+    },
+    {
+      "id": "q038",
+      "category": "scaling",
+      "difficulty": 1,
+      "question": "训练 FLOPs 的 6ND 怎么来的？",
+      "answer": "forward 约 2ND（每个参数每个 token 一次乘加），backward 约 4ND（前向的 2 倍），合计 6ND。"
+    },
+    {
+      "id": "q039",
+      "category": "scaling",
+      "difficulty": 2,
+      "question": "MFU 是什么？",
+      "answer": "Model FLOPs Utilization = 实际达到的 FLOPs/s 除以硬件峰值 FLOPs/s；反映计算效率，受通信、IO、kernel 效率影响。"
+    },
+    {
+      "id": "q040",
+      "category": "scaling",
+      "difficulty": 2,
+      "question": "Chinchilla 的 20 tokens/param 是硬规则吗？",
+      "answer": "不是。它是特定设置下的 compute-optimal 经验；部署成本、数据质量、重复 epoch 的收益递减都会改变最优比例。"
+    },
+    {
+      "id": "q041",
+      "category": "scaling",
+      "difficulty": 2,
+      "question": "Scaling law 外推的主要风险？",
+      "answer": "架构/数据分布/训练配方变化会让幂律失效；数据瓶颈、超参未随规模调整、评估污染都会让预测偏离。"
+    },
+    {
+      "id": "q042",
+      "category": "research",
+      "difficulty": 2,
+      "question": "消融实验为什么要固定 token 预算而不是 step？",
+      "answer": "不同配置吞吐不同，同样 step 看到的 token 数不同；固定 token 预算才能公平比较学习效率。"
+    },
+    {
+      "id": "q043",
+      "category": "research",
+      "difficulty": 2,
+      "question": "如何判断一个消融效应是否真实？",
+      "answer": "多 seed 估计方差、配对比较/置信区间、阳性对照、更敏感指标；效应要大于种子和评估噪声。"
+    },
+    {
+      "id": "q044",
+      "category": "research",
+      "difficulty": 2,
+      "question": "可复现性的最低标准？",
+      "answer": "别人在干净环境按 README 重跑核心结果，或明确知道哪一步不可复现、为什么、影响哪个 claim；代码/配置/数据划分/种子/命令都有记录。"
+    },
+    {
+      "id": "q045",
+      "category": "research",
+      "difficulty": 2,
+      "question": "评估污染怎么检查？",
+      "answer": "训练/验证按内容哈希划分、对评测集做 n-gram 重叠检查、用新/私有评测集复核、记录评测集版本。"
+    }
+  ]
+}
