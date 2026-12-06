@@ -1,0 +1,21 @@
+{
+  "_instructions": "每个 entry 是同一个训练实验的一个观测对象（不是不同数据集，也不是重复实验）。训练前填 expected/reason/direction；训练后填 observed（该观测量的实际事实）和 deviation（基本吻合 | 偏乐观 | 偏悲观 | 方向错误 | 模糊不可判）。详见仓库 README 的“记录约定”。",
+  "entries": [
+    {
+      "id": "m1-loss-curve",
+      "expected": "loss drops fast in the first ~20% of steps, then plateaus",
+      "reason": "the two clusters are nearly separable, so early gradients are large",
+      "direction": "monotone-ish decrease",
+      "observed": "",
+      "deviation": ""
+    },
+    {
+      "id": "m1-grad-w1-vs-w2",
+      "expected": "|dW2| starts larger than |dW1| because the output layer gets the full loss signal directly",
+      "reason": "the output-layer error only passes through ReLU once",
+      "direction": "|dW2| > |dW1| early, gap shrinks as both shrink",
+      "observed": "",
+      "deviation": ""
+    }
+  ]
+}

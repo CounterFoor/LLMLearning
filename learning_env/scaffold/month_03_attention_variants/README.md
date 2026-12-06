@@ -1,0 +1,83 @@
+# Month 03 脚手架 · 注意力变体、RoPE 与 KV cache
+
+> 对应任务卡：`../../monthly_tasks/month_03_attention_variants.md`。本目录是**完整参考实现 + 练习**，不是 TODO 桩——先读代码、手推公式、改参数做实验，再尝试 README 末尾的扩展练习。
+
+## 文件
+
+| 文件 | 作用 |
+| --- | --- |
+| `variants.py` | MHA / MQA / GQA 前向（可切换 `n_kv_heads`）、RoPE、KV cache 计算 |
+| `selfcheck.py` | 7 项自检：RoPE 相对位置性质、GQA=MHA 等价、causal 掩码、cache 算术 |
+| `demo.py` | 打印 MHA/GQA/MQA/MLA 的 cache 对比表和形状检查 |
+
+## 快速验证
+
+```bash
+python selfcheck.py   # 期望：All checks PASS
+python demo.py        # 期望：MHA 4x GQA、32x MQA；Llama-3-8B 8K ctx = 1.0 GiB
+```
+
+本机实测（2026-12）：7 项全 PASS；demo 中 Llama-3-8B GQA 的 cache 为
+`128 KiB/token`，8K context batch=1 为 `1.00 GiB`。
+
+## 先手推，再运行
+
+### 1. 标准 KV cache
+
+每层每个 token 保存 K 和 V 两组向量，每组有 `n_kv_heads * head_dim` 个元素：
+
+```text
+cache_per_token_bytes = 2 * n_kv_heads * head_dim * n_layers * dtype_bytes
+```
+
+Llama-3-8B：`n_kv_heads=8, head_dim=128, n_layers=32, fp16`：
+
+```text
+2 * 8 * 128 = 2048 elements/layer/token
+2048 * 32 * 2 bytes = 131072 bytes = 128 KiB/token
+8192 tokens * 128 KiB = 1 GiB
+```
+
+### 2. GQA/MQA 的节省倍数
+
+`MHA / GQA = n_heads / n_kv_heads`；`MHA / MQA = n_heads`。Llama-3-8B 是
+`32/8 = 4x`。代价是多个 query head 共享同一组 K/V，表达能力下降；GQA 是
+质量与 cache 的折中，MQA 更省但通常掉点更明显。
+
+### 3. MLA 的 cache
+
+MLA 不保存完整的 K/V，而是保存一个压缩潜向量（latent）加一个解耦的 RoPE key：
+
+```text
+cache_per_token_bytes = (d_c + d_rope) * n_layers * dtype_bytes
+```
+
+DeepSeek-V2 论文（arXiv:2405.04434）给出的配置是 `d_c=512`、`d_rope=64`，
+**每 token 每层 576 个元素**；官方报告称相对 DeepSeek 67B 的 KV cache
+减少 **93.3%**，并给出 5.76× 最大生成吞吐。`demo.py` 里的
+`MLA (illustrative)` 行是教学配置，层数/头数按 60 层量级设置，不是官方
+benchmark；引用具体数字时以论文和模型 config 为准。
+
+## 练习
+
+1. **先预测后运行**：不跑代码，算出 7B 模型（32 层、32 heads、8 KV heads、
+   head_dim 128）在 `batch=1, seq=8192, fp16` 下的 cache，再和 `demo.py` 对照。
+2. **带 cache 的解码**：给 `attention_forward` 加 `past_kv` 参数，让新 token
+   只计算自己的 Q，并复用已有 K/V；用 `position_offset` 保证 RoPE 位置正确。
+   用一个小例子验证：逐 token 解码与一次性全序列前向的输出一致。
+3. **实现 MLA forward**：down-projection `W_dkv`、up-projection `W_uk/W_uv`、
+   解耦 RoPE key 的拼接；对比 MLA 与 MHA 的参数量和 cache。
+4. **YaRN / 长上下文**：把 RoPE 的 `base` 调大或实现 NTK/YaRN 缩放，观察
+   超出训练长度时 attention logits 的变化；解释为什么“外推”会失效。
+5. **面试题**：为什么 MLA 不是“更极端的 MQA”？压缩潜变量和共享 KV 的
+   信息损失方式有什么不同？
+
+## 常见错误
+
+- 把 `n_kv_heads` 当成 `n_heads`：GQA 的 Wk/Wv 输出维度是
+  `n_kv_heads * dk`，不是 `n_heads * dk`。
+- RoPE 加到 V 上：只有 Q、K 需要旋转。
+- 分头时忘记 `transpose(0,2,1,3)`，把 `(B,T,H,dk)` 当成 `(B,H,T,dk)`。
+- cache 公式漏乘 `n_layers` 或 `dtype_bytes`（fp16=2，fp8=1）。
+- 用“理论 cache”直接当显存预算：真实框架还有 allocator 碎片、临时 buffer
+  和 beam/search 的额外副本。

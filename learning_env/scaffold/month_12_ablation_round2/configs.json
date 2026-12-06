@@ -1,0 +1,16 @@
+{
+  "common": {
+    "preset": "tiny",
+    "steps": 120,
+    "seq_len": 64,
+    "batch_size": 8,
+    "grad_accum": 1,
+    "seed": 0,
+    "eval_batches": 5
+  },
+  "arms": [
+    {"name": "baseline", "lr": 0.003, "weight_decay": 0.1},
+    {"name": "no_weight_decay", "lr": 0.003, "weight_decay": 0.0},
+    {"name": "low_lr", "lr": 0.001, "weight_decay": 0.1}
+  ]
+}

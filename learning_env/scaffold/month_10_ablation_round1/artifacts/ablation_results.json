@@ -1,0 +1,36 @@
+{
+  "common": {
+    "preset": "tiny",
+    "steps": 120,
+    "seq_len": 64,
+    "batch_size": 8,
+    "grad_accum": 1,
+    "eval_batches": 5
+  },
+  "results": [
+    {
+      "name": "baseline_lr3e-3",
+      "lr": 0.003,
+      "seed": 0,
+      "mean_ce": 0.02,
+      "train_tail": "log: D:\\SelfStudying\\LLMLearning\\learning_env\\scaffold\\month_10_ablation_round1\\artifacts\\baseline_lr3e-3\\train_log.csv",
+      "returncode": 0
+    },
+    {
+      "name": "low_lr1e-3",
+      "lr": 0.001,
+      "seed": 0,
+      "mean_ce": 0.6594,
+      "train_tail": "log: D:\\SelfStudying\\LLMLearning\\learning_env\\scaffold\\month_10_ablation_round1\\artifacts\\low_lr1e-3\\train_log.csv",
+      "returncode": 0
+    },
+    {
+      "name": "high_lr6e-3",
+      "lr": 0.006,
+      "seed": 0,
+      "mean_ce": 0.0031,
+      "train_tail": "log: D:\\SelfStudying\\LLMLearning\\learning_env\\scaffold\\month_10_ablation_round1\\artifacts\\high_lr6e-3\\train_log.csv",
+      "returncode": 0
+    }
+  ]
+}

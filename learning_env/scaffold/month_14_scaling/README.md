@@ -1,0 +1,33 @@
+# Month 14 脚手架 · Scaling 拟合与 10× 外推
+
+> 对应任务卡：`../../monthly_tasks/month_14_scaling.md`。
+> 简单幂律拟合 `L(N) = c + a·N^(-α)`；重点是**假设与风险**，不是精确预测。
+
+## 文件
+
+| 文件 | 作用 |
+| --- | --- |
+| `fit_scaling.py` | 网格 c + log-log 线性拟合；10× 方案模板 |
+| `selfcheck.py` | 恢复 α/c、预测单调、风险检查 |
+
+## 命令
+
+```bash
+python learning_env/scaffold/month_14_scaling/selfcheck.py
+python learning_env/scaffold/month_14_scaling/fit_scaling.py --demo
+```
+
+## 用法
+
+1. 用 3–5 个规模点（0.05B/0.1B/0.2B/0.4B）的 loss 拟合。
+2. 报 `c/a/α/rmse`，并说明哪些量固定、哪些按规则缩放。
+3. 设计 10× 方案：模型/数据/并行/预算；给出预测 loss。
+4. 列风险：数据瓶颈、超参未缩放、评估污染、架构变化。
+5. 明确“趋势不成立时应该看到什么”。
+
+## 常见错误
+
+- 把小子模型曲线无条件外推。
+- 忽略数据重复/质量天花板。
+- 超参没有随规模调整。
+- 只给预测，不给验证点。

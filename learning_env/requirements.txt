@@ -1,0 +1,29 @@
+# ===== LLM 学习工作区 · 统一依赖（Month 01—18 路线）=====
+# 依据：DS_jd_target.md + ROADMAP_18M.md；验证命令见 SETUP.md 第 3 节。
+# 本机实测（2026-11-22）：Python 3.14.6，numpy 2.4.6，torch 2.11.0+cu128，
+# matplotlib 3.11.1，tqdm 4.69.1。Month 01—18 的 CPU 脚手架零安装可跑；
+# 需要 GPU 的真实预训练/FSDP 见 Month 06/08—15 说明。
+
+# --- 基础：NumPy 脚手架（Month 01—05、07—18）---
+numpy>=1.26
+
+# --- 可选：Month 01/06/07 的曲线/演示；无 matplotlib 也能跑自检 ---
+matplotlib>=3.8
+
+# --- PyTorch：Month 02/06/07 可选；Month 08—15 真实训练需要 ---
+# 注意：请按本机 CUDA 情况从 https://pytorch.org 选择官方安装命令，
+# 不要直接 pip install torch 以免版本不匹配
+torch>=2.1
+
+# --- 可选：训练日志/进度条（Month 08—15）---
+tqdm>=4.66
+
+# --- 可选：实验记录整理 ---
+pandas>=2.1
+
+# --- 可选：配置固化（标准库 json+argparse 亦足够）---
+pyyaml>=6.0
+
+# --- 可选：机制可解释性外部工具（不在主线）---
+# transformer-lens / nnsight / circuitkit 按需安装；CircuitKIT 建议 Python 3.10—3.12 独立环境。
+# 主线 Month 17 的设计卡已覆盖 MLA/MoE/FP8/GRPO，不需要这些工具。

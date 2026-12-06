@@ -1,0 +1,10 @@
+{
+  "global_seed": 42,
+  "streams": {
+    "data": 349989131,
+    "model_init": 1784554389,
+    "training": 2028134016,
+    "eval": 488057552,
+    "failure_constructors": 4158514585
+  }
+}

@@ -1,0 +1,3 @@
+{"id": "exp-01", "hypothesis": "配比 A 更好", "expected": "A 的 loss 低 5%", "observed": "A 与 baseline 差异 < 噪声", "category": "evaluation", "evidence": "3 seeds；差值 0.01，seed 标准差 0.03", "next_step": "增加 eval 敏感度"}
+{"id": "exp-02", "hypothesis": "高 lr 更快", "expected": "高 lr 收敛更快", "observed": "高 lr 前期快、后期 spike", "category": "hypothesis", "evidence": "loss 曲线在 60% 处 spike", "next_step": "改为 warmup + 更低峰值"}
+{"id": "exp-03", "hypothesis": "数据顺序影响相变", "expected": "打乱后相变延后", "observed": "没有变化", "category": "budget", "evidence": "只跑了 1 个 seed，token 预算不足", "next_step": "加 seed/延长训练"}

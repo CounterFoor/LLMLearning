@@ -1,0 +1,75 @@
+# Month 16 脚手架 · 面试题库与限时演练
+
+> 对应任务卡：`../../monthly_tasks/month_16_interview_drills.md`（Month 16—18 共用题库）。本目录没有代码 TODO：
+> 题库是完整的，`drill.py` 是完整的抽题器；你需要做的是**限时回答、录音复盘、
+> 补不会的题**，而不是补实现。
+
+## 文件
+
+| 文件 | 作用 |
+| --- | --- |
+| `questions.json` | 45 道题，8 个类别，含简短答案；可自行扩充 |
+| `drill.py` | 抽题器：按类别/数量/种子抽题，Enter 后显示答案 |
+| `mock_interview.md` | 4 小时全真模拟面的流程、评分表与复盘模板 |
+| `selfcheck.py` | 题库数量/类别检查 |
+
+## 快速使用
+
+```bash
+python drill.py --check                      # 校验题库完整性
+python drill.py --list                       # 看类别与题量
+python drill.py --category systems --n 5     # 交互式抽题（Enter 显示答案）
+python drill.py --category posttrain --n 3 --reveal   # 直接打印答案
+```
+
+Windows 控制台若出现中文乱码，先执行 `chcp 65001`，或设置
+`PYTHONIOENCODING=utf-8`。
+
+## 题库类别
+
+| 类别 | 内容 |
+| --- | --- |
+| `fundamentals` | 反向传播、梯度检查、归一化 |
+| `transformer` | 自注意力、多头、残差、Pre/Post-LN |
+| `attention` | MQA/GQA/MLA、RoPE、FlashAttention、稀疏/线性 |
+| `posttrain` | SFT、DPO、PPO、GRPO、RLVR、reward hacking |
+| `moe` | 路由、aux loss、aux-loss-free、all-to-all |
+| `systems` | 显存、ZeRO、TP/PP、KV cache、PagedAttention、投机解码 |
+| `scaling` | 6ND、MFU、Chinchilla、外推风险 |
+| `research` | 消融设计、方差、可复现、评估污染 |
+
+## 怎么用才有效
+
+1. **先回忆，再看答案**：每题先说出“公式 + 假设 + 常见错误”，再按 Enter。
+2. **录音**：用手机录 2 分钟口述，回听时找“卡住/含糊/跳过假设”的地方。
+3. **错题本**：不会的题记到 `workspace/month_XX/` 或 `question_list.md`，
+   第二天再抽一次，直到能不看答案讲清。
+4. **按类别刷**：阶段一重点 `fundamentals/transformer/attention/systems`；
+   阶段二补 `posttrain/moe/scaling/research`。
+5. **限时**：简单题 2 分钟，推导/估算题 8–10 分钟；超时就先给假设和思路。
+
+## 扩充题库
+
+在 `questions.json` 的 `questions` 数组里追加：
+
+```json
+{
+  "id": "q046",
+  "category": "systems",
+  "difficulty": 2,
+  "question": "...",
+  "answer": "..."
+}
+```
+
+`id` 必须唯一；`difficulty` 取 1/2/3；类别用上表的名字。`python drill.py --check`
+会校验字段、重复 id 和每类至少 3 题。
+
+## 验收
+
+```bash
+python drill.py --check   # 期望：OK: 45 questions across 8 categories
+```
+
+之后用 `mock_interview.md` 做一次 4 小时模拟，按评分表自评；目标 ≥3.5/5，
+单维度 ≥3。
