@@ -60,37 +60,17 @@ class MultiHeadAttention:
 
         # TODO: compute Q, K, V (add pos_emb when position=True)
         Q = K = V = None
-        Q = X @ self.Wq + (self.pos_emb[:T] if position else 0.0)
-        K = X @ self.Wk + (self.pos_emb[:T] if position else 0.0)
-        V = X @ self.Wv
+        raise NotImplementedError(
+            "attention_scratch.MultiHeadAttention.forward is not implemented yet. "
+            "Run test_attention_alignment.py --self-test to see the reference "
+            "behavior, then implement the TODOs."
+        )
 
         # TODO: split into heads: (B, n_heads, T, dk)
-        # MHA implementation
-        if self.n_heads > 1:
-            Q = Q.reshape(B, T, self.n_heads, self.dk).transpose(0, 2, 1, 3)
-            K = K.reshape(B, T, self.n_heads, self.dk).transpose(0, 2, 1, 3)
-            V = V.reshape(B, T, self.n_heads, self.dk).transpose(0, 2, 1, 3)
-
         # TODO: scores = Q @ K^T / sqrt(dk)
-        scores = Q @ K.transpose(0, 1, 3, 2) / np.sqrt(self.dk)
-        
         # TODO: causal mask (add -1e9 to masked positions before softmax)
-        if causal:
-            future = np.triu(np.ones((T, T), dtype=bool), k=1)
-            scores = np.where(future, -1e9, scores)
-
-
         # TODO: softmax -> attn
-        attn = softmax(scores, axis=-1)
-
         # TODO: heads restriction (zero non-selected heads)
-        if heads is not None:
-            keep = np.zeros(self.n_heads, dtype=bool)
-            keep[list(heads)] = True
-            attn = attn * keep.reshape(1, self.n_heads, 1, 1)
-
         # TODO: out_h = attn @ V; concat heads; out = concat @ Wo
-        out_h = attn @ V
-        out = np.concat(out_h) @ self.Wo
 
         return out, attn
