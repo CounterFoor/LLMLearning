@@ -98,3 +98,109 @@ Month 02 的 `attention_scratch.py` 只实现注意力组件，测试里的 `X` 
 
 - 相关：[`attention_scratch.py`](attention_scratch.py)、[`README.md`](README.md)
 
+### Q8. causal mask 为什么是“在 softmax 前把未来位置设成 -inf”？具体怎么实现？
+
+**A.** 对 query 位置 `i`，只允许看 key 位置 `j <= i`；`j > i` 是未来，必须屏蔽。
+
+```text
+S = Q Kᵀ / √dk                 # (B,H,T,T)
+future = triu(ones(T,T), k=1)  # 严格上三角 = j > i
+S = where(future, -1e9, S)     # 或 S + where(future, -1e9, 0)
+A = softmax(S, axis=-1)        # exp(-1e9) ≈ 0
+out = A V
+```
+
+- **为什么在 softmax 前**：softmax 的分母是整行指数和。先把未来位置变成 `-∞`（实现用 `-1e9`），`exp(-1e9) ≈ 0`，这些位置的权重严格为 0，剩余位置仍然归一化。如果先 softmax 再把未来位置置零，行和不再为 1，输出尺度会错。
+- **为什么用 `-1e9` 而不是 `-inf`**：数学上 `-inf` 更准确；工程上用足够大的负数避免 `inf` 参与运算产生 NaN。因果掩码每行至少有自己（`j=i`）是合法的，所以不会整行 `-inf`。
+- **`triu(k=1)`**：严格上三角，保留对角线（自己可以看自己）。用 `k=0` 会把对角线也屏蔽，错误。
+- **没有掩码会怎样**：训练时每个位置都能看到未来 token，模型可以“抄答案”，loss 很低但生成时未来 token 不存在，训练/推理分布不一致。
+- **不要和 padding mask 混**：causal mask 处理时间顺序；padding mask 处理 batch 里的补齐 token。
+
+- 相关：[`attention_scratch.py`](attention_scratch.py)、[`reference_attention.py`](reference_attention.py)
+
+### Q9. `np.where` 和 `np.triu` 各有什么用？“上三角”是右上角吗？
+
+**A.**
+
+- `np.triu(a, k=0)`：保留矩阵的**上三角**，把对角线以下清零。行是往下、列是往右，所以“上三角”视觉上就是**右上区域**（包含主对角线）。
+  - `k=0`：包含主对角线（`j >= i`）；
+  - `k=1`：不含主对角线（`j > i`），正是因果掩码要屏蔽的“未来位置”。
+
+```text
+np.triu(ones(3,3), k=0)     np.triu(ones(3,3), k=1)
+[[1 1 1]                    [[0 1 1]
+ [0 1 1]                     [0 0 1]
+ [0 0 1]]                    [0 0 0]]
+```
+
+- `np.where(condition, x, y)`：逐元素选择，`condition` 为 True 取 `x`，否则取 `y`。它支持广播。
+
+```python
+future = np.triu(np.ones((T, T), dtype=bool), k=1)
+scores = np.where(future, -1e9, scores)
+# True（未来位置）→ -1e9；False（合法位置）→ 原 scores
+```
+
+等价写法：`scores + np.where(future, -1e9, 0.0)`。
+
+`future` 是 `(T,T)`，`scores` 是 `(B,H,T,T)`，`np.where` 会自动把 mask 广播到每个 batch/head。
+
+- 相关：[`attention_scratch.py`](attention_scratch.py)
+
+### Q10. `if heads is not None: zero the attention of every head NOT in the list` 是什么意思？
+
+**A.** `heads` 是“只保留哪些头”的列表：
+
+- `heads=None`：所有头都参与；
+- `heads=[1,2,3]`：只保留 1/2/3 号头，把 0 号头的注意力**置零**。
+
+实现是一个布尔 keep 掩码：
+
+```python
+if heads is not None:
+    keep = np.zeros(H, dtype=bool)
+    keep[list(heads)] = True
+    attn = attn * keep.reshape(1, H, 1, 1)   # 被丢弃的头整张注意力图变 0
+```
+
+之后 `out_h = attn @ V`，被丢弃头的输出就是 0；concat 后这些头的位置仍是 0，`Wo` 形状不变。
+
+**为什么置零而不是删掉头**：这是消融实验，要保持张量形状/参数矩阵不变，只改变“这个头是否贡献信息”，这样和 baseline 的对比才公平。如果真把 head 维删掉，`Wo` 和后续形状都要改，变量就不止一个了。
+
+注意：置零发生在 softmax **之后**，所以被丢弃头的 `attn` 行不再是概率分布（全 0），但它的输出贡献也是 0；这正是消融想要的效果，不是正常推理行为。
+
+- 相关：[`attention_scratch.py`](attention_scratch.py)、[`ablation_switches.py`](ablation_switches.py)
+
+### Q11. 为什么是 `out_h = attn @ V`，然后 `concat(out_h) @ Wo`？`np.concat(out_h)` 直接这样可以吗？
+
+**A.** 这是多头注意力的“合并头 + 输出投影”：
+
+```text
+attn  (B,H,T,T)
+V     (B,H,T,dk)
+out_h = attn @ V              # (B,H,T,dk)：每个头对 V 的加权和
+out_h.transpose(0,2,1,3)      # (B,T,H,dk)：把头维移回特征位置
+      .reshape(B,T,H*dk)      # (B,T,H*dk)：沿特征维拼接所有头
+out = concat @ Wo             # (B,T,d_model)：Wo (H*dk,d_model)
+```
+
+- `attn @ V`：每个头独立地按注意力权重对 value 做加权平均，得到该头的输出。
+- 拼接（concat）：H 个头各自是 `dk` 维子空间，先保留成 `H*dk` 维，不丢头的信息。
+- `@ Wo`：可学习的输出投影，把 `H*dk` 映射回 `d_model`，同时让不同头的信息**交叉混合**。如果直接按头求和，就没有可学习的跨头组合，且输出维度不对。
+
+**你现在的代码有问题**：
+
+```python
+out = np.concat(out_h) @ self.Wo
+```
+
+`np.concat` 默认 `axis=0`，会把 `(B,H,T,dk)` 沿 batch/head 维拼，而不是沿特征维；而且没有先把 H 移回 T 后面。正确写法：
+
+```python
+out = out_h.transpose(0, 2, 1, 3).reshape(B, T, self.n_heads * self.dk) @ self.Wo
+```
+
+`np.concat` 是 NumPy 2.x 的别名，但仍要指定正确的轴/顺序；直接 `np.concat([out_h[:, h] for h in range(H)], axis=-1)` 也能拼，但 transpose+reshape 更直接。
+
+- 相关：[`attention_scratch.py`](attention_scratch.py)、[`reference_attention.py`](reference_attention.py)
+
