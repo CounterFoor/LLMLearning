@@ -56,11 +56,12 @@ class TwoLayerNet:
         TODO: compute, and store in self.cache everything your backward
         pass will need (z1, a1, z2, X).
         """
-        z1 = X @ self.W1 + self.b1
-        a1 = relu(z1)
-        z2 = a1 @ self.W2 + self.b2
-        self.cache = {"X": X, "z1": z1, "a1": a1, "z2": z2}
-        return z2
+        # TODO: z1 = X @ W1 + b1; a1 = relu(z1); z2 = a1 @ W2 + b2
+        # Store X, z1, a1, z2 in self.cache for backward; return z2.
+        raise NotImplementedError(
+            "two_layer_net.TwoLayerNet.forward is not implemented yet. "
+            "Run gradient_check.py first to see the reference behavior."
+        )
 
     def loss(self, y):
         """Binary cross-entropy using the logits stored by forward()."""
@@ -77,15 +78,11 @@ class TwoLayerNet:
         TODO: chain rule, by hand. Useful quantities (check your derivation):
             dL/dz2 = (sigmoid(z2) - y) / N
         """
-        z1, a1, z2 = self.cache["z1"], self.cache["a1"], self.cache["z2"]
-        dz2 = (sigmoid(z2) - y) / X.shape[0]
-        dW2 = a1.T @ dz2
-        da1 = dz2 @ self.W2.T
-        dz1 = da1 * (z1 > 0.0)
-        dW1 = X.T @ dz1
-        db2 = np.sum(dz2, axis=0, keepdims=True)
-        db1 = np.sum(dz1, axis=0, keepdims=True)
-        return dW1, db1, dW2, db2
+        # TODO: chain rule by hand. Useful starting point:
+        #   dL/dz2 = (sigmoid(z2) - y) / N
+        raise NotImplementedError(
+            "two_layer_net.TwoLayerNet.backward is not implemented yet."
+        )
 
     # ------------------------------------------------------------------ #
     def predict_proba(self, X):
