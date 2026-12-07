@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 01 | `month_01_backprop_numpy` | selfcheck PASS；学员实现 PASS；参考训练 CONVERGED |
 | 02 | `month_02_transformer_mha` | selfcheck PASS；backward rel_err ~1e-9 |
-| 03 | `month_03_attention_variants` | 7/7 selfcheck PASS |
+| 03 | `month_03_attention_variants` | 8/8 selfcheck PASS（含 MLA forward lab） |
 | 04 | `month_04_post_training` | 9/9 PASS |
 | 05 | `month_05_moe` | 7/7 PASS |
 | 06 | `month_06_systems` | 11/11 PASS |
@@ -44,6 +44,7 @@
 - `python selfcheck.py` → 7/7：RoPE 相对性、repeat_kv、softmax、GQA=MHA、
   causal、Llama-3-8B cache、MLA cache。
 - `python demo.py` → MHA/GQA=4×、MHA/MQA=32×；Llama-3-8B 8K ctx = 1.00 GiB。
+- `python mla_lab.py --check` → 6/6 PASS：输出/attn 形状、causal、cache bytes、latent 形状。
 
 ### Month 04 · post_training
 - `python selfcheck.py` → 9/9：DPO 零 margin=log2、单调、有限差分、GRPO

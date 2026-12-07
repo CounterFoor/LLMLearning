@@ -69,3 +69,7 @@ python learning_env/scaffold/month_01_backprop_numpy/plot_grad_norms.py
 
 - 后续：第 02 月把同样的链式法则扩展到多头注意力。
 - 贯穿：预测—校准、深度块、产出只落 `workspace/`。
+
+## 9. 问答记录
+
+学习本月任务时的问题与解答见 [`../scaffold/month_01_backprop_numpy/QA.md`](../scaffold/month_01_backprop_numpy/QA.md)。

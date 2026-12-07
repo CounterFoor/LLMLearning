@@ -3,6 +3,7 @@
 > 目标来源：[`DS_jd_target.md`](DS_jd_target.md)（原始 18 个月岗位目标，保留原名）
 > 执行路线：[`learning_env/ROADMAP_18M.md`](learning_env/ROADMAP_18M.md)
 > 知识原理手册：[`llm_knowledge_map.html`](llm_knowledge_map.html)（单文件，浏览器打开）
+> 项目问答：[`learning_env/FAQ.md`](learning_env/FAQ.md)（模板、命名、路线）
 
 ## 怎么开始
 
@@ -69,6 +70,8 @@ Month 10/11 的 `ablation_results.json`、checkpoint 评估 CSV 是 `observed` �
 
 JSON 只是存储格式；如果只想快速记录，用上面的四行文本或 `predictions_log.md` 表格即可，字段含义完全一致。
 
+**项目级问答**（命名、路线、模板设计）记到 [`learning_env/FAQ.md`](learning_env/FAQ.md)；**某个月任务里的具体问题**记到对应 `scaffold/month_XX_.../QA.md`（只有实际提问才创建）；**实验层面的预测**仍写 `predictions_log.md` 或对应 scaffold 的记录文件。三者不要混。
+
 ## 工作区地图
 
 ```
@@ -79,6 +82,7 @@ LLMLearning/
 │   ├── SETUP.md               # 环境指南 + 全部脚手架命令
 │   ├── ROADMAP_18M.md         # ★ 18 个月路线：门禁、算力、资产映射
 │   ├── SOURCES.md             # 事实核查与参考来源（2025–2026）
+│   ├── FAQ.md                 # 项目级问答（模板/命名/路线）
 │   ├── DECISIONS.md           # 设计决策 + 工具查证 + 调参教训
 │   ├── VERIFICATION.md        # 全部脚手架本机验证结果
 │   ├── requirements.txt       # 按月分组依赖
@@ -94,7 +98,7 @@ LLMLearning/
 | --- | --- | --- | --- |
 | 01 | `month_01_backprop_numpy` | 两层网络、梯度检查、训练循环 | selfcheck PASS |
 | 02 | `month_02_transformer_mha` | MHA forward/对齐 + backward 数值梯度 + 三类消融 | selfcheck PASS |
-| 03 | `month_03_attention_variants` | MQA/GQA/MLA 记账、RoPE、KV cache | 7/7 PASS |
+| 03 | `month_03_attention_variants` | MQA/GQA/MLA forward、RoPE、KV cache | 8/8 PASS |
 | 04 | `month_04_post_training` | DPO/GRPO/PPO loss、bandit demo | 9/9 PASS |
 | 05 | `month_05_moe` | top-k 路由、aux loss、aux-loss-free、all-to-all | 7/7 PASS |
 | 06 | `month_06_systems` | 显存/FLOPs/并行 planner + NumPy 模拟 | 11/11 PASS |
