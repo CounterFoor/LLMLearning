@@ -204,3 +204,64 @@ out = out_h.transpose(0, 2, 1, 3).reshape(B, T, self.n_heads * self.dk) @ self.W
 
 - 相关：[`attention_scratch.py`](attention_scratch.py)、[`reference_attention.py`](reference_attention.py)
 
+### Q12. `Wo` 是什么？V 什么时候乘？`out_h[:, h]` 能切到第三维吗？`np.concatenate(..., axis=-1)` 是什么意思？
+
+**A.** 对应公式：
+
+```text
+head_i = softmax(Q_i K_iᵀ / √dk) V_i
+MultiHead = Concat(head_1, …, head_H) W_O
+```
+
+顺序：
+
+1. Q/K/V 投影并分头；
+2. `scores = QKᵀ/√dk`；
+3. mask + softmax → `attn`；
+4. **`out_h = attn @ V`**：每个头对 V 做加权求和，形状 `(B,H,T,dk)`；
+5. 拼接所有头 → `(B,T,H*dk)`；
+6. **`out = concat @ Wo`**：`Wo` 形状 `(H*dk,d_model)`（标准 MHA 里 `H*dk=d_model`），是可学习的输出投影，负责混合不同头的信息并映射回 `d_model`。
+
+所以 **V 是在第 4 步乘的**，不是最后；`Wo` 乘在拼接之后。
+
+- `out_h` 是 `(B,H,T,dk)`。`out_h[:, h]` 的 `:` 是第 0 维（B），`h` 是**第 1 维（H，头）**；剩下第 2/3 维保留，结果 `(B,T,dk)`。它切的是“头”这一维，不是第三维（T），也不是最后的 dk 维。要切 dk 维应写 `out_h[..., h]`。
+- `heads_list = [out_h[:, h] for h in range(H)]`：按 head 0..H-1 取出 H 个 `(B,T,dk)`；`np.concatenate(heads_list, axis=-1)` 沿**最后一维**拼接，得到 `(B,T,H*dk)`，顺序与 `Wo` 的列对应。`axis=-1` 就是 `axis=2`（对 3D 数组）。
+
+等价写法：`out_h.transpose(0,2,1,3).reshape(B,T,H*dk) @ Wo`。
+
+- 相关：[`attention_scratch.py`](attention_scratch.py)、[`reference_attention.py`](reference_attention.py)
+
+### Q13. `transpose` 和 `reshape` 怎么配合？为什么有时先 reshape 后 transpose，有时反过来？
+
+**A.** 看你是“拆维”还是“合维”：
+
+| 目标 | 顺序 | 代码 |
+| --- | --- | --- |
+| 拆头：`(B,T,H*dk)` → `(B,H,T,dk)` | **先 reshape 拆特征，再 transpose 换轴** | `x.reshape(B,T,H,dk).transpose(0,2,1,3)` |
+| 合头：`(B,H,T,dk)` → `(B,T,H*dk)` | **先 transpose 让 H 回到 T 后面，再 reshape 合并** | `x.transpose(0,2,1,3).reshape(B,T,H*dk)` |
+
+原因：
+
+- `reshape` 不改变元素的线性顺序，只是把维度重新分组/拆分。它能安全地拆开/合并**相邻且顺序正确**的轴。
+- `transpose` 只改变逻辑轴顺序（strides），不移动数据。
+- 拆维时，H 还不存在，必须先 `reshape` 造出 `H,dk`，再用 `transpose` 把 H 移到 T 前。
+- 合维时，H 已经在 T 前面；必须先 `transpose` 成 `(B,T,H,dk)`，让 H 和 dk 相邻，再 `reshape` 合并成 `H*dk`。如果直接 `reshape(B,T,H*dk)`，会把 H 和 T 的线性顺序混在一起。
+
+常见错误：
+
+```python
+# 错：直接 reshape 成 (B,H,T,dk)，只是把 (T,H,dk) 重新解释，轴含义错了
+x.reshape(B,H,T,dk)
+
+# 错：直接 reshape 成 (B,T,H*dk)，把 H 和 T 混在一起
+x.reshape(B,T,H*dk)
+
+# 对
+x.reshape(B,T,H,dk).transpose(0,2,1,3)   # 拆头
+x.transpose(0,2,1,3).reshape(B,T,H*dk)   # 合头
+```
+
+PyTorch 里 `transpose` 后通常不是 contiguous，用 `.reshape()` 或 `.contiguous().view()`；NumPy 的 `reshape` 会在需要时自动复制。
+
+- 相关：[`attention_scratch.py`](attention_scratch.py)、[`reference_attention.py`](reference_attention.py)
+
