@@ -59,3 +59,33 @@ K_R = RoPE(W_KR h_t)     # (d_model → d_rope)，解耦的位置 key
 
 - 相关：[`variants.py`](variants.py)、[`README.md`](README.md)
 
+### Q3. MLA 是不是把 Q 去掉了？为什么可以去掉？
+
+**A.** 没有去掉。MLA 仍然有 Q，只是 Q 也走低秩压缩：
+
+```text
+c_q = X W_DQ          # query latent，(d_model -> d_cq)
+Q_C = c_q W_UQ        # 每个头的内容 query
+Q_R = RoPE(c_q W_QR)  # 每个头的 RoPE query
+Q   = concat(Q_C, Q_R)
+```
+
+- 注意力分数是 `QKᵀ`；没有 Q 就没有“当前 token 想找什么”，无法计算注意力。
+- **任何注意力都不缓存 Q**：标准推理只缓存 K/V，Q 是当前 token 现算的。MLA 的“省”来自缓存 `c_kv + K_R`，不是去掉 Q。
+- MLA 压缩 Q 的目的是减少训练激活/计算，而不是省 KV cache；因此 `d_cq` 可以比 `d_c` 大（DeepSeek-V2 用 1536 vs 512），Q 需要更多表达能力。
+- 真正被压缩并缓存的是 `c_kv = X W_DKV`（KV 共享 latent）和解耦的 `K_R`；K/V 再上投影到 `H·dk`，Q 再上投影到 `H·dk`。
+
+一句话：MLA 去掉的是“每个头各存一份 K/V 的 cache”，不是 Q；Q 只是也做了一次低秩投影。
+
+- 相关：[`mla_lab.py`](mla_lab.py)、[`README.md`](README.md)
+
+### Q4. `K_R = RoPE(W_KR h_t)` 里的 `W_KR` 是什么？512/64/128 是设计选择的超参数吗？
+
+**A.**
+
+- **`W_KR`** 是一个**可学习的线性投影**，形状 `(d_model, d_rope)`：把每个 token 的 hidden state `h_t` 映射成 `d_rope` 维小向量，再由 RoPE 旋转成共享的 `K_R`。RoPE 本身没有可学习参数；`W_KR` 有参数、要训练。
+- 它单独存在是为了**解耦**：`K_C` 从压缩 latent `c_kv` 上投影还原，`K_R` 从 `h_t` 单独投影，再拼到每个头的 K 上。这样位置信息不经过 KV 低秩压缩。
+- `d_c=512`、`d_rope=64`、`H=128`、`dk=128` 都是**配置超参数/设计选择**，不是从公式推导出来的。它们分别控制：latent 压缩程度与 cache、位置 key 容量、头数、每头维度；部分有工程约束（`d_rope` 需偶数、`dk` 常取硬件友好值）。具体值以 DeepSeek-V2 论文/config 为准，换模型版本可能不同。
+
+- 相关：[`mla_lab.py`](mla_lab.py)、[`README.md`](README.md)
+

@@ -75,7 +75,10 @@ out = softmax([Q_C;Q_R][K_C;K_R]^T / sqrt(dk+d_rope)) V_C -> Wo
 
 - `d_c` 是共享 latent 的瓶颈维度，不是 `H*dk`；
 - 分头发生在上投影后的 `H*dk` 维；`K_R` 不按头切；
-- cache 每 token 每层是 `d_c + d_rope`，不是 `2*H*dk`。
+- cache 每 token 每层是 `d_c + d_rope`，不是 `2*H*dk`；
+- **Q 没有被去掉**：`c_q = X W_DQ` 是查询的低秩压缩，`Q_C/Q_R` 仍按头上投影；只有 `c_kv`/`K_R` 被缓存，Q 从来不在 KV cache 里。
+- **`W_KR` 是可学习投影**：形状 `(d_model, d_rope)`，把 `h_t` 映射为小向量后由 RoPE 旋转成共享 `K_R`；RoPE 无参数，`W_KR` 有参数。
+- **`d_c/d_rope/H/dk` 是配置超参数**：不是公式推导值；DeepSeek-V2 取 512/64/128/128，具体以论文/config 为准。
 
 ```bash
 python mla_lab.py --check
