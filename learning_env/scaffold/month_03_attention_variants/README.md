@@ -7,17 +7,19 @@
 | 文件 | 作用 |
 | --- | --- |
 | `variants.py` | MHA / MQA / GQA 前向（可切换 `n_kv_heads`）、RoPE、KV cache 计算 |
-| `selfcheck.py` | 7 项自检：RoPE 相对位置性质、GQA=MHA 等价、causal 掩码、cache 算术 |
+| `mla_lab.py` | 简化 MLA forward：共享 KV latent + 上投影 + 解耦 RoPE key |
+| `selfcheck.py` | 8 项自检：RoPE、GQA=MHA、causal、cache、MLA forward |
 | `demo.py` | 打印 MHA/GQA/MQA/MLA 的 cache 对比表和形状检查 |
 
 ## 快速验证
 
 ```bash
-python selfcheck.py   # 期望：All checks PASS
-python demo.py        # 期望：MHA 4x GQA、32x MQA；Llama-3-8B 8K ctx = 1.0 GiB
+python selfcheck.py     # 期望：All checks PASS
+python demo.py          # 期望：MHA 4x GQA、32x MQA；Llama-3-8B 8K ctx = 1.0 GiB
+python mla_lab.py --check   # 期望：6 项 MLA 形状/causal/cache 全 PASS
 ```
 
-本机实测（2026-12）：7 项全 PASS；demo 中 Llama-3-8B GQA 的 cache 为
+本机实测（2026-12）：8 项全 PASS；demo 中 Llama-3-8B GQA 的 cache 为
 `128 KiB/token`，8K context batch=1 为 `1.00 GiB`。
 
 ## 先手推，再运行
@@ -57,6 +59,28 @@ DeepSeek-V2 论文（arXiv:2405.04434）给出的配置是 `d_c=512`、`d_rope=6
 减少 **93.3%**，并给出 5.76× 最大生成吞吐。`demo.py` 里的
 `MLA (illustrative)` 行是教学配置，层数/头数按 60 层量级设置，不是官方
 benchmark；引用具体数字时以论文和模型 config 为准。
+
+## MLA forward lab（扩展到 MHA 之后）
+
+`mla_lab.py` 是 DeepSeek-V2 分解的教学实现：
+
+```text
+c_kv = X W_DKV          # (d_model -> d_c)，所有头共享，缓存它
+K_C  = c_kv W_UK        # (d_c -> H*dk)，再分头
+V_C  = c_kv W_UV
+K_R  = RoPE(X W_KR)     # (d_model -> d_rope)，所有头共享
+Q_C/Q_R 同样由低秩 query 上投影得到
+out = softmax([Q_C;Q_R][K_C;K_R]^T / sqrt(dk+d_rope)) V_C -> Wo
+```
+
+- `d_c` 是共享 latent 的瓶颈维度，不是 `H*dk`；
+- 分头发生在上投影后的 `H*dk` 维；`K_R` 不按头切；
+- cache 每 token 每层是 `d_c + d_rope`，不是 `2*H*dk`。
+
+```bash
+python mla_lab.py --check
+python mla_lab.py --demo
+```
 
 ## 练习
 

@@ -32,7 +32,7 @@
 ## 4. 交付物（落盘 `workspace/month_03/`）
 
 1. KV cache 公式卡（标准 / GQA / MLA + 一个手算例子）。
-2. GQA/MQA 实现或等价代码改动 + 自检输出。
+2. GQA/MQA 实现或等价代码改动 + 自检输出；MLA forward（`mla_lab.py`）跑通。
 3. seq len sweep 表（至少 3 个长度）与解释。
 4. DeepSeek-V2 / GQA / RoPE 阅读笔记（每篇 5–10 条）。
 5. 2h 闭卷测验答卷与错题本。
@@ -46,6 +46,7 @@
 ```bash
 python learning_env/scaffold/month_03_attention_variants/selfcheck.py
 python learning_env/scaffold/month_03_attention_variants/demo.py
+python learning_env/scaffold/month_03_attention_variants/mla_lab.py --check
 ```
 
 - 进阶练习：实现 MLA forward（down/up projection + 解耦 RoPE）或 cached decoding；
@@ -70,3 +71,7 @@ python learning_env/scaffold/month_03_attention_variants/demo.py
 - 前置：第 02 月：MHA forward/backward 与对齐测试
 - 后续：第 04 月：后训练与强化学习
 - 贯穿：每次实验前写可证伪预测；每周保留 2–3h 不产出深度块；产出只落 `workspace/`。
+
+## 9. 问答记录
+
+学习本月任务时的问题与解答见 [`../scaffold/month_03_attention_variants/QA.md`](../scaffold/month_03_attention_variants/QA.md)。

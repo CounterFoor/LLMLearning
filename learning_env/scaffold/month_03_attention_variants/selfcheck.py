@@ -161,6 +161,12 @@ def test_cache_mla_illustrative() -> None:
     assert total == 4096 * 60 * 576 * 2, total
 
 
+def test_mla_lab():
+    from mla_lab import run_check
+
+    assert run_check(seed=0), "mla_lab.run_check failed"
+
+
 def main() -> int:
     print("Month 03 attention variants self-check")
     check("RoPE relative-position invariance", test_rope_relative_property)
@@ -170,6 +176,7 @@ def main() -> int:
     check("causal mask blocks future tokens", test_causal_mask_blocks_future)
     check("Llama-3-8B GQA cache arithmetic", test_cache_llama3_8b)
     check("MLA illustrative cache arithmetic", test_cache_mla_illustrative)
+    check("MLA forward lab (shapes/causal/cache)", test_mla_lab)
     if FAILS:
         print(f"\n{len(FAILS)} check(s) FAILED")
         return 1

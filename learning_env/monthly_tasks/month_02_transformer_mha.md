@@ -77,3 +77,7 @@ python learning_env/scaffold/month_02_transformer_mha/selfcheck.py
 - 前置：第 01 月的链式法则、矩阵形状、梯度检查。
 - 后续：第 03 月把 MHA 扩展成 MQA/GQA/MLA，并研究 KV cache。
 - 贯穿：每次实验前写可证伪预测；每周 2–3h 不产出深度块；产出只落 `workspace/`。
+
+## 9. 问答记录
+
+学习本月任务时的问题与解答见 [`../scaffold/month_02_transformer_mha/QA.md`](../scaffold/month_02_transformer_mha/QA.md)。
