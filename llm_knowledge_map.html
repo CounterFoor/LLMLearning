@@ -550,6 +550,7 @@
         out = Concat(head<sub>1</sub>, …, head<sub>H</sub>) W<sub>O</sub>　　→ (B,T,d_model)
       </div>
       <p>工程实现里通常先算完整的 Q/K/V，再 reshape 成 <code>(B,T,H,dk)</code>，transpose 成 <code>(B,H,T,dk)</code>，让 H 进入 batch 维并行计算。</p>
+      <div class="callout"><span class="label">为什么必须 reshape + transpose</span>投影后最后一维的布局是 <code>[head0 的 dk 个特征, head1 的 dk 个特征, …]</code>；<code>reshape(B,T,H,dk)</code> 只是把这个维度拆开，<b>不会改变数值</b>。但内存顺序仍是 <code>B,T,H,dk</code>，直接 reshape 成 <code>B,H,T,dk</code> 会错误地重解释轴；所以要先 <code>transpose(0,2,1,3)</code> 把 H 移到 T 前面。之后的 <code>Qh @ Khᵀ</code> 就是一次 batched GEMM，H 只是额外的 batch 维——不用写循环，也不用 <code>einsum</code>（语义等价）。</div>
     </div>
 
     <div class="card">
@@ -660,8 +661,9 @@ x = x + FFN(LayerNorm(x))     # 前馈子层 + 残差
         v<sub>t</sub><sup>C</sup> = W<sub>UV</sub> c<sub>t</sub><sup>KV</sup>　　（上投影还原 V）<br>
         另外保留一个解耦的 RoPE key：k<sub>t</sub><sup>R</sup> ∈ R<sup>d<sub>rope</sub></sup>
       </div>
-      <p>缓存里只存 <code>c_t</code> 和 <code>k_t^R</code>，每个 token 每层是 <code>d_c + d_rope</code> 个元素，而不是 <code>2·n_heads·dk</code>。DeepSeek-V2 论文的配置量级是 <code>d_c=512</code>、<code>d_rope=64</code>；具体层数/头数请以官方论文和 config 为准。直观上，它把“每个头各存一份 K/V”换成了“所有头共享一份压缩表示”。</p>
+      <p>缓存里只存 <code>c_t</code> 和 <code>k_t^R</code>，每个 token 每层是 <code>d_c + d_rope</code> 个元素，而不是 <code>2·n_heads·dk</code>。DeepSeek-V2 论文的配置量级是 <code>d_c=512</code>、<code>d_rope=64</code>；具体层数/头数请以官方论文和 config 为准。直观上，它把“每个头各存一份 K/V”换成了“所有头共享一份压缩表示”。完整教学实现见 <a href="learning_env/scaffold/month_03_attention_variants/mla_lab.py">mla_lab.py</a>。</p>
       <div class="callout warn"><span class="label">MLA 不是“更极端的 MQA”</span>MQA 是让多个头共享同一组 K/V，信息损失是“头之间被迫一致”；MLA 是先压缩再还原，信息损失来自低秩瓶颈，但每个头仍可以有自己的上投影。两者的取舍不同，不能简单说谁更省谁更好。</div>
+      <div class="callout key"><span class="label">维度别混：d_c ≠ H·dk</span>以 DeepSeek-V2 为例：<code>d_c=512</code> 是共享 latent 的瓶颈维度，<code>d_rope=64</code> 是解耦 RoPE key 的维度，<code>H=128</code>、<code>dk=128</code>，上投影后的 K/V 是 <code>H·dk=16384</code>。三者是独立的设计量：<code>W_DKV</code> 形状 <code>(d_model, d_c)</code>，<code>W_UK/W_UV</code> 形状 <code>(d_c, H·dk)</code>。分头发生在 <b>上投影之后</b>的 <code>H·dk</code> 维上；<code>d_c</code> 是所有头共享的压缩内容，不按头切。具体数值以论文/config 为准。</div>
     </div>
 
     <div class="card">
@@ -1874,7 +1876,7 @@ loss  = cross_entropy(logits[mask], labels[mask])</code></pre>
 
     <div class="card">
       <h2>13.6 本地文件与 Month 01—18 索引</h2>
-      <p><a href="learning_env/ROADMAP_18M.md">ROADMAP_18M.md</a>（路线/门禁/算力） · <a href="learning_env/SETUP.md">SETUP.md</a>（环境/命令） · <a href="learning_env/SOURCES.md">SOURCES.md</a>（核查表） · <a href="README.md">README.md</a>（记录约定与 18 个月索引）</p>
+      <p><a href="learning_env/ROADMAP_18M.md">ROADMAP_18M.md</a>（路线/门禁/算力） · <a href="learning_env/SETUP.md">SETUP.md</a>（环境/命令） · <a href="learning_env/SOURCES.md">SOURCES.md</a>（核查表） · <a href="learning_env/FAQ.md">FAQ.md</a>（项目级问答） · <a href="learning_env/scaffold/month_01_backprop_numpy/QA.md">Month 01 QA</a> · <a href="learning_env/scaffold/month_02_transformer_mha/QA.md">Month 02 QA</a> · <a href="learning_env/scaffold/month_03_attention_variants/QA.md">Month 03 QA</a>（月内问答，有提问才建） · <a href="README.md">README.md</a>（记录约定与 18 个月索引）</p>
       <table>
         <tr><th>月</th><th>任务卡</th><th>脚手架</th></tr>
         <tr><td>01</td><td><a href="learning_env/monthly_tasks/month_01_backprop.md">month_01_backprop.md</a></td><td><a href="learning_env/scaffold/month_01_backprop_numpy/">month_01_backprop_numpy</a></td></tr>

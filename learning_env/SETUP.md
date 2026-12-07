@@ -71,7 +71,7 @@ conda activate llm-study
 | --- | --- |
 | 01 | `python learning_env/scaffold/month_01_backprop_numpy/selfcheck.py`；`gradient_check.py`；`train.py --reference` |
 | 02 | `python learning_env/scaffold/month_02_transformer_mha/selfcheck.py`；`test_attention_alignment.py --self-test`；`backward_lab.py --check` |
-| 03 | `python learning_env/scaffold/month_03_attention_variants/selfcheck.py`；`demo.py` |
+| 03 | `python learning_env/scaffold/month_03_attention_variants/selfcheck.py`；`demo.py`；`mla_lab.py --check` |
 | 04 | `python learning_env/scaffold/month_04_post_training/selfcheck.py`；`toy_demo.py` |
 | 05 | `python learning_env/scaffold/month_05_moe/selfcheck.py`；`demo.py` |
 | 06 | `python learning_env/scaffold/month_06_systems/selfcheck.py`；`demo.py`；`simulations/ring_allreduce.py`；`simulations/pipeline_1f1b.py`；`simulations/zero_fsdp.py` |
