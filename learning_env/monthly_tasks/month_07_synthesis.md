@@ -1,5 +1,7 @@
 # 第 07 月 · 综合压力与项目提案
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 ## 1. 元信息
 
 | 项 | 内容 |
@@ -13,8 +15,8 @@
 
 ## 2. 本月能力目标
 
-- 能解释 FlashAttention 的 IO-aware 分块与 online softmax，区分 FLOPs 与显存 IO。
-- 能在 20 分钟内白板写出 MHA 核心，并估算 sequence/batch/精度变化下的显存与计算量。
+- 能解释 FlashAttention 的 IO-aware 分块与 online softmax，区分 FLOPs（Floating Point Operations，浮点运算次数） 与显存 IO。
+- 能在 20 分钟内白板写出 MHA（Multi-Head Attention，多头注意力） 核心，并估算 sequence/batch/精度变化下的显存与计算量。
 - 能写一个变量 ≤2、预算 ≤500 GPUh、有停止条件的项目提案。
 - 能在 4h 模拟面中完成闭卷推导 + 提案答辩 + 复盘。
 
@@ -60,7 +62,7 @@ python learning_env/scaffold/month_07_synthesis/flash_attention.py --demo
 ## 7. 常见失败模式
 
 - 提案过大，变量 >2，无法在 8 个月内闭环。
-- 只写“研究 MoE”，没有竞争假设和停止条件。
+- 只写“研究 MoE（Mixture of Experts，混合专家）”，没有竞争假设和停止条件。
 - 把 FlashAttention 说成近似算法。
 - 模拟面只背答案，不写假设。
 

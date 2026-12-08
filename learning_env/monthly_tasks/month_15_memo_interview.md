@@ -1,5 +1,7 @@
 # 第 15 月 · Memo 与追问
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 ## 1. 元信息
 
 | 项 | 内容 |

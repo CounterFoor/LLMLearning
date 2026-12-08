@@ -1,5 +1,7 @@
 # Month 05 知识详解 · MoE 与稀疏模型
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_05_moe.md`](../../monthly_tasks/month_05_moe.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；实现步骤与门禁见任务卡。
@@ -10,22 +12,22 @@
 | --- | --- | --- | --- |
 | 1 | 总参数 vs 激活参数、FLOPs | `moe.py` | 能算给定配置的激活 FLOPs |
 | 2 | top-k 路由与 gate 归一化 | `moe.py` | 能解释 k 对输出的影响 |
-| 3 | aux loss 与负载均衡 | `moe.py` | 能写出 f_i、P_i 的定义 |
+| 3 | aux（auxiliary，辅助）loss 与负载均衡 | `moe.py` | 能写出 f_i、P_i 的定义 |
 | 4 | aux-loss-free bias | `moe.py` | 能解释梯度与路由的分离 |
 | 5 | capacity factor 与 token drop | `moe.py` | 能画 drop 比例 vs capacity |
-| 6 | EP all-to-all 通信估算 | `comm_cost.py` | 能手算字节与理想时间 |
+| 6 | EP（Expert Parallelism，专家并行）all-to-all 通信估算 | `comm_cost.py` | 能手算字节与理想时间 |
 | 7 | DeepSeekMoE/Mixtral/Qwen3-MoE 差异 | 任务卡第 1 周 | 能说出设计取舍 |
 
 ## 1. 总参数 vs 激活参数
 
-MoE 把 FFN 换成 E 个专家，每个 token 只激活其中 top-k 个：
+MoE（Mixture of Experts，混合专家） 把 FFN（Feed-Forward Network，前馈网络） 换成 E 个专家，每个 token 只激活其中 top-k 个：
 
 ```text
 总参数 ≈ dense 部分 + E * 单个专家参数
 激活参数 ≈ dense 部分 + k * 单个专家参数
 ```
 
-例：Mixtral 8×7B 总参数约 46.7B，但每 token 只激活约 12.9B。**显存按总参数算，FLOPs 按激活参数算**，这是 MoE 最容易被问混的一点。
+例：Mixtral 8×7B 总参数约 46.7B，但每 token 只激活约 12.9B。**显存按总参数算，FLOPs（Floating Point Operations，浮点运算次数） 按激活参数算**，这是 MoE 最容易被问混的一点。
 
 训练 FLOPs 的一阶估算：
 
@@ -92,7 +94,7 @@ capacity = ceil( capacity_factor * (tokens_per_batch / E) )
 
 ## 6. Expert Parallelism 与 all-to-all
 
-MoE 的专家可以分到不同 GPU（EP）。每个 token 需要：
+MoE 的专家可以分到不同 GPU（Graphics Processing Unit，图形处理器），即 EP（Expert Parallelism，专家并行）。每个 token 需要：
 
 1. **dispatch**：把 token 发给它选中的专家所在 rank；
 2. 专家计算；

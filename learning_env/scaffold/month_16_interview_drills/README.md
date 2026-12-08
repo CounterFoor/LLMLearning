@@ -1,5 +1,7 @@
 # Month 16 脚手架 · 面试题库与限时演练
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：限时目标、答题结构、高频易错点、演练方法。
 
 > 对应任务卡：`../../monthly_tasks/month_16_interview_drills.md`（Month 16—18 共用题库）。本目录没有代码 TODO：

@@ -1,5 +1,7 @@
 # claim—证据对齐表（claim_evidence_table）
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 用途：Month 08—15 收敛 claim、Month 15 写 memo 时各做一遍。
 > 规则：每组实验必须能归入"支撑 / 限定 / 证伪 / 无关"；无关实验剔除，即使数字漂亮。
 

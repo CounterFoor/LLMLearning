@@ -1,5 +1,7 @@
 # 研究陈述模板（research_statement，2 页骨架）
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 用途：Month 08—15 的项目陈述；Month 15 写 memo 时复用。
 > 篇幅：≤2 页（约 1200 字）。只写"问题 + 判别设计"，证据细节放在实验记录里。
 

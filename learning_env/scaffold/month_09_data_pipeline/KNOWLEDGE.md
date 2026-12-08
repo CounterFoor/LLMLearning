@@ -1,5 +1,7 @@
 # Month 09 知识详解 · 数据与训练管线
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_09_data_pipeline.md`](../../monthly_tasks/month_09_data_pipeline.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行步骤与门禁见任务卡。
@@ -20,7 +22,7 @@
 
 - tokenizer 决定 **token 到 id 的映射**；词表、特殊 token、normalization 规则都属于版本的一部分。
 - 训练/评估/推理必须用**同一个 tokenizer 版本**；换 tokenizer 等于换输入分布。
-- 特殊 token（BOS/EOS/PAD）决定序列边界与 loss mask，必须显式处理。
+- 特殊 token：BOS / EOS（End Of Sequence，序列结束符）/ PAD 决定序列边界与 loss mask，必须显式处理。
 - 去重、划分、污染检查都应基于 **原始文本或稳定 hash**，而不是分词后的 token（tokenizer 变了 id 就变了）。
 
 ## 2. 数据配比

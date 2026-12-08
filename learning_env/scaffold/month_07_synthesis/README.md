@@ -1,5 +1,7 @@
 # Month 07 脚手架 · 综合压力与项目提案
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：FlashAttention/online softmax、白板 MHA、研究提案结构、4h 模拟面。
 
 > 对应任务卡：`../../monthly_tasks/month_07_synthesis.md`。

@@ -1,5 +1,7 @@
 # Month 01 知识详解 · 反向传播与梯度检查
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_01_backprop.md`](../../monthly_tasks/month_01_backprop.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行顺序与门禁见任务卡。
@@ -28,7 +30,7 @@ backward: dL/dx = dL/dz2 · dz2/da1 · da1/dz1 · dz1/dx
 关键习惯：
 
 - **前向存中间量**：backward 需要 `X, z1, a1, z2`，所以 `forward` 必须把它们缓存（`self.cache`）。
-- **局部导数只依赖前向量**：例如 ReLU 的导数只看 `z1` 的符号，不需要 loss。
+- **局部导数只依赖前向量**：例如 ReLU（Rectified Linear Unit，修正线性单元） 的导数只看 `z1` 的符号，不需要 loss。
 - **形状守恒**：`dW` 的形状必须和 `W` 完全一致，这是最快的自检。
 
 ## 2. 两层网络 forward 与形状
@@ -61,8 +63,8 @@ sum:  L = Σ_i ℓ_i            → dL/dz2 不带 1/N
 任务卡里的实现用 **mean**，所以反向第一步就有 `1/N`：
 
 ```text
-BCE + sigmoid:  dz2 = (p - y) / N          # p = sigmoid(z2)
-MSE:            dz2 = 2 * (z2 - y) / N
+BCE（Binary Cross-Entropy，二元交叉熵） + sigmoid:  dz2 = (p - y) / N          # p = sigmoid(z2)
+MSE（Mean Squared Error，均方误差）:            dz2 = 2 * (z2 - y) / N
 ```
 
 最常见的 bug：前向用 mean，反向忘了 `1/N`（梯度大 N 倍）；或者前向用 sum，反向又除了 `N`（梯度小 N 倍）。**前向和反向必须用同一套约定**。
@@ -114,7 +116,7 @@ for step in range(steps):
 
 loss 不下降时按顺序排查：
 
-1. **梯度是否有限**：出现 NaN/Inf，先看学习率是否过大、是否除了零。
+1. **梯度是否有限**：出现 NaN（Not a Number，非数值）/Inf，先看学习率是否过大、是否除了零。
 2. **梯度是否太小**：`|dW|` 长期 ~1e-8，可能是 ReLU 全死、初始化太小或 `1/N` 叠加太多层。
 3. **梯度是否太大**：loss 震荡/爆炸，先降学习率或做梯度裁剪。
 4. **数据/标签是否对齐**：`X` 和 `y` 的 batch 维是否一致。
@@ -147,5 +149,5 @@ loss 不下降时按顺序排查：
 
 ## 10. 延伸
 
-- 本月的链式法则直接用于 Month 02 的 MHA backward；softmax 的雅可比是下一站难点。
+- 本月的链式法则直接用于 Month 02 的 MHA（Multi-Head Attention，多头注意力） backward；softmax 的雅可比是下一站难点。
 - 预测—校准的写法见仓库根 `README.md` 的“记录约定”。

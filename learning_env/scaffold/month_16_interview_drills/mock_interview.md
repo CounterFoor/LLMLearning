@@ -1,5 +1,7 @@
 # 4 小时全真模拟面 · 流程与评分表
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应 Month 07 与 Month 16—18 的模拟面。建议每月做一次
 > 缩减版（2h），阶段末做完整 4h。全程计时、录音、留书面记录。
 

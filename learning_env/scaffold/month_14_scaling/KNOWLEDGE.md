@@ -1,5 +1,7 @@
 # Month 14 知识详解 · Scaling 外推
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_14_scaling.md`](../../monthly_tasks/month_14_scaling.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行步骤与门禁见任务卡。
@@ -42,9 +44,9 @@ L(N,D) = E + A/N^α + B/D^β            # Chinchilla 式，N=参数，D=token
 | --- | --- |
 | 模型 | 参数量、层数/头数/宽度 |
 | 数据 | token 数、配比、去重/污染处理 |
-| 并行 | DP/TP/PP/EP 组合与卡数 |
+| 并行 | DP（Data Parallelism，数据并行）/TP（Tensor Parallelism，张量并行）/PP（Pipeline Parallelism，流水线并行）/EP（Expert Parallelism，专家并行） 组合与卡数 |
 | 预算 | GPUh、墙钟时间、成本 |
-| 超参 | LR、batch size 随规模如何调整 |
+| 超参 | LR（Learning Rate，学习率）、batch size 随规模如何调整 |
 
 10× 不只是“参数 ×10”：数据、batch、学习率、并行策略都要相应调整。
 

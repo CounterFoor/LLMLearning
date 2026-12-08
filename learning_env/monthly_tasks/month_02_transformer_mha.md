@@ -1,5 +1,7 @@
 # 第 02 月 · Transformer 与多头注意力
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 ## 1. 元信息
 
 | 项 | 内容 |
@@ -8,13 +10,13 @@
 | 阶段 | Phase 1 · 架构内化 |
 | 能力重心 | 机制理解 + 系统估算 + 限时推导 |
 | 前置 | 第 01 月：反向传播、梯度检查、训练循环 |
-| 本月主线 | 手写 MHA forward/backward → 对齐测试 → 方差/Pre-LN/显存推导 → 2h 闭卷 |
-| 下月 | 第 03 月：注意力变体与 KV cache |
+| 本月主线 | 手写 MHA forward/backward → 对齐测试 → 方差/Pre-LN（Pre-Layer Normalization，前置层归一化）/Post-LN（Post-Layer Normalization，后置层归一化）/显存推导 → 2h 闭卷 |
+| 下月 | 第 03 月：注意力变体与 KV（Key-Value，键值）cache |
 
 ## 2. 本月能力目标
 
 - 不看资料手写多头注意力 forward，并与 `F.scaled_dot_product_attention` / NumPy 参考对齐。
-- 手写 MHA backward（至少 Q/K/V 投影与输出投影），用中心差分验证，相对误差 <1e-4。
+- 手写 MHA（Multi-Head Attention，多头注意力） backward（至少 Q/K/V 投影与输出投影），用中心差分验证，相对误差 <1e-4。
 - 推导 `QK^T/√dk` 的方差，解释 pre-LN/post-LN 的梯度差异。
 - 给定 config（层数/头数/head_dim/精度）估算显存，误差 ≤20%。
 - 能在一个小 batch 上过拟合，证明前向/损失/反向/优化器链路正确。
@@ -75,7 +77,7 @@ python learning_env/scaffold/month_02_transformer_mha/selfcheck.py
 ## 8. 与前后的关系
 
 - 前置：第 01 月的链式法则、矩阵形状、梯度检查。
-- 后续：第 03 月把 MHA 扩展成 MQA/GQA/MLA，并研究 KV cache。
+- 后续：第 03 月把 MHA 扩展成 MQA（Multi-Query Attention，多查询注意力）/GQA（Grouped-Query Attention，分组查询注意力）/MLA（Multi-head Latent Attention，多头潜在注意力），并研究 KV cache。
 - 贯穿：每次实验前写可证伪预测；每周 2–3h 不产出深度块；产出只落 `workspace/`。
 
 ## 9. 问答记录

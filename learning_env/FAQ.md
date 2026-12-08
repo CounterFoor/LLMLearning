@@ -1,5 +1,7 @@
 # 项目问答（FAQ）
 
+> 缩写全称见 [`GLOSSARY.md`](GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 这里放**项目级**问题（命名、路线、模板设计、工程约定）。
 > 每个 month 任务里的具体问题，记在对应 `scaffold/month_XX_.../QA.md`（有提问才建）。
 

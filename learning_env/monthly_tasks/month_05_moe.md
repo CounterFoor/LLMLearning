@@ -1,5 +1,7 @@
 # 第 05 月 · MoE 与稀疏模型
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 ## 1. 元信息
 
 | 项 | 内容 |
@@ -13,9 +15,9 @@
 
 ## 2. 本月能力目标
 
-- 能区分总参数与激活参数，估算 MoE 的 FLOPs。
-- 能实现 top-k 路由、aux loss、aux-loss-free bias，并诊断专家利用率。
-- 能估算 EP 的 all-to-all 字节数与理想传输时间。
+- 能区分总参数与激活参数，估算 MoE（Mixture of Experts，混合专家） 的 FLOPs（Floating Point Operations，浮点运算次数）。
+- 能实现 top-k 路由、aux（auxiliary，辅助）loss、aux-loss-free bias，并诊断专家利用率。
+- 能估算 EP（Expert Parallelism，专家并行） 的 all-to-all 字节数与理想传输时间。
 - 能解释 DeepSeekMoE / Mixtral / Qwen3-MoE 的设计差异与取舍。
 
 ## 3. 四周安排

@@ -1,5 +1,7 @@
 # Month 18 知识详解 · 全真模拟与投递
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_18_mock_interview.md`](../../monthly_tasks/month_18_mock_interview.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行步骤与门禁见任务卡。
@@ -42,11 +44,11 @@
 
 ## 3. 闭卷推导要点
 
-- MHA：形状链、mask、`1/√dk`、softmax 雅可比；
-- DPO：BT → KL 目标 → 最优策略 → 代回；
-- GRPO：组内 advantage、ratio、clip、KL；
-- MoE：路由、aux loss、all-to-all；
-- 显存：参数/梯度/优化器/激活/KV cache。
+- MHA（Multi-Head Attention，多头注意力）：形状链、mask、`1/√dk`、softmax 雅可比；
+- DPO（Direct Preference Optimization，直接偏好优化）：BT（Bradley-Terry，Bradley-Terry 模型） → KL（Kullback-Leibler divergence，KL 散度） 目标 → 最优策略 → 代回；
+- GRPO（Group Relative Policy Optimization，组相对策略优化）：组内 advantage、ratio、clip、KL；
+- MoE（Mixture of Experts，混合专家）：路由、aux（auxiliary，辅助）loss、all-to-all；
+- 显存：参数/梯度/优化器/激活/KV（Key-Value，键值）cache。
 
 每项按“符号 → 公式 → 展开 → 边界 → 复杂度”写。
 

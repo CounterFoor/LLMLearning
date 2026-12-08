@@ -1,5 +1,7 @@
 # Month 10 知识详解 · 第一轮受控消融
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_10_ablation_round1.md`](../../monthly_tasks/month_10_ablation_round1.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行步骤与门禁见任务卡。
@@ -41,7 +43,7 @@ steps = token_budget / (batch_size * seq_len)
 
 ## 3. 多 seed 与方差
 
-单 seed 的差异可能来自初始化、数据顺序、GPU 非确定性。做法：
+单 seed 的差异可能来自初始化、数据顺序、GPU（Graphics Processing Unit，图形处理器） 非确定性。做法：
 
 - 至少 2–3 个 seed；
 - 报告均值 ± 标准差，或画置信区间；
@@ -58,7 +60,7 @@ steps = token_budget / (batch_size * seq_len)
 | loss 曲线 | 下降速度、平台、拐点 |
 | 梯度范数 | 爆炸/消失、稳定性 |
 | 吞吐 | tokens/s、step 时间 |
-| 显存 | 峰值、OOM 风险 |
+| 显存 | 峰值、OOM（Out Of Memory，显存不足）风险 |
 | eval 切片 | 分能力看，不只看平均 |
 
 曲线比最终点包含更多机制信息；拐点往往对应数据/优化阶段变化。

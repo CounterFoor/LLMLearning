@@ -1,5 +1,7 @@
 # 消融机制假设单（mechanism_hypothesis）
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 用途：Month 02—05 的每次消融/干预填一张。先写假设，再跑实验，最后补实际与结论。
 > 一条记录 = 一个干预 + 一个可观察信号，不是一次实验只能写一条。
 

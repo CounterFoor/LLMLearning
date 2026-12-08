@@ -1,5 +1,7 @@
 # Month 03 · 问答（注意力变体 / MLA）
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_03_attention_variants.md`](../../monthly_tasks/month_03_attention_variants.md)。
 > 项目级问题见 [`../../FAQ.md`](../../FAQ.md)。
 

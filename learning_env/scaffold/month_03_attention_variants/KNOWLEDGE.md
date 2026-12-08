@@ -1,5 +1,7 @@
 # Month 03 知识详解 · 注意力变体与 KV cache
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_03_attention_variants.md`](../../monthly_tasks/month_03_attention_variants.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)
 > 本文讲解本月任务涉及的**知识**，不是任务清单；实现步骤与门禁见任务卡。
@@ -16,25 +18,157 @@
 | 6 | 稀疏 / 滑窗 / 线性注意力 | 任务卡第 3 周 | 能做选型表 |
 | 7 | cache/吞吐 sweep | `demo.py` | 能解释曲线形状 |
 
-## 1. MHA / MQA / GQA
+## 1. MHA / MQA / GQA 的原理与架构
 
-三者只差 **K/V 的头数 `n_kv_heads`**：
+### 1.1 先看三者的共同骨架
+
+MHA（Multi-Head Attention，多头注意力）、MQA（Multi-Query Attention，多查询注意力）、GQA（Grouped-Query Attention，分组查询注意力） 都是同一个 scaled dot-product attention，只改 **K/V 有几组、从哪来**。记：
 
 ```text
-MHA: n_kv_heads = n_heads      # 每个 query head 一组 K/V
-MQA: n_kv_heads = 1            # 所有 query head 共享一组 K/V
-GQA: 1 < n_kv_heads < n_heads  # query 头分组，组内共享
+X: (B, T, d_model)
+H  = n_heads          # query 头数，三者都不变
+dk = d_model / H      # 每个头的维度
 ```
 
-- **Q 的头数始终是 `n_heads`**，变化只在 K/V。
-- `Wk/Wv` 的输出维度是 `n_kv_heads * dk`，不是 `n_heads * dk`；`Wq` 仍是 `n_heads * dk`。
-- 计算时用 `repeat_kv` 把 K/V 扩展到 `n_heads`：query head `h` 读 KV head `h // (n_heads/n_kv_heads)`。这是**逻辑共享**；真实推理框架让多个 query head 直接读同一块 cache，不复制。
+标准 MHA 的完整数据流：
 
-**为什么这么设计**：decode 是 memory-bandwidth bound，每生成一个 token 都要读全部历史 K/V。减少 KV 头数直接降低 cache 和带宽。
+```text
+X ──Wq(d_model, H*dk)──> Q (B,T,H*dk) ──reshape──> (B,H,T,dk)
+  ──Wk(d_model, H*dk)──> K (B,T,H*dk) ──reshape──> (B,H,T,dk)
+  ──Wv(d_model, H*dk)──> V (B,T,H*dk) ──reshape──> (B,H,T,dk)
 
-- GQA 论文报告：用约 5% 预训练算力 uptrain 可接近 MHA 质量、接近 MQA 速度。
-- MQA 更省，但所有 query 共享一组 K/V，表达能力下降更明显。
-- 工程上 `n_heads / n_kv_heads` 要整除；Llama-3-8B 是 `32/8 = 4×` 省 cache。
+每个头 h 独立计算：
+  S_h = Q_h @ K_h^T / sqrt(dk)      # (B,T,T)
+  A_h = softmax(S_h)                # 行方向归一化
+  O_h = A_h @ V_h                   # (B,T,dk)
+
+concat(O_1..O_H) -> (B,T,d_model) -> @ Wo -> 输出
+```
+
+关键：**MHA 中每个 query head 都有自己独立的一组 K_h/V_h**，一共 `H` 组 K/V。
+
+### 1.2 MQA：所有 query head 共享一组 K/V
+
+MQA（Multi-Query Attention）只改 K/V 的投影：
+
+```text
+Wq: (d_model, H*dk)   # 仍是 H 个 query head
+Wk: (d_model, 1*dk)   # 只有 1 个 key head
+Wv: (d_model, 1*dk)   # 只有 1 个 value head
+```
+
+计算变成：
+
+```text
+Q_1..Q_H 各自不同
+K, V 只有一份，被所有 query head 共用
+
+每个头 h：
+  S_h = Q_h @ K^T / sqrt(dk)
+  A_h = softmax(S_h)
+  O_h = A_h @ V
+```
+
+可以理解为：**K/V 是一块共享的“记忆”，Q 是 H 个不同的“查询视角”**。每个头仍能学到不同的注意力模式，因为它们用的是不同的 Q；但它们查的是同一份 K、读的是同一份 V。
+
+- KV（Key-Value，键值）cache 每层每 token 只存 1 组 K/V。
+- 代价：K/V 的表达能力被所有头摊薄，质量通常比 MHA 差，训练也更不稳定。
+
+### 1.3 GQA：query head 分组，组内共享 K/V
+
+GQA（Grouped-Query Attention）是 MHA 和 MQA 的插值：
+
+```text
+G = n_kv_heads       # K/V 的组数
+r = H / G            # 每组包含多少个 query head（group size）
+Wq: (d_model, H*dk)
+Wk: (d_model, G*dk)
+Wv: (d_model, G*dk)
+```
+
+连续分组最常见：
+
+```text
+query head:  0 1 2 3 | 4 5 6 7 | 8 9 10 11 | ...
+KV head:        0     |    1    |     2     | ...
+                 r=4        r=4       r=4
+```
+
+即 query head `h` 使用 KV head：
+
+```text
+g = h // r = h // (H / G)
+S_h = Q_h @ K_g^T / sqrt(dk)
+O_h = A_h @ V_g
+```
+
+实现上常写一个 `repeat_kv`：
+
+```python
+# K: (B, G, T, dk) -> (B, H, T, dk)
+K_rep = repeat_kv(K, r)   # 每个 KV head 沿 head 维复制 r 次
+V_rep = repeat_kv(V, r)
+# 之后就是标准 MHA 的批量矩阵乘
+```
+
+注意 `repeat_kv` 只是**逻辑上对齐形状**，推理时不会真的把 cache 复制 r 份；真实框架让 r 个 query head 直接索引同一块 KV cache。
+
+### 1.4 三者的关系：一个参数 `n_kv_heads` 统一
+
+| 变体 | `n_kv_heads` | 每组 query 头数 `r=H/G` | KV cache 相对 MHA |
+| --- | --- | --- | --- |
+| MHA | `H` | 1 | 1× |
+| GQA | `G`（1<G<H） | `H/G` | `G/H` |
+| MQA | `1` | `H` | `1/H` |
+
+所以：
+
+```text
+MHA = GQA-H     （每个 query head 一组 K/V）
+MQA = GQA-1     （所有 query head 共用一组 K/V）
+GQA = 两者之间的连续谱
+```
+
+**MHA 和 MQA 是 GQA 的两个端点，GQA 是统一写法。** 代码上只需要一个 `n_kv_heads` 参数，三种架构就是同一份实现的不同配置。
+
+参数量（只算 attention 的四个投影）：
+
+```text
+Wq: d_model * H * dk       = d_model^2
+Wk: d_model * G * dk       = d_model^2 * G/H
+Wv: d_model * G * dk       = d_model^2 * G/H
+Wo: d_model * d_model      = d_model^2
+
+合计 ≈ 2*d_model^2 + 2*d_model^2 * (G/H)
+```
+
+- MHA（G=H）：`4*d_model^2`
+- MQA（G=1）：`2*d_model^2 + 2*d_model^2/H`
+- GQA：介于两者之间
+
+KV cache（每层每 token）：
+
+```text
+2 * G * dk * dtype_bytes
+```
+
+相对 MHA 的比例就是 `G/H`。Llama-3-8B：`H=32, G=8, r=4`，cache 降到 1/4。
+
+### 1.5 为什么这样设计有效
+
+1. **K/V 存在冗余**：不同 query head 学到的注意力模式不同，但它们需要的“被查内容”高度重叠。让多个 query head 共享 K/V，损失的信息比想象中小。
+2. **decode 是 memory-bandwidth bound**：自回归每生成一个 token，都要把历史上所有 K/V 从显存读一遍。读的量正比于 `n_kv_heads`。减少 KV 头数直接减少带宽，解码更快、长上下文更省显存。
+3. **质量—成本可调**：MQA 最省但质量下降明显；GQA 用 `G` 控制折中。GQA 论文报告，用约 5% 预训练算力把 MHA 模型 uptrain 成 GQA，可以接近 MHA 质量、接近 MQA 速度。
+4. **prefill 与 decode 不同**：prefill 是 compute-bound，GQA 对它的加速有限；GQA 的主要收益在 decode 和长上下文。
+
+### 1.6 常见误解
+
+- “GQA/MQA 减少了 query 头。” —— 没有。Q 始终是 `H` 个头，减少的只有 K/V 头。
+- “attention 矩阵变小了。” —— 没有。score 矩阵仍是 `H × T × T`，每个 query head 都有自己的注意力分布。
+- “`repeat_kv` 会把 KV cache 复制 r 份。” —— 不会。cache 只存 `G` 组；复制只发生在计算时的逻辑视图里。
+- “MQA 就是只有一个头。” —— 不是。MQA 仍有 `H` 个 query head，只是共享一组 K/V。
+- “GQA 改了 attention 公式。” —— 没改。仍是 `softmax(QK^T/√dk)V`，只是 K/V 的来源变少。
+- 分组索引必须一致：`repeat_kv` 的复制顺序要和 `h // r` 的映射对得上，否则 query head 会读到错误的 KV 组。
 
 ## 2. KV cache 公式
 
@@ -61,7 +195,7 @@ cache_per_token_bytes = 2 * n_kv_heads * head_dim * n_layers * dtype_bytes
 
 ## 3. MLA：低秩压缩 + 解耦 RoPE
 
-MLA 不保存完整 K/V，而是保存一个共享 latent 加一个解耦位置 key：
+MLA（Multi-head Latent Attention，多头潜在注意力） 不保存完整 K/V，而是保存一个共享 latent 加一个解耦位置 key：
 
 ```text
 c_kv  = X W_DKV          # (d_model -> d_c)，所有头共享，缓存它
@@ -92,7 +226,7 @@ MLA 的“省”来自缓存 `c_kv + K_R`，不是去掉 Q；Q 只是也做了�
 
 ## 4. RoPE 与相对位置
 
-RoPE 把每个位置的 Q/K 按位置角旋转，使点积只依赖相对距离：
+RoPE（Rotary Position Embedding，旋转位置编码） 把每个位置的 Q/K 按位置角旋转，使点积只依赖相对距离：
 
 ```text
 对 dk 维向量按相邻对 (x_{2i}, x_{2i+1}) 旋转：
@@ -159,7 +293,7 @@ q_m · k_n = f(m - n)
 - [ ] 推导 MLA cache `= (d_c + d_rope)·n_layers·bytes`，解释每一项。
 - [ ] 解释 MLA 为什么不是极端 MQA，质量/cache/复杂度三个维度。
 - [ ] 写出 RoPE 的旋转公式，证明 `q_m·k_n` 只依赖 `m-n`。
-- [ ] 说出 PI / NTK / YaRN 各解决什么问题、何时失效。
+- [ ] 说出 PI（Position Interpolation，位置插值） / NTK（Neural Tangent Kernel，神经正切核） / YaRN（Yet another RoPE extensioN，另一种 RoPE 扩展方法） 各解决什么问题、何时失效。
 - [ ] 给定场景（长文档、低延迟、单卡）选择注意力方案并说明理由。
 
 ## 10. 延伸

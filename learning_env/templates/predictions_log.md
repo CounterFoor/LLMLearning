@@ -1,5 +1,7 @@
 # 预测—校准记录模板（predictions_log）
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 用途：Month 01—18 全程使用。每次训练/实验/消融前写预测，事后补实际与偏差判定。
 > 铁律：预测必须在事件发生前写下；"结果可能好也可能不好"不算预测。
 

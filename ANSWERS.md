@@ -1,5 +1,7 @@
 # 个人学习分支（learning/mavorsl）
 
+> 缩写全称见 [`learning_env/GLOSSARY.md`](learning_env/GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 这个分支保存我自己的学习答案；默认分支 `main` 只保留 TODO 桩，不包含答案。
 
 ## 已记录

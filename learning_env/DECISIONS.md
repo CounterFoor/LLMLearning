@@ -1,5 +1,7 @@
 # DECISIONS.md — 路线决策与事实核查记录
 
+> 缩写全称见 [`GLOSSARY.md`](GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 本文件记录路线设计决策、网上查证结论、以及验证过程中
 > 发现的必须知晓的教训。
 

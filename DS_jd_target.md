@@ -1,3 +1,5 @@
+> 缩写全称见 [`learning_env/GLOSSARY.md`](learning_env/GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 ## 总览：18 个月 = 18 个 Sprint
 
 | 阶段                    | 时间     | Sprint 数      | 目标                            | 出口硬测验                                             |

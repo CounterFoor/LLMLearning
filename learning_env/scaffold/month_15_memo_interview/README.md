@@ -1,5 +1,7 @@
 # Month 15 脚手架 · Memo 与追问
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：memo 结构、claim—证据表、证据强度、20 个追问、回答结构。
 
 > 对应任务卡：`../../monthly_tasks/month_15_memo_interview.md`。
