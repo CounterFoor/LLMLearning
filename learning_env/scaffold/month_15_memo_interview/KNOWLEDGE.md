@@ -1,5 +1,7 @@
 # Month 15 知识详解 · Memo 与追问
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_15_memo_interview.md`](../../monthly_tasks/month_15_memo_interview.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行步骤与门禁见任务卡。
@@ -39,7 +41,7 @@
 ```text
 | claim | 证据 | 强度 | 边界 |
 | 配比 B 提升数学 | exp10 arm B +3.2 点，3 seed | 中 | 仅 0.1B/20B token |
-| 优化器 A 收敛更快 | exp12 达到同 loss 少 15% token | 强 | 仅当前 LR 范围 |
+| 优化器 A 收敛更快 | exp12 达到同 loss 少 15% token | 强 | 仅当前 LR（Learning Rate，学习率）范围 |
 ```
 
 证据强度：

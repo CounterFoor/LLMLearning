@@ -1,5 +1,7 @@
 # 诊断性实验设计单（experiment_design）
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 用途：Month 08—15 的每个诊断性/消融实验，实验前填写前四节。
 > 目标不是 SOTA 数字，而是**假设之间的判别力**。
 

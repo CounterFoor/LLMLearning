@@ -1,5 +1,7 @@
 # 重要问题清单（question_list）
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 用途：贯穿 Month 01—18。每次更新留日期与来源，不整表重写覆盖历史。
 
 ## 当前清单

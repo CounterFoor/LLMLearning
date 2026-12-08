@@ -1,5 +1,7 @@
 # Month 01 · 问答（反向传播 / 预测记录）
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_01_backprop.md`](../../monthly_tasks/month_01_backprop.md)。
 > 项目级问题见 [`../../FAQ.md`](../../FAQ.md)；实验预测记录见
 > [`../../templates/predictions_log.md`](../../templates/predictions_log.md)。

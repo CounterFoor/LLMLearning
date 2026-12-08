@@ -1,5 +1,7 @@
 # Month 02 知识详解 · Transformer 与多头注意力
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_02_transformer_mha.md`](../../monthly_tasks/month_02_transformer_mha.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)
 > 本文讲解本月任务涉及的**知识**，不是任务清单；实现步骤与门禁见任务卡。
@@ -68,7 +70,7 @@ out    = concat @ Wo                        # (B,T,d_model)
 - **分头不是数学上的拆矩阵**：`X @ Wq` 一次算完 `d_model` 维，再 reshape 成 H 组；每个头在自己的 `dk` 子空间里独立做注意力。
 - **reshape 与 transpose 的顺序**：拆头先 `reshape(B,T,H,dk)` 再 `transpose(0,2,1,3)`；合头先 `transpose` 再 `reshape`。3 维以上数组的 `.T` 会反转所有轴，几乎总是错的。
 - **`Wo` 不可省**：它负责把 H 个头的信息交叉混合并映射回 `d_model`；直接求和会丢失跨头组合且维度不对。
-- 并行实现里 `dk = d_model / H`，但 MLA 等变体里分头维度不一定是 `d_model/H`（Month 03）。
+- 并行实现里 `dk = d_model / H`，但 MLA（Multi-head Latent Attention，多头潜在注意力） 等变体里分头维度不一定是 `d_model/H`（Month 03）。
 
 ## 4. Causal mask
 
@@ -83,7 +85,7 @@ A = softmax(S, axis=-1)
 
 - **必须在 softmax 前**：softmax 分母是整行指数和；先把未来位置变成 `-∞`（实现用 `-1e9`），`exp(-1e9)≈0`，剩余位置仍归一化。先 softmax 再置零会破坏行和为 1。
 - **`k=1` 保留对角线**：token 可以看自己；`k=0` 会把自己也屏蔽。
-- `-1e9` 而不是 `-inf`：避免 `inf` 参与运算产生 NaN；每行至少有自己合法，不会整行 `-inf`。
+- `-1e9` 而不是 `-inf`：避免 `inf` 参与运算产生 NaN（Not a Number，非数值）；每行至少有自己合法，不会整行 `-inf`。
 - 与 padding mask 区分：causal 管时间顺序，padding 管 batch 补齐。
 
 ## 5. 位置编码
@@ -105,9 +107,11 @@ X = token_emb + pos_emb
 Q = X Wq, K = X Wk, V = X Wv
 ```
 
-两种都能让注意力分数对位置敏感。区别：标准写法下 V 会**间接**含位置信息；脚手架写法下 V 保持纯内容。**V 不应直接加位置编码**——V 只被加权聚合，加位置会把位置混进内容。RoPE 只旋转 Q/K、不碰 V，也是同一原则。
+两种都能让注意力分数对位置敏感。区别：标准写法下 V 会**间接**含位置信息；脚手架写法下 V 保持纯内容。**V 不应直接加位置编码**——V 只被加权聚合，加位置会把位置混进内容。RoPE（Rotary Position Embedding，旋转位置编码） 只旋转 Q/K、不碰 V，也是同一原则。
 
 ## 6. Pre-LN 与 Post-LN
+
+LN（Layer Normalization，层归一化）放在子层前或后，分别叫 Pre-LN（Pre-Layer Normalization，前置层归一化）与 Post-LN（Post-Layer Normalization，后置层归一化）：
 
 ```text
 Post-LN: x = LN(x + Sublayer(x))
@@ -187,7 +191,7 @@ python backward_lab.py --check                   # 数值梯度检查
 ## 11. 自检
 
 - [ ] 推导 `Var(q·k) = dk`，并解释 `√dk` 的作用。
-- [ ] 白板写出 MHA forward 的完整形状链。
+- [ ] 白板写出 MHA（Multi-Head Attention，多头注意力） forward 的完整形状链。
 - [ ] 解释 causal mask 为什么必须在 softmax 前。
 - [ ] 写出 softmax 的 backward 公式，并解释 `row_sum(dA⊙A)` 的来源。
 - [ ] 给定 `B,T,H,dk,L,bytes`，手算 attention 激活与 KV cache。
@@ -196,5 +200,5 @@ python backward_lab.py --check                   # 数值梯度检查
 
 ## 12. 延伸
 
-- 注意力变体（MQA/GQA/MLA）、RoPE、KV cache 的计算见 Month 03 的 [`KNOWLEDGE.md`](../month_03_attention_variants/KNOWLEDGE.md)。
+- 注意力变体：MQA（Multi-Query Attention，多查询注意力）/GQA（Grouped-Query Attention，分组查询注意力）/MLA、RoPE、KV（Key-Value，键值）cache 的计算见 Month 03 的 [`KNOWLEDGE.md`](../month_03_attention_variants/KNOWLEDGE.md)。
 - FlashAttention 的分块与 online softmax 见 Month 07 的 [`KNOWLEDGE.md`](../month_07_synthesis/KNOWLEDGE.md)。

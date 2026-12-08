@@ -1,5 +1,7 @@
 # Month 12 知识详解 · 第二轮消融与公平对照
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_12_ablation_round2.md`](../../monthly_tasks/month_12_ablation_round2.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行步骤与门禁见任务卡。
@@ -19,9 +21,9 @@
 
 第二轮应换一个**与第一轮不同的因素**，例如：
 
-- 优化器：AdamW vs Muon/Lion；
-- 学习率调度：cosine vs WSD；
-- MoE 路由或专家配置；
+- 优化器：AdamW（Adam with decoupled Weight decay，解耦权重衰减的 Adam） vs Muon/Lion；
+- 学习率调度：cosine vs WSD（Warmup-Stable-Decay，预热-稳定-衰减）；
+- MoE（Mixture of Experts，混合专家） 路由或专家配置；
 - 正则化/初始化。
 
 选择标准：有明确机制假设、能在预算内跑完、有可区分的指标。不要为了“看起来新”而换变量。

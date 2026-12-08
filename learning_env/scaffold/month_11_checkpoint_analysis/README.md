@@ -1,5 +1,7 @@
 # Month 11 脚手架 · Checkpoint 能力轨迹分析
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：checkpoint 评估、能力轨迹、替代解释、涌现 vs 指标敏感、评估噪声。
 
 > 对应任务卡：`../../monthly_tasks/month_11_checkpoint_analysis.md`。

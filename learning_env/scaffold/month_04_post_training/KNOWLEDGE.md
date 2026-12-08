@@ -1,5 +1,7 @@
 # Month 04 知识详解 · 后训练与强化学习
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_04_post_training.md`](../../monthly_tasks/month_04_post_training.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；实现步骤与门禁见任务卡。
@@ -18,7 +20,7 @@
 
 ## 1. SFT 与偏好数据
 
-- **SFT（监督微调）**：在 `(prompt, 高质量回答)` 上做 next-token cross-entropy，教模型“怎么回答”。
+- **SFT（Supervised Fine-Tuning，监督微调）**：在 `(prompt, 高质量回答)` 上做 next-token cross-entropy，教模型“怎么回答”。
 - **偏好优化**：在 `(prompt, chosen, rejected)` 上优化“哪个回答更好”，教模型“怎么选”。
 
 SFT 是后训练的第一步；偏好优化通常接在 SFT 之后。没有 SFT 直接做偏好优化，模型可能连基本格式都不稳。
@@ -31,7 +33,7 @@ Bradley-Terry 模型假设回答的偏好由隐式奖励差决定：
 P(y_w ≻ y_l | x) = σ(r(x, y_w) - r(x, y_l))
 ```
 
-RLHF 的优化目标：
+RLHF（Reinforcement Learning from Human Feedback，基于人类反馈的强化学习） 的优化目标：
 
 ```text
 max_π  E_{x~D, y~π(·|x)}[ r(x,y) ]  -  β · D_KL( π(·|x) ‖ π_ref(·|x) )
@@ -39,7 +41,7 @@ max_π  E_{x~D, y~π(·|x)}[ r(x,y) ]  -  β · D_KL( π(·|x) ‖ π_ref(·|x) 
 
 - 第一项：让策略输出奖励高的回答；
 - 第二项：别离参考策略 `π_ref` 太远，防止 reward hacking 和语言退化；
-- `β` 越大，KL 约束越强，策略越保守。
+- `β` 越大，KL（Kullback-Leibler divergence，KL 散度） 约束越强，策略越保守。
 
 该目标的最优策略有闭式解：
 
@@ -53,7 +55,7 @@ max_π  E_{x~D, y~π(·|x)}[ r(x,y) ]  -  β · D_KL( π(·|x) ‖ π_ref(·|x) 
 r(x,y) = β · log( π*(y|x) / π_ref(y|x) ) + β · log Z(x)
 ```
 
-`Z(x)` 只与 prompt 有关，在偏好差的比较中会抵消——这正是 DPO 能绕开显式 reward model 的关键。
+`Z(x)` 只与 prompt 有关，在偏好差的比较中会抵消——这正是 DPO（Direct Preference Optimization，直接偏好优化） 能绕开显式 reward model 的关键。
 
 ## 3. DPO 四步推导
 
@@ -76,7 +78,7 @@ L_DPO = - E_{(x,y_w,y_l)} log σ(
 
 ## 4. PPO
 
-PPO 是 on-policy 策略梯度：
+PPO（Proximal Policy Optimization，近端策略优化） 是 on-policy 策略梯度：
 
 ```text
 ratio = π_θ(a|s) / π_old(a|s)
@@ -96,7 +98,7 @@ L_clip = - E[ min( ratio·A, clip(ratio, 1-ε, 1+ε)·A ) ]
 
 ## 5. GRPO
 
-GRPO 去掉 critic，用**同一 prompt 的一组采样**估计 baseline：
+GRPO（Group Relative Policy Optimization，组相对策略优化） 去掉 critic，用**同一 prompt 的一组采样**估计 baseline：
 
 ```text
 对每个 prompt 采样 G 个回答，奖励 r_1..r_G
@@ -113,7 +115,7 @@ L = -1/G Σ_i min(ratio_i·A_i, clip(ratio_i,1-ε,1+ε)·A_i)
 
 ## 6. RLVR 与 R1 流程
 
-**RLVR（可验证奖励）**：奖励来自规则/程序，而不是 reward model：
+**RLVR（Reinforcement Learning with Verifiable Rewards，可验证奖励强化学习）**：奖励来自规则/程序，而不是 reward model：
 
 - 数学：答案精确匹配或符号等价；
 - 代码：单元测试通过；
@@ -158,7 +160,7 @@ L = -1/G Σ_i min(ratio_i·A_i, clip(ratio_i,1-ε,1+ε)·A_i)
 - [ ] 写出 GRPO 的组内 advantage 与 loss，解释为什么不需要 critic。
 - [ ] 说明 group size 对方差与采样成本的影响。
 - [ ] 说出 RLVR 的适用边界与 R1 两阶段流程。
-- [ ] 指出 DAPO / Dr. GRPO 各自修正的偏差。
+- [ ] 指出 DAPO（Decoupled Clip and Dynamic sAmpling Policy Optimization，解耦裁剪与动态采样策略优化） / Dr. GRPO 各自修正的偏差。
 
 ## 10. 延伸
 

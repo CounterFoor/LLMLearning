@@ -1,5 +1,7 @@
 # 第 09 月 · 数据与训练管线
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 ## 1. 元信息
 
 | 项 | 内容 |
@@ -62,7 +64,7 @@ python learning_env/scaffold/month_09_data_pipeline/pipeline.py --demo
 
 - 按行随机划分导致同文档泄漏。
 - 只看去重前 token 数，不知道有效 token。
-- packing 改变 EOS/attention mask。
+- packing 改变 EOS（End Of Sequence，序列结束符）/attention mask。
 - 没有记录 tokenizer 版本。
 
 ## 8. 与前后的关系

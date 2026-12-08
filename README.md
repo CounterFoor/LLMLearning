@@ -4,6 +4,7 @@
 > 执行路线：[`learning_env/ROADMAP_18M.md`](learning_env/ROADMAP_18M.md)
 > 知识原理手册：[`llm_knowledge_map.html`](llm_knowledge_map.html)（单文件，浏览器打开）
 > 项目问答：[`learning_env/FAQ.md`](learning_env/FAQ.md)（模板、命名、路线）
+> 缩写与术语：[`learning_env/GLOSSARY.md`](learning_env/GLOSSARY.md)（英文全称、中文含义、一句话解释）
 
 ## 怎么开始
 
@@ -73,6 +74,8 @@ JSON 只是存储格式；如果只想快速记录，用上面的四行文本或
 **项目级问答**（命名、路线、模板设计）记到 [`learning_env/FAQ.md`](learning_env/FAQ.md)；**某个月任务里的具体问题**记到对应 `scaffold/month_XX_.../QA.md`（只有实际提问才创建）；**实验层面的预测**仍写 `predictions_log.md` 或对应 scaffold 的记录文件。三者不要混。
 
 **每个月的知识详解**见该月 scaffold 下的 `KNOWLEDGE.md`（各月 README 顶部有引用）：它是系统讲解，QA 记录实际提问，二者互补。
+
+**缩写约定**：正文首次出现关键缩写时写成 `缩写（English Full Name，中文）`；完整对照见 [`learning_env/GLOSSARY.md`](learning_env/GLOSSARY.md)。
 
 ## 工作区地图
 

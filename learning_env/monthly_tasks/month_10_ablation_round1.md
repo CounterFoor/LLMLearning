@@ -1,5 +1,7 @@
 # 第 10 月 · 第一轮消融
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 ## 1. 元信息
 
 | 项 | 内容 |
@@ -47,7 +49,7 @@
 python learning_env/scaffold/month_10_ablation_round1/run_ablation.py --demo
 ```
 
-- 真实实验用 `month_08_pretrain_ablation/train.py`；本 runner 提供一个 CPU 可跑的
+- 真实实验用 `month_08_pretrain_ablation/train.py`；本 runner 提供一个 CPU（Central Processing Unit，中央处理器） 可跑的
   受控消融演示与配置模板。
 
 ## 6. 门禁（通过才进入下月新主题）

@@ -1,5 +1,7 @@
 # 第 16 月 · 限时面试题库
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 ## 1. 元信息
 
 | 项 | 内容 |
@@ -13,10 +15,10 @@
 
 ## 2. 本月能力目标
 
-- 能在 20 分钟内白板写出 MHA forward/backward 核心。
-- 能在 15 分钟内推完 DPO、写出 GRPO 目标。
-- 能在 15 分钟内完成 MoE 通信/显存估算。
-- 能解释 DeepSeek MLA/DeepSeekMoE/MTP/FP8/DualPipe/GRPO 的“为什么不是替代方案”。
+- 能在 20 分钟内白板写出 MHA（Multi-Head Attention，多头注意力） forward/backward 核心。
+- 能在 15 分钟内推完 DPO（Direct Preference Optimization，直接偏好优化）、写出 GRPO（Group Relative Policy Optimization，组相对策略优化） 目标。
+- 能在 15 分钟内完成 MoE（Mixture of Experts，混合专家） 通信/显存估算。
+- 能解释 DeepSeek MLA（Multi-head Latent Attention，多头潜在注意力）/DeepSeekMoE（DeepSeek Mixture of Experts，DeepSeek 混合专家）/MTP（Multi-Token Prediction，多 token 预测）/FP8（8-bit Floating Point，8 位浮点）/DualPipe（Dual Pipeline，双向流水线）/GRPO 的“为什么不是替代方案”。
 
 ## 3. 四周安排
 
@@ -54,7 +56,7 @@ python learning_env/scaffold/month_16_interview_drills/drill.py --category postt
 - [ ] 2h 混合闭卷正确率 ≥80%，时间达标。
 - [ ] 20 分钟白板 MHA 核心完整。
 - [ ] DPO/GRPO 推导无提示。
-- [ ] 能答“为什么不是 MHA/PPO/稠密模型”等替代方案问题。
+- [ ] 能答“为什么不是 MHA/PPO（Proximal Policy Optimization，近端策略优化）/稠密模型”等替代方案问题。
 
 ## 7. 常见失败模式
 

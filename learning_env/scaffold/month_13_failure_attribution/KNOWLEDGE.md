@@ -1,5 +1,7 @@
 # Month 13 知识详解 · 失败归因
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_13_failure_attribution.md`](../../monthly_tasks/month_13_failure_attribution.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行步骤与门禁见任务卡。

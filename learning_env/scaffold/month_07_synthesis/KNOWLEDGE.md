@@ -1,5 +1,7 @@
 # Month 07 知识详解 · FlashAttention、综合压力与项目提案
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_07_synthesis.md`](../../monthly_tasks/month_07_synthesis.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行步骤与门禁见任务卡。
@@ -24,9 +26,9 @@ P = softmax(S)       # (B,H,T,T)
 O = P V              # (B,H,T,dk)
 ```
 
-`T` 很大时，`S`、`P` 的 `T²` 元素必须写回 HBM 再读出来。**瓶颈不是 FLOPs，而是 HBM 读写**。
+`T` 很大时，`S`、`P` 的 `T²` 元素必须写回 HBM（High Bandwidth Memory，高带宽显存） 再读出来。**瓶颈不是 FLOPs（Floating Point Operations，浮点运算次数），而是 HBM 读写**。
 
-FlashAttention 的核心：把 Q/K/V 切成块，块内计算放在 SRAM（片上高速缓存），避免把完整的 `S/P` 写回 HBM。显存从 `O(T²)` 降到 `O(T)`（或 `O(T·d)`），**FLOPs 基本不变**。
+FlashAttention 的核心：把 Q/K/V 切成块，块内计算放在 SRAM（Static Random-Access Memory，静态随机存取存储器，片上高速缓存），避免把完整的 `S/P` 写回 HBM。显存从 `O(T²)` 降到 `O(T)`（或 `O(T·d)`），**FLOPs 基本不变**。
 
 它不是近似算法：数学上仍算完整的 softmax 注意力，只是换了计算顺序。
 
@@ -78,7 +80,7 @@ acc_new = exp(m_old - m_new) * acc_old
 | 停止条件 | 什么结果让你停止/转向 |
 | 风险 | 最可能失败的两个点 |
 
-常见错误：提案写成“研究 MoE”“提升推理能力”这种无法证伪的方向；变量太多导致无法归因；没有停止条件，无限加实验。
+常见错误：提案写成“研究 MoE（Mixture of Experts，混合专家）”“提升推理能力”这种无法证伪的方向；变量太多导致无法归因；没有停止条件，无限加实验。
 
 ## 5. 4h 模拟面
 
@@ -105,10 +107,10 @@ acc_new = exp(m_old - m_new) * acc_old
 
 ## 7. 自检
 
-- [ ] 画出现代 GPU 的 HBM/SRAM 层次，解释 FlashAttention 的 IO 优化。
+- [ ] 画出现代 GPU（Graphics Processing Unit，图形处理器） 的 HBM/SRAM 层次，解释 FlashAttention 的 IO 优化。
 - [ ] 手推 online softmax 的三行更新公式。
 - [ ] 解释为什么 FlashAttention 显存降为 O(T) 而 FLOPs 不变。
-- [ ] 20 分钟内闭卷写 MHA forward/backward 核心。
+- [ ] 20 分钟内闭卷写 MHA（Multi-Head Attention，多头注意力） forward/backward 核心。
 - [ ] 写出一页提案：问题、竞争假设、≤2 变量、预算、停止条件。
 - [ ] 说出 4h 模拟面五维评分各自看什么。
 

@@ -1,5 +1,7 @@
 # 第 06 月 · 分布式训练与显存
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 ## 1. 元信息
 
 | 项 | 内容 |
@@ -8,14 +10,14 @@
 | 阶段 | Phase 1 · 架构内化 |
 | 能力重心 | 系统估算 + 工程 |
 | 前置 | 第 05 月：MoE 与稀疏模型 |
-| 本月主线 | 显存账本 → DP/ZeRO/FSDP → TP/PP/EP → FLOPs/MFU/吞吐 |
+| 本月主线 | 显存账本 → DP（Data Parallelism，数据并行）/ZeRO（Zero Redundancy Optimizer，零冗余优化器）/FSDP（Fully Sharded Data Parallel，全分片数据并行） → TP（Tensor Parallelism，张量并行）/PP（Pipeline Parallelism，流水线并行）/EP（Expert Parallelism，专家并行） → FLOPs（Floating Point Operations，浮点运算次数）/MFU（Model FLOPs Utilization，模型浮点运算利用率）/吞吐 |
 | 下月 | 第 07 月：综合压力与项目提案 |
 
 ## 2. 本月能力目标
 
-- 能手算 7B/70B 的参数、梯度、优化器状态、激活、KV cache。
-- 能选择 DP/ZeRO/FSDP/TP/PP/EP 组合，并解释通信代价。
-- 能跑一次真实 FSDP（或单卡 checkpointing/offload）训练，故意制造 OOM 并解决。
+- 能手算 7B/70B 的参数、梯度、优化器状态、激活、KV（Key-Value，键值）cache。
+- 能选择 DP（Data Parallelism，数据并行）/ZeRO（Zero Redundancy Optimizer，零冗余优化器）/FSDP（Fully Sharded Data Parallel，全分片数据并行）/TP（Tensor Parallelism，张量并行）/PP（Pipeline Parallelism，流水线并行）/EP（Expert Parallelism，专家并行） 组合，并解释通信代价。
+- 能跑一次真实 FSDP（或单卡 checkpointing/offload）训练，故意制造 OOM（Out Of Memory，显存不足） 并解决。
 - 能根据吞吐曲线列出 3 个瓶颈假设与验证方法。
 
 ## 3. 四周安排
@@ -32,7 +34,7 @@
 ## 4. 交付物（落盘 `workspace/month_06/`）
 
 1. 7B/70B 显存手算表（参数/梯度/优化器/激活/KV）。
-2. 并行方案对比表（DDP/ZeRO-1/2/3/TP/PP 组合）。
+2. 并行方案对比表：DDP（Distributed Data Parallel，分布式数据并行）/ZeRO-1/2/3/TP/PP 组合。
 3. 一次 OOM 复现与解决记录（配置、现象、修复、吞吐）。
 4. 吞吐曲线的 3 个瓶颈假设 + 验证方法。
 5. 2h 测验答卷。
@@ -51,7 +53,7 @@ python learning_env/scaffold/month_06_systems/simulations/pipeline_1f1b.py
 python learning_env/scaffold/month_06_systems/simulations/zero_fsdp.py
 ```
 
-- 真实 FSDP/OOM lab 需要 torch + GPU（或 CPU offload）；记录命令与结果。
+- 真实 FSDP/OOM lab 需要 torch + GPU（Graphics Processing Unit，图形处理器）或 CPU（Central Processing Unit，中央处理器） offload；记录命令与结果。
 
 ## 6. 门禁（通过才进入下月新主题）
 
@@ -64,11 +66,11 @@ python learning_env/scaffold/month_06_systems/simulations/zero_fsdp.py
 
 - 把 112 GB 写成 112 GiB。
 - 漏算 optimizer state，低估 3 倍。
-- 用稀疏/FP8 峰值算 dense BF16 吞吐。
+- 用稀疏/FP8（8-bit Floating Point，8 位浮点）峰值算 dense BF16（Brain Floating Point 16，16 位脑浮点） 吞吐。
 - PP bubble 用 1/PP 而不是 (PP-1)/(PP+M-1)。
 
 ## 8. 与前后的关系
 
-- 前置：第 05 月：MoE 与稀疏模型
+- 前置：第 05 月：MoE（Mixture of Experts，混合专家） 与稀疏模型
 - 后续：第 07 月：综合压力与项目提案
 - 贯穿：每次实验前写可证伪预测；每周保留 2–3h 不产出深度块；产出只落 `workspace/`。

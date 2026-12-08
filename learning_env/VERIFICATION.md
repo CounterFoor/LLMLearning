@@ -1,5 +1,7 @@
 # VERIFICATION.md — 本机运行验证结果
 
+> 缩写全称见 [`GLOSSARY.md`](GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 验证环境：Windows，`D:/Python/python.exe`（Python 3.14.6，numpy 2.4.6，
 > torch 2.11.0+cu128）。全部为真实运行输出，非静态检查。
 > 旧 12 个月研究材料已删除；本文件只记录 Month 01—18 主线。

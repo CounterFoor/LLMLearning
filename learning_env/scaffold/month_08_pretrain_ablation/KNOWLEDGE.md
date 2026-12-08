@@ -1,5 +1,7 @@
 # Month 08 知识详解 · 预训练立项与 baseline
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_08_pretrain_baseline.md`](../../monthly_tasks/month_08_pretrain_baseline.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行步骤与门禁见任务卡。
@@ -43,20 +45,20 @@
 
 ## 3. GPT 小模型结构
 
-`model.py` 的 tiny GPT 由这些模块组成：
+`model.py` 的 tiny GPT（Generative Pre-trained Transformer，生成式预训练 Transformer） 由这些模块组成：
 
 ```text
 token embedding      (vocab, d_model)
-position encoding    RoPE 或可学习位置表
+position encoding    RoPE（Rotary Position Embedding，旋转位置编码）或可学习位置表
 N × Transformer block
     LN → MHA → residual
-    LN → MLP → residual
+    LN → MLP（Multi-Layer Perceptron，多层感知机） → residual
 final LN
 LM head              (d_model, vocab)
 ```
 
-- 本脚手架用 Pre-LN（Month 02 讲过稳定性）；
-- LM head 常与 token embedding **权重共享**（weight tying）；
+- 本脚手架用 Pre-LN（Pre-Layer Normalization，前置层归一化；Month 02 讲过稳定性）；
+- LM（Language Model，语言模型） head 常与 token embedding **权重共享**（weight tying）；
 - 训练目标是 next-token cross-entropy，只在预测位置计 loss；
 - tiny 配置用合成周期任务，只为验证管线，不代表真实语言能力。
 
@@ -83,7 +85,7 @@ steps = token_budget / (batch_size * seq_len)
 
 ## 6. 可复现性
 
-- 固定 seed 只能保证**同一硬件/同一算子**下近似复现；GPU 非确定性算子、并行归约顺序都会带来微小差异。
+- 固定 seed 只能保证**同一硬件/同一算子**下近似复现；GPU（Graphics Processing Unit，图形处理器） 非确定性算子、并行归约顺序都会带来微小差异。
 - 记录：代码版本、配置、数据哈希、库版本、硬件。
 - 单 seed 结果不足以下结论；Month 10 会讲多 seed 与方差。
 

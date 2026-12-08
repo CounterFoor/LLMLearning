@@ -1,5 +1,7 @@
 # 18 个月路线（Month 01—18，2026-12 → 2028-06）
 
+> 缩写全称见 [`GLOSSARY.md`](GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 依据：`../DS_jd_target.md`（原始 18 个月目标）＋2025–2026 公开资料核查
 > （见 `SOURCES.md`，事实与推测分开标注）。
 >

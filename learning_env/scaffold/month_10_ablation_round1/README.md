@@ -1,5 +1,7 @@
 # Month 10 脚手架 · 第一轮受控消融
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：单变量原则、token 预算对齐、多 seed 方差、指标曲线、拐点归因、假设卡。
 
 > 对应任务卡：`../../monthly_tasks/month_10_ablation_round1.md`。

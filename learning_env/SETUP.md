@@ -1,5 +1,7 @@
 # Python 环境搭建指南（SETUP）
 
+> 缩写全称见 [`GLOSSARY.md`](GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 服务对象：Month 01—18 路线（`ROADMAP_18M.md`）的全部脚手架与任务卡。
 > 配套：`requirements.txt`（按月分组注释）、`scaffold/month_01..18`（每月脚手架）。
 > 本指南中的"本机实测"记录于 2026-11-22；新增脚手架验证于 2026-12-06。环境变化后

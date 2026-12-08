@@ -1,5 +1,7 @@
 # 第 17 月 · 项目追问与 DeepSeek 专项
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 ## 1. 元信息
 
 | 项 | 内容 |
@@ -14,7 +16,7 @@
 ## 2. 本月能力目标
 
 - 能把项目讲成“问题—假设—证据—替代解释—边界—下一步”的链条。
-- 能对 DeepSeek 的 MLA/DeepSeekMoE/MTP/FP8/DualPipe/GRPO 做“是什么→为什么→为什么不是替代”的三层追问。
+- 能对 DeepSeek 的 MLA（Multi-head Latent Attention，多头潜在注意力）/DeepSeekMoE（DeepSeek Mixture of Experts，DeepSeek 混合专家）/MTP（Multi-Token Prediction，多 token 预测）/FP8（8-bit Floating Point，8 位浮点）/DualPipe（Dual Pipeline，双向流水线）/GRPO（Group Relative Policy Optimization，组相对策略优化） 做“是什么→为什么→为什么不是替代”的三层追问。
 - 能在压力追问下承认不确定、澄清假设，而不是编数字。
 - 能针对每个回答找出一个薄弱点并补证据。
 

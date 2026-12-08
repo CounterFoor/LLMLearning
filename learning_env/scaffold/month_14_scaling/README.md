@@ -1,5 +1,7 @@
 # Month 14 脚手架 · Scaling 拟合与 10× 外推
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：幂律拟合、Kaplan vs Chinchilla、10× 方案、外推风险、敏感性分析。
 
 > 对应任务卡：`../../monthly_tasks/month_14_scaling.md`。

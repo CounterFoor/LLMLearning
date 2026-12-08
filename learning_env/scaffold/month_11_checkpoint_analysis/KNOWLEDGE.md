@@ -1,5 +1,7 @@
 # Month 11 知识详解 · Checkpoint 分析
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_11_checkpoint_analysis.md`](../../monthly_tasks/month_11_checkpoint_analysis.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行步骤与门禁见任务卡。
@@ -40,7 +42,7 @@
 
 | 替代解释 | 检验方法 |
 | --- | --- |
-| 学习率/调度 | 对照不同 LR 的轨迹 |
+| 学习率/调度 | 对照不同 LR（Learning Rate，学习率）的轨迹 |
 | 数据顺序 | 换 seed/打乱顺序重跑 |
 | 评估噪声 | 多 seed、置信区间 |
 | checkpoint 选择 | 不挑 checkpoint，画全轨迹 |

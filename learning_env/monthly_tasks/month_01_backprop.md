@@ -1,5 +1,7 @@
 # 第 01 月 · 反向传播与梯度检查
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > **状态：已完成（保留作回顾）。** `forward/backward` 已通过
 > `gradient_check.py`；接下来直接进入第 02 月。本月仍建议补完
 > `predictions.json` 的 observed/deviation，并把产物复制到 `workspace/month_01/`。
@@ -60,7 +62,7 @@ python learning_env/scaffold/month_01_backprop_numpy/plot_grad_norms.py
 
 ## 7. 常见失败模式
 
-- 忘记 ReLU 门控 `(z1>0)`。
+- 忘记 ReLU（Rectified Linear Unit，修正线性单元） 门控 `(z1>0)`。
 - loss 用 mean，dz2 又忘了 1/N；或 loss 用 sum，dz2 仍除 N。
 - 返回顺序写成 `(dW1, dW2, db1, db2)`。
 - 只跑参考实现，没跑自己的实现。

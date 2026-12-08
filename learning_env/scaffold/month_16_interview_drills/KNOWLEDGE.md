@@ -1,5 +1,7 @@
 # Month 16 知识详解 · 限时面试题库
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_16_interview_drills.md`](../../monthly_tasks/month_16_interview_drills.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；执行步骤与门禁见任务卡。
@@ -8,12 +10,12 @@
 
 | # | 知识域 | 核心题 | 对应详解 |
 | --- | --- | --- | --- |
-| 1 | 架构 | MHA forward/backward、MQA/GQA/MLA、RoPE | Month 02/03 |
-| 2 | 后训练 | DPO 推导、PPO/GRPO、RLVR | Month 04 |
+| 1 | 架构 | MHA forward/backward、MQA（Multi-Query Attention，多查询注意力）/GQA（Grouped-Query Attention，分组查询注意力）/MLA（Multi-head Latent Attention，多头潜在注意力）、RoPE（Rotary Position Embedding，旋转位置编码） | Month 02/03 |
+| 2 | 后训练 | DPO 推导、PPO（Proximal Policy Optimization，近端策略优化）/GRPO（Group Relative Policy Optimization，组相对策略优化）、RLVR（Reinforcement Learning with Verifiable Rewards，可验证奖励强化学习） | Month 04 |
 | 3 | MoE | top-k 路由、aux loss、all-to-all | Month 05 |
-| 4 | 系统 | 显存账本、并行、FLOPs/MFU | Month 06 |
+| 4 | 系统 | 显存账本、并行、FLOPs（Floating Point Operations，浮点运算次数）/MFU（Model FLOPs Utilization，模型浮点运算利用率） | Month 06 |
 | 5 | 数据/评估 | 管线、污染、scaling | Month 09/14 |
-| 6 | DeepSeek | MLA/MoE/MTP/FP8/DualPipe/GRPO | Month 17 |
+| 6 | DeepSeek | MLA/MoE/MTP（Multi-Token Prediction，多 token 预测）/FP8（8-bit Floating Point，8 位浮点）/DualPipe/GRPO | Month 17 |
 
 ## 1. 限时目标
 
@@ -41,7 +43,7 @@
 估算题先说假设：
 
 ```text
-假设：BF16、Adam、无 checkpointing、单卡放不下
+假设：BF16（Brain Floating Point 16，16 位脑浮点）、Adam、无 checkpointing、单卡放不下
 公式：...
 代入：...
 结论：...（单位 GB/GiB）
@@ -57,7 +59,7 @@
 | GRPO | 忘记 eps；单成员组除零；以为不需要采样 |
 | MoE | 只算 dispatch；aux loss 定义不一致 |
 | 显存 | 漏 optimizer state；GB/GiB 混用 |
-| 并行 | PP bubble 用 1/PP；ZeRO-1 以为切参数 |
+| 并行 | PP（Pipeline Parallelism，流水线并行） bubble 用 1/PP；ZeRO-1（Zero Redundancy Optimizer stage 1，零冗余优化器第 1 阶段） 以为切参数 |
 
 ## 4. 演练方法
 
@@ -79,10 +81,10 @@
 
 ## 6. 自检
 
-- [ ] 20 分钟闭卷写 MHA forward/backward。
-- [ ] 15 分钟从 BT + KL 推出 DPO。
-- [ ] 15 分钟写 GRPO 目标并解释无 critic。
-- [ ] 15 分钟算 MoE all-to-all 与显存。
+- [ ] 20 分钟闭卷写 MHA（Multi-Head Attention，多头注意力） forward/backward。
+- [ ] 15 分钟从 BT（Bradley-Terry，Bradley-Terry 模型） + KL（Kullback-Leibler divergence，KL 散度） 推出 DPO（Direct Preference Optimization，直接偏好优化）。
+- [ ] 15 分钟写 GRPO（Group Relative Policy Optimization，组相对策略优化） 目标并解释无 critic。
+- [ ] 15 分钟算 MoE（Mixture of Experts，混合专家） all-to-all 与显存。
 - [ ] 2h 混合闭卷 ≥80%。
 - [ ] 错题本按三类归档并二刷。
 

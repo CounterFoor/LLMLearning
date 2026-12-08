@@ -1,5 +1,7 @@
 # 每周深度块记录（weekly_deep_block）
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 用途：Month 01—18 每周一次，2—3 小时"不产出"时间。
 > 规则：产出允许为零。重点是重读记录、更新问题清单、想"最根本的解释是什么"。
 

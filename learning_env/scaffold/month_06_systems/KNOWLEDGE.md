@@ -1,5 +1,7 @@
 # Month 06 知识详解 · 分布式训练与显存
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_06_systems.md`](../../monthly_tasks/month_06_systems.md)
 > 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
 > 本文讲解本月任务涉及的**知识**，不是任务清单；实现步骤与门禁见任务卡。
@@ -40,11 +42,11 @@ Adam v          4P
 
 - 这就是“7B 全量训练要 112 GB”的来源；漏掉优化器状态会低估 3 倍以上。
 - **GB vs GiB**：`112 GB ≈ 104.3 GiB`；论文/日志单位要看清。
-- 激活取决于 `B、T、d、层数`，attention 还有 `T²` 项；KV cache 只在推理/长上下文训练时计入。
+- 激活取决于 `B、T、d、层数`，attention 还有 `T²` 项；KV（Key-Value，键值）cache 只在推理/长上下文训练时计入。
 
 ## 2. ZeRO-1/2/3 与 FSDP
 
-ZeRO 把训练状态切到多卡上，N = 数据并行度：
+ZeRO（Zero Redundancy Optimizer，零冗余优化器） 把训练状态切到多卡上，N = 数据并行度：
 
 | 阶段 | 切分内容 | 每卡显存（7B, N=8, 一阶） |
 | --- | --- | --- |
@@ -54,7 +56,7 @@ ZeRO 把训练状态切到多卡上，N = 数据并行度：
 | ZeRO-3 | + 参数 | 112/8 = 14 GB |
 
 - ZeRO-1/2 仍然**每卡持有完整参数**；ZeRO-3 才切参数，前向/反向时按需 all-gather。
-- FSDP 是 PyTorch 的 ZeRO-3 式实现：参数分片、按层 all-gather、用完即释放。
+- FSDP（Fully Sharded Data Parallel，全分片数据并行） 是 PyTorch 的 ZeRO-3 式实现：参数分片、按层 all-gather、用完即释放。
 - 切得越多，通信越多：ZeRO-3 每层都要 all-gather 参数、reduce-scatter 梯度。
 - 常见误解：ZeRO-1 不省参数和梯度；ZeRO-2 不省参数。
 
@@ -62,14 +64,14 @@ ZeRO 把训练状态切到多卡上，N = 数据并行度：
 
 | 并行 | 切什么 | 典型通信 | 适用 |
 | --- | --- | --- | --- |
-| DP（数据并行） | batch | 梯度 all-reduce | 模型能单卡放下 |
-| TP（张量并行） | 层内权重矩阵 | 激活 all-reduce | 单层太大、节点内高带宽 |
-| PP（流水并行） | 按层切 stage | 激活点对点传输 | 超深模型、跨节点 |
-| EP（专家并行） | MoE 专家 | all-to-all | 稀疏 MoE |
+| DP（Data Parallelism，数据并行） | batch | 梯度 all-reduce | 模型能单卡放下 |
+| TP（Tensor Parallelism，张量并行） | 层内权重矩阵 | 激活 all-reduce | 单层太大、节点内高带宽 |
+| PP（Pipeline Parallelism，流水线并行） | 按层切 stage | 激活点对点传输 | 超深模型、跨节点 |
+| EP（Expert Parallelism，专家并行） | MoE（Mixture of Experts，混合专家）专家 | all-to-all | 稀疏 MoE |
 
 组合原则：
 
-- TP 放节点内（NVLink），PP/DP 放节点间；
+- TP 放节点内（NVLink，NVIDIA Link，NVIDIA 高速 GPU 互联；GPU = Graphics Processing Unit，图形处理器），PP/DP 放节点间；
 - TP 太大时通信成瓶颈；PP 有 bubble；DP 受单卡显存限制；
 - 实际大模型常见 `TP × PP × DP × EP` 组合，按拓扑和模型结构选。
 
@@ -108,18 +110,18 @@ FLOPs ≈ 6 N D
 
 - forward：`2ND`；backward：`4ND`；
 - 训练时间 `≈ 6ND / (GPU 数 × 单卡峰值 × MFU)`；
-- **MFU**（Model FLOPs Utilization）= 实际达到的 FLOPs / 峰值 FLOPs，大模型训练常见 30%–50%。
+- **MFU**（Model FLOPs Utilization，模型浮点运算利用率）= 实际达到的 FLOPs（Floating Point Operations，浮点运算次数）/ 峰值 FLOPs，大模型训练常见 30%–50%。
 
 注意：
 
-- 用 FP8/稀疏峰值去算 BF16 dense 吞吐会高估；
-- MoE 的 `N` 要用**激活参数**；
+- 用 FP8（8-bit Floating Point，8 位浮点）/稀疏峰值去算 BF16（Brain Floating Point 16，16 位脑浮点） dense 吞吐会高估；
+- MoE（Mixture of Experts，混合专家） 的 `N` 要用**激活参数**；
 - 通信、bubble、kernel 启动都会拉低实际吞吐。
 
 ## 7. 激活重算与 FlashAttention
 
 - **激活重算（gradient checkpointing）**：不保存所有中间激活，反向时重算。显存从 O(层数) 降到 O(√层数) 或 O(1) 每段，代价是约多 1/3 前向计算。
-- **FlashAttention**：分块计算、online softmax，不物化 `T×T` 矩阵，显存从 `O(T²)` 降到 `O(T)`；**FLOPs 基本不变**（甚至因重算略增），省的是 HBM 读写。任务卡要求能解释“省显存不省 FLOPs”。
+- **FlashAttention**：分块计算、online softmax，不物化 `T×T` 矩阵，显存从 `O(T²)` 降到 `O(T)`；**FLOPs 基本不变**（甚至因重算略增），省的是 HBM（High Bandwidth Memory，高带宽显存） 读写。任务卡要求能解释“省显存不省 FLOPs”。
 
 ## 8. 常见错误清单
 
@@ -139,7 +141,7 @@ FLOPs ≈ 6 N D
 - [ ] 给定 P、M，算 1F1B bubble 比例。
 - [ ] 用 `6ND` 估算训练 FLOPs 与时间，并解释 MFU。
 - [ ] 解释激活重算与 FlashAttention 各自的省显存机制。
-- [ ] 设计一次 OOM 复现与解决记录。
+- [ ] 设计一次 OOM（Out Of Memory，显存不足） 复现与解决记录。
 
 ## 10. 延伸
 

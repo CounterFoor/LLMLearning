@@ -1,5 +1,7 @@
 # 第 03 月 · 注意力变体与 KV cache
 
+> 缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 ## 1. 元信息
 
 | 项 | 内容 |
@@ -13,10 +15,10 @@
 
 ## 2. 本月能力目标
 
-- 能从零推导 MHA / MQA / GQA 的 KV cache 公式，并算给定配置的每 token 显存。
+- 能从零推导 MHA（Multi-Head Attention，多头注意力） / MQA（Multi-Query Attention，多查询注意力） / GQA（Grouped-Query Attention，分组查询注意力） 的 KV（Key-Value，键值）cache 公式，并算给定配置的每 token 显存。
 - 能实现 GQA/MQA（`n_kv_heads` 参数化），解释 `n_heads / n_kv_heads` 的比例关系。
-- 能解释 MLA 的低秩压缩、解耦 RoPE key，以及它为什么不是“更极端的 MQA”。
-- 能对 RoPE / PI / NTK / YaRN 的长上下文外推说出适用条件与失效边界。
+- 能解释 MLA（Multi-head Latent Attention，多头潜在注意力） 的低秩压缩、解耦 RoPE（Rotary Position Embedding，旋转位置编码） key，以及它为什么不是“更极端的 MQA”。
+- 能对 RoPE / PI（Position Interpolation，位置插值） / NTK（Neural Tangent Kernel，神经正切核） / YaRN（Yet another RoPE extensioN，另一种 RoPE 扩展方法） 的长上下文外推说出适用条件与失效边界。
 
 ## 3. 四周安排
 

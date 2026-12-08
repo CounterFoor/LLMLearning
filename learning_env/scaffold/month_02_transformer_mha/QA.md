@@ -1,5 +1,7 @@
 # Month 02 · 问答（Transformer / MHA）
 
+> 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
+
 > 对应任务卡：[`../../monthly_tasks/month_02_transformer_mha.md`](../../monthly_tasks/month_02_transformer_mha.md)。
 > 项目级问题见 [`../../FAQ.md`](../../FAQ.md)。
 
