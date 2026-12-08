@@ -1,5 +1,7 @@
 # Month 05 脚手架 · MoE 路由、负载均衡与 all-to-all 估算
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：总/激活参数、top-k 路由、aux loss、aux-loss-free、EP 通信、主流 MoE 差异。
+
 > 对应任务卡：`../../monthly_tasks/month_05_moe.md`。完整参考实现 + 可视化 demo，不是 TODO 桩。
 
 ## 文件

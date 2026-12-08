@@ -1,5 +1,7 @@
 # Month 06 脚手架 · 显存、FLOPs 与并行方案估算
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：显存账本、ZeRO/FSDP、DP/TP/PP/EP、ring allreduce、PP bubble、FLOPs/MFU、激活重算。
+
 > 对应任务卡：`../../monthly_tasks/month_06_systems.md`。完整计算器 + 练习，不是 TODO 桩。
 > 所有公式都是一阶估算；面试里先给假设，再给数字。
 

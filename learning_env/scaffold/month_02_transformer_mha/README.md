@@ -2,6 +2,8 @@
 
 对应任务卡：`../../monthly_tasks/month_02_transformer_mha.md`。
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：缩放点积注意力、多头、causal mask、位置编码、Pre/Post-LN、MHA backward、显存估算。
+
 ## 文件说明
 
 | 文件 | 角色 | 你需要做什么 |

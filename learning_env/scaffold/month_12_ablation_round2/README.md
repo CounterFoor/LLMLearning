@@ -1,5 +1,7 @@
 # Month 12 脚手架 · 第二轮消融的公平对照
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：第二轮变量选择、公平对照要素、机制假设、预算与停止条件、中期决策。
+
 > 对应任务卡：`../../monthly_tasks/month_12_ablation_round2.md`。
 > 本目录是**设计审计器**，不是训练器；训练复用
 > `month_10_ablation_round1/run_ablation.py` 与 `month_08_pretrain_ablation/`。

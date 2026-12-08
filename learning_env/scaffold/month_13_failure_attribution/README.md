@@ -1,5 +1,7 @@
 # Month 13 脚手架 · 失败归因日志
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：四类失败原因、低成本验证、否定结果归档、证据 vs 猜测、下一步决策。
+
 > 对应任务卡：`../../monthly_tasks/month_13_failure_attribution.md`。
 > 一个轻量 JSONL 日志 + 分类统计；没有训练代码。
 
