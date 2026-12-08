@@ -1,5 +1,7 @@
 # Month 03 脚手架 · 注意力变体、RoPE 与 KV cache
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：MHA/MQA/GQA、KV cache 公式、MLA、RoPE、长上下文外推、稀疏/线性注意力。
+
 > 对应任务卡：`../../monthly_tasks/month_03_attention_variants.md`。本目录是**完整参考实现 + 练习**，不是 TODO 桩——先读代码、手推公式、改参数做实验，再尝试 README 末尾的扩展练习。
 
 ## 文件

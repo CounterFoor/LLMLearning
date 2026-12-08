@@ -1,5 +1,7 @@
 # Month 17 脚手架 · DeepSeek 设计选择三层追问
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：MLA、DeepSeekMoE、MTP、FP8、DualPipe、GRPO 的“是什么/为什么/为什么不是替代”。
+
 > 对应任务卡：`../../monthly_tasks/month_17_deepseek_deepdive.md`。
 > 6 个设计点，每个三层：是什么 → 为什么 → 为什么不是替代方案。
 

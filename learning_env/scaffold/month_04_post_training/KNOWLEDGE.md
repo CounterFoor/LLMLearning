@@ -1,0 +1,166 @@
+# Month 04 知识详解 · 后训练与强化学习
+
+> 对应任务卡：[`../../monthly_tasks/month_04_post_training.md`](../../monthly_tasks/month_04_post_training.md)
+> 本月代码：[`README.md`](README.md)、[`QA.md`](QA.md)（有提问时创建）
+> 本文讲解本月任务涉及的**知识**，不是任务清单；实现步骤与门禁见任务卡。
+
+## 0. 知识地图
+
+| # | 知识点 | 对应代码 | 掌握标准 |
+| --- | --- | --- | --- |
+| 1 | SFT 与偏好数据 | `toy_demo.py` | 能说清 SFT 与偏好优化的分工 |
+| 2 | Bradley-Terry 与 RLHF 目标 | `losses.py` | 能写出最优策略形式 |
+| 3 | DPO 四步推导与 `β` | `losses.py` | 能闭卷推出 DPO loss |
+| 4 | PPO 的 ratio / clip / 四个模型 | `losses.py` | 能指出与 DPO 的模型数量差异 |
+| 5 | GRPO 组内 advantage、无 critic | `losses.py` | 能写目标并解释 group size |
+| 6 | RLVR 与 R1 流程 | 任务卡第 3 周 | 能说适用边界 |
+| 7 | DAPO / Dr. GRPO 的修正 | 任务卡第 3 周 | 能说出各自去掉的偏差 |
+
+## 1. SFT 与偏好数据
+
+- **SFT（监督微调）**：在 `(prompt, 高质量回答)` 上做 next-token cross-entropy，教模型“怎么回答”。
+- **偏好优化**：在 `(prompt, chosen, rejected)` 上优化“哪个回答更好”，教模型“怎么选”。
+
+SFT 是后训练的第一步；偏好优化通常接在 SFT 之后。没有 SFT 直接做偏好优化，模型可能连基本格式都不稳。
+
+## 2. Bradley-Terry 与 RLHF 目标
+
+Bradley-Terry 模型假设回答的偏好由隐式奖励差决定：
+
+```text
+P(y_w ≻ y_l | x) = σ(r(x, y_w) - r(x, y_l))
+```
+
+RLHF 的优化目标：
+
+```text
+max_π  E_{x~D, y~π(·|x)}[ r(x,y) ]  -  β · D_KL( π(·|x) ‖ π_ref(·|x) )
+```
+
+- 第一项：让策略输出奖励高的回答；
+- 第二项：别离参考策略 `π_ref` 太远，防止 reward hacking 和语言退化；
+- `β` 越大，KL 约束越强，策略越保守。
+
+该目标的最优策略有闭式解：
+
+```text
+π*(y|x) = (1/Z(x)) · π_ref(y|x) · exp( r(x,y) / β )
+```
+
+反解出奖励：
+
+```text
+r(x,y) = β · log( π*(y|x) / π_ref(y|x) ) + β · log Z(x)
+```
+
+`Z(x)` 只与 prompt 有关，在偏好差的比较中会抵消——这正是 DPO 能绕开显式 reward model 的关键。
+
+## 3. DPO 四步推导
+
+1. 写出 Bradley-Terry 偏好概率。
+2. 写出带 KL 约束的 RL 目标，并得到最优策略 `π*`。
+3. 从 `π*` 反解奖励 `r(x,y) = β log(π*/π_ref) + β log Z(x)`。
+4. 代回 Bradley-Terry，`Z(x)` 抵消，得到只含策略的损失：
+
+```text
+L_DPO = - E_{(x,y_w,y_l)} log σ(
+    β [ log π(y_w|x)/π_ref(y_w|x) - log π(y_l|x)/π_ref(y_l|x) ]
+)
+```
+
+实现要点：
+
+- `π_ref` 是**冻结的参考模型**，不参与梯度；常见 bug 是把当前策略当 reference。
+- 只对回答 token 计算 log-prob，不把 prompt 算进去。
+- `β` 控制“允许偏离 reference 多少”：β 小 → 约束弱、更新激进；β 大 → 更保守。
+
+## 4. PPO
+
+PPO 是 on-policy 策略梯度：
+
+```text
+ratio = π_θ(a|s) / π_old(a|s)
+L_clip = - E[ min( ratio·A, clip(ratio, 1-ε, 1+ε)·A ) ]
+```
+
+四个模型：
+
+| 模型 | 作用 |
+| --- | --- |
+| policy `π_θ` | 被优化的策略 |
+| value / critic `V` | 估计 baseline，算 advantage |
+| reward model | 给回答打分 |
+| reference `π_ref` | KL 约束的锚点 |
+
+风险：训练不稳定、超参敏感、四模型显存与工程成本高；reward model 可能被 hack。
+
+## 5. GRPO
+
+GRPO 去掉 critic，用**同一 prompt 的一组采样**估计 baseline：
+
+```text
+对每个 prompt 采样 G 个回答，奖励 r_1..r_G
+A_i = (r_i - mean(r)) / std(r)          # 组内标准化
+ratio_i = π_θ(y_i|x) / π_old(y_i|x)
+L = -1/G Σ_i min(ratio_i·A_i, clip(ratio_i,1-ε,1+ε)·A_i)
+    + β · KL(π_θ ‖ π_ref)
+```
+
+- **不需要 value model**：组均值就是 baseline，组内标准差做尺度归一化。
+- `G` 越大，advantage 估计方差越小，但采样成本线性增长；任务卡要求对比 `G=2/4/32` 的收敛步数与方差。
+- 单成员组（G=1）标准差为 0，要加 `eps` 或跳过。
+- GRPO 仍然**需要采样**，不是“无采样”的离线算法。
+
+## 6. RLVR 与 R1 流程
+
+**RLVR（可验证奖励）**：奖励来自规则/程序，而不是 reward model：
+
+- 数学：答案精确匹配或符号等价；
+- 代码：单元测试通过；
+- 格式：满足指定结构。
+
+优点：奖励客观、不易 hack；边界：只适用于有 verifier 的任务，开放域写作不适用。
+
+**DeepSeek-R1 类流程**：
+
+1. **R1-Zero**：基座模型直接做 RLVR，推理能力自发出现，但可读性/语言混杂较差；
+2. **R1**：冷启动 SFT → RLVR → 拒绝采样生成高质量数据 → 再 SFT。
+
+“先探索再固化”：RL 阶段鼓励探索出推理行为，SFT 阶段把行为固化成稳定格式。
+
+## 7. DAPO 与 Dr. GRPO 的修正
+
+| 方法 | 修正的问题 |
+| --- | --- |
+| DAPO | 动态采样（过滤全对/全错组）、clip-higher（上下界解耦）、token-level loss、超长奖励塑形 |
+| Dr. GRPO | 去掉按长度归一化和按标准差归一化带来的偏差（长度偏置、难度偏置） |
+
+理解重点不是背名字，而是知道**原始 GRPO 的哪些归一化会引入偏置**：
+
+- 按回答长度归一化 → 偏向长/短回答；
+- 按组内 std 归一化 → 简单题（全对）和难题（全错）的梯度被异常放大或缩小。
+
+## 8. 常见错误清单
+
+- DPO 的 reference log-prob 用了当前策略。
+- 只对 completion 算 log-prob，却把 prompt token 也算进去（或反过来）。
+- GRPO 忘记 `eps`，单成员组除零。
+- 把 `-log p · A` 当成完整 PPO（缺 ratio 和 clip）。
+- 认为 GRPO 不需要采样。
+- 把 RLVR 用到没有 verifier 的开放任务上。
+- 只看平均奖励，不看方差和长度分布。
+
+## 9. 自检
+
+- [ ] 闭卷从 Bradley-Terry + KL 推到 DPO loss。
+- [ ] 解释 `β` 在两个方向上的作用。
+- [ ] 写出 PPO 的 clip 目标，并指出四个模型。
+- [ ] 写出 GRPO 的组内 advantage 与 loss，解释为什么不需要 critic。
+- [ ] 说明 group size 对方差与采样成本的影响。
+- [ ] 说出 RLVR 的适用边界与 R1 两阶段流程。
+- [ ] 指出 DAPO / Dr. GRPO 各自修正的偏差。
+
+## 10. 延伸
+
+- DPO/GRPO 的面试限时推导见 Month 16 的 [`KNOWLEDGE.md`](../month_16_interview_drills/KNOWLEDGE.md)。
+- DeepSeek 的 GRPO 实践见 Month 17 的 [`KNOWLEDGE.md`](../month_17_deepseek_deepdive/KNOWLEDGE.md)。

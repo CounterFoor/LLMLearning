@@ -1,5 +1,7 @@
 # Month 18 脚手架 · 全真模拟与投递
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：4h 模拟流程、五维评分、闭卷推导要点、项目答辩、投递决策。
+
 > 对应任务卡：`../../monthly_tasks/month_18_mock_interview.md`。
 > 评分器 + 评分表；具体题目用 `month_16_interview_drills/questions.json` 和
 > 自己的项目 memo。

@@ -89,3 +89,57 @@ Q   = concat(Q_C, Q_R)
 
 - 相关：[`mla_lab.py`](mla_lab.py)、[`README.md`](README.md)
 
+### Q5. 为什么 Transformer 推理时只缓存 K/V，不缓存 Q？
+
+**A.** 因为 Q 在后续步骤中**不会被再次读取**，缓存它没有复用价值。
+
+自回归解码第 t 步的注意力输出是：
+
+```text
+out_t = softmax(Q_t K_{1:t}ᵀ / √dk) V_{1:t}
+```
+
+- 新 token 的输出只需要**当前 token 的 Q_t**（现算），加上过去所有位置的 K/V；
+- 过去位置 `i < t` 的 `Q_i` 只用于计算位置 i 的输出，而那个输出在时刻 i 已经算完，之后不会再被任何计算读取；
+- causal mask 保证位置 t 看不到未来，所以也不存在“未来步骤需要回读旧 Q”的路径。
+
+对比 K/V：`K_i`/`V_i` 会被**之后每一个 token**的注意力反复读取，复用次数随序列长度增长，因此值得缓存。KV cache 名字里的“K/V”不是随意的——只有会被重复读取的张量才需要存，Q 是一次性的。
+
+补充：Q 也会占显存，但它是当前 batch 的**临时激活**，算完即释放，不随已生成 token 数增长；KV cache 才是 per-token 线性增长的那部分。
+
+- 相关：[`README.md`](README.md)、[`mla_lab.py`](mla_lab.py)
+
+### Q6. GQA / MQA 是什么？为什么要这么设计？代码里怎么实现？
+
+**A.** 三者只差一个参数：**K/V 的头数 `n_kv_heads`**（query 头数 `n_heads` 不变）。
+
+```text
+MHA：n_kv_heads = n_heads   # 每个 query head 有自己的一组 K/V
+MQA：n_kv_heads = 1         # 所有 query head 共享唯一一组 K/V
+GQA：1 < n_kv_heads < n_heads  # query 头分组，组内共享一组 K/V
+```
+
+**为什么要设计**：decode 阶段是 **memory-bandwidth bound**，每生成一个 token 都要读取全部历史 K/V。KV cache 随序列长度线性增长，`n_kv_heads` 直接决定每 token 每层的 cache 大小：
+
+```text
+cache_per_token_bytes = 2 * n_kv_heads * head_dim * n_layers * dtype_bytes
+```
+
+- MHA → GQA 省 `n_heads / n_kv_heads` 倍（Llama-3-8B 为 `32/8 = 4x`，cache 128 KiB/token）；
+- MHA → MQA 省 `n_heads` 倍，但所有 query 共享同一组 K/V，表达能力下降更明显；
+- GQA 是质量与 cache 的折中：GQA 论文报告用约 5% 预训练算力 uptrain 可接近 MHA 质量、接近 MQA 速度。
+
+**代码实现**（[`variants.py`](variants.py)）：
+
+1. `Wq` 输出 `n_heads * dk`，`Wk/Wv` 只输出 `n_kv_heads * dk`（省掉的就是不存在的 KV 头参数）；
+2. K/V 先按 `n_kv_heads` 分头，再 `repeat_kv(x, n_rep=n_heads // n_kv_heads)` 扩展成 `n_heads` 组，让 query head `h` 读 KV head `h // n_rep`；
+3. 之后的 `QKᵀ`、softmax、`attn @ V` 与 MHA 完全相同。
+
+注意：`repeat_kv` 是**逻辑上的广播**，让多个 query head 读同一份 K/V；真实推理框架不会真的复制 cache，而是在 kernel 里让多个 head 读同一块显存。`repeat_kv` 的复制只是 NumPy 里表达“共享”的最简写法。
+
+**和 MLA 的关系**：GQA/MQA 从“减少 KV 头数”省 cache；MLA 从“压缩 KV 内容”省 cache（存 latent + 解耦 RoPE key），是两条不同的路线，见 Q1–Q4。
+
+其他月份的引用（Month 06 显存估算、Month 08 模型配置、Month 16/17 面试题）都以本条为准。
+
+- 相关：[`variants.py`](variants.py)、[`README.md`](README.md)、[`demo.py`](demo.py)
+

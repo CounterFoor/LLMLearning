@@ -1,5 +1,7 @@
 # Month 04 脚手架 · DPO / GRPO / PPO 的后训练小实验
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：SFT、Bradley-Terry、DPO 推导、PPO/GRPO、RLVR、DAPO/Dr. GRPO。
+
 > 对应任务卡：`../../monthly_tasks/month_04_post_training.md`。本目录是**完整参考实现 + 玩具实验**，
 > 不是 TODO 桩。先把公式推一遍，再跑 `selfcheck.py` 和 `toy_demo.py`。
 

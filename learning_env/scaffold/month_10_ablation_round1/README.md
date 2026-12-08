@@ -1,5 +1,7 @@
 # Month 10 脚手架 · 第一轮受控消融
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：单变量原则、token 预算对齐、多 seed 方差、指标曲线、拐点归因、假设卡。
+
 > 对应任务卡：`../../monthly_tasks/month_10_ablation_round1.md`。
 > 这是**编排脚手架**：统一调用 Month 08 的训练器/评估器，保证 token/seed/eval
 > 一致；真正要改的是你的数据配比或变量。预测写在

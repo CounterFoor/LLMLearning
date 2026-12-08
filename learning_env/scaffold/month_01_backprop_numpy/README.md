@@ -2,6 +2,8 @@
 
 对应任务卡：`../../monthly_tasks/month_01_backprop.md`（第 1 月）。
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：计算图、两层网络 forward/backward、loss 约定、数值梯度、收敛诊断。
+
 ## 文件说明
 
 | 文件 | 角色 | 你需要做什么 |

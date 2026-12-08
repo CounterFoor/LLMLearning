@@ -1,5 +1,7 @@
 # Month 14 脚手架 · Scaling 拟合与 10× 外推
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：幂律拟合、Kaplan vs Chinchilla、10× 方案、外推风险、敏感性分析。
+
 > 对应任务卡：`../../monthly_tasks/month_14_scaling.md`。
 > 简单幂律拟合 `L(N) = c + a·N^(-α)`；重点是**假设与风险**，不是精确预测。
 

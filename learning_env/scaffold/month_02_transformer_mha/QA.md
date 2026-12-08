@@ -265,3 +265,84 @@ PyTorch 里 `transpose` 后通常不是 contiguous，用 `.reshape()` 或 `.cont
 
 - 相关：[`attention_scratch.py`](attention_scratch.py)、[`reference_attention.py`](reference_attention.py)
 
+### Q14. `B, T, _ = X.shape` 在做什么？`forward` 到底返回什么？
+
+**A.** 第 59 行不是 return，而是**元组解包**：
+
+```python
+B, T, _ = X.shape   # X: (B, T, d_model)
+```
+
+- `X.shape` 返回 `(B, T, d_model)`，例如 `(2, 8, 16)`；
+- `B` = batch size，`T` = 序列长度，`_` = `d_model`（`_` 是 Python 惯例，表示“暂不使用、占位”）。
+
+`forward` 真正返回的是最后一行的 `return out, attn`：
+
+- `out`：`(B, T, d_model)`，注意力层输出；
+- `attn`：`(B, n_heads, T, T)`，softmax 之后的注意力权重。
+
+当前 TODO 未实现时，调用会先抛 `NotImplementedError`，不会有返回值。
+
+- 相关：[`attention_scratch.py`](attention_scratch.py)
+
+### Q15. Q/K/V 矩阵是怎么来的？Attention 公式和 NumPy 转置怎么写？
+
+**A.** Q/K/V 是输入 X 乘上**可学习投影矩阵**得到的，不是固定数据：
+
+```text
+Q = X @ Wq + pos
+K = X @ Wk + pos
+V = X @ Wv
+```
+
+- `Wq/Wk/Wv/Wo` 形状都是 `(d_model, d_model)`，是训练出来的参数；脚手架的 `__init__` 只是随机初始化，供对齐测试用；
+- 三者是同一个 X 的三种角色：Query（找什么）、Key（有什么）、Value（给什么）；
+- `X @ Wq` 就是对 T 个 token 各乘一次 Wq 的批量写法，数学上等价于逐 token `x_t @ Wq`。
+
+注意：`d_model` 是整个特征维，`dk = d_model // n_heads` 是分头之后每个头的维度；`X @ Wq` 输出 `(B,T,d_model)`，之后才 reshape 分头。
+
+**Attention 公式**：
+
+```text
+Attention(Q,K,V) = softmax(Q Kᵀ / √dk) V
+```
+
+`√dk` 缩放防止点积方差随维度变大、softmax 饱和；causal mask 在 softmax 前把未来位置设为 `-1e9`；`attn @ V` 按权重聚合内容。
+
+**NumPy 转置**：
+
+| 场景 | 写法 |
+| --- | --- |
+| 2D 转置 | `A.T`（等价 `A.transpose()` / `np.transpose(A)`）|
+| 多维指定轴序 | `A.transpose(0, 2, 1, 3)` |
+| 交换两轴 | `np.swapaxes(A, 1, 2)` |
+| 注意力里 K 转置 | `K.transpose(0, 1, 3, 2)` |
+
+坑：对 3 维以上数组，`.T` 会**反转全部轴顺序**（`(B,T,H,dk) → (dk,H,T,B)`），多数情况不是想要的；必须显式写轴顺序。等价写法是 `np.einsum('bhqd,bhkd->bhqk', Q, K)`。
+
+- 相关：[`attention_scratch.py`](attention_scratch.py)、[`test_attention_alignment.py`](test_attention_alignment.py)
+
+### Q16. 分词器和 embedding 也是神经网络模型吗？
+
+**A.** 分开看：
+
+| 组件 | 是否神经网络 | 说明 |
+| --- | --- | --- |
+| 分词器（BPE/WordPiece/SentencePiece） | **不是** | 确定性算法 + 词表，离线统计构建，不参与反向传播。SentencePiece Unigram 是概率模型（EM 训练），但仍不是神经网络 |
+| LLM 内的 embedding 层 | **是** | `(vocab_size, d_model)` 参数矩阵，按 id 查行；等价于 one-hot @ 矩阵，参数由梯度训练，属于网络的一层 |
+| 独立的 embedding 模型（BGE、text-embedding-3） | 是 | 一个完整编码器网络，输出句子/文档向量，与 LLM 内部 embedding 层不是一回事 |
+
+分工与约束：
+
+```text
+分词器：文本 ↔ token id（算法 + 词表，不可训练）
+embedding 层：token id ↔ 向量（可训练参数层）
+attention：向量 ↔ 向量（可训练参数层）
+```
+
+- 分词器词表大小决定 embedding 行数；embedding 的 `d_model` 必须等于 attention 的输入维，否则形状报错；
+- 即使形状相同，跨模型混用分词器/embedding/attention 也会破坏“id 语义 → 向量空间 → 注意力模式”的绑定关系，可能不报错但输出是垃圾（静默失败）；
+- embedding 层和 LM head 常做 weight tying，两者形状都是 `(vocab_size, d_model)`。
+
+- 相关：[`attention_scratch.py`](attention_scratch.py)、[`README.md`](README.md)
+

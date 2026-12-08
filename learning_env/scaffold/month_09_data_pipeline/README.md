@@ -1,5 +1,7 @@
 # Month 09 脚手架 · 可复现数据管线
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：tokenizer、配比、去重、内容哈希划分、packing、污染检查、成本估算。
+
 > 对应任务卡：`../../monthly_tasks/month_09_data_pipeline.md`。
 > 完整参考实现 + 练习，不是 TODO 桩。
 

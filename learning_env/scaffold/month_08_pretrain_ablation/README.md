@@ -1,5 +1,7 @@
 # Month 08 脚手架 · 小规模预训练与消融闭环
 
+> 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：可证伪假设、baseline 复现、GPT 结构、eval 冻结、token 预算、可复现性。
+
 > 对应任务卡：`../../monthly_tasks/month_08_pretrain_baseline.md`（Month 08—15 共用本脚手架）。
 > 这是**完整可运行的参考实现**，不是 TODO 桩：tiny 配置在 CPU/单卡秒级跑通，
 > 100M 配置给你一个真实训练的起点。你要做的是设计消融、控制变量、解释结果。
