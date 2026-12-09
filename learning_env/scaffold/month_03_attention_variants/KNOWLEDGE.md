@@ -59,15 +59,13 @@ Wv: (d_model, 1*dk)   # 只有 1 个 value head
 
 计算变成：
 
-```text
-Q_1..Q_H 各自不同
-K, V 只有一份，被所有 query head 共用
+$Q_1,\dots,Q_H$ 各自不同；$K,V$ 只有一份，被所有 query head 共用。每个头 $h$：
 
-每个头 h：
-  S_h = Q_h @ K^T / sqrt(dk)
-  A_h = softmax(S_h)
-  O_h = A_h @ V
-```
+$$
+S_h=\frac{Q_hK^\top}{\sqrt{d_k}},\qquad
+A_h=\operatorname{softmax}(S_h),\qquad
+O_h=A_hV
+$$
 
 可以理解为：**K/V 是一块共享的“记忆”，Q 是 H 个不同的“查询视角”**。每个头仍能学到不同的注意力模式，因为它们用的是不同的 Q；但它们查的是同一份 K、读的是同一份 V。
 
@@ -96,11 +94,12 @@ KV head:        0     |    1    |     2     | ...
 
 即 query head `h` 使用 KV head：
 
-```text
-g = h // r = h // (H / G)
-S_h = Q_h @ K_g^T / sqrt(dk)
-O_h = A_h @ V_g
-```
+$$
+g=\left\lfloor\frac{h}{r}\right\rfloor
+=\left\lfloor\frac{h}{H/G}\right\rfloor,\qquad
+S_h=\frac{Q_hK_g^\top}{\sqrt{d_k}},\qquad
+O_h=A_hV_g
+$$
 
 实现上常写一个 `repeat_kv`：
 
@@ -133,24 +132,30 @@ GQA = 两者之间的连续谱
 
 参数量（只算 attention 的四个投影）：
 
-```text
-Wq: d_model * H * dk       = d_model^2
-Wk: d_model * G * dk       = d_model^2 * G/H
-Wv: d_model * G * dk       = d_model^2 * G/H
-Wo: d_model * d_model      = d_model^2
+$$
+\begin{aligned}
+W_q &: d_{\text{model}}\cdot H\cdot d_k = d_{\text{model}}^2\\
+W_k &: d_{\text{model}}\cdot G\cdot d_k = d_{\text{model}}^2\cdot\frac{G}{H}\\
+W_v &: d_{\text{model}}\cdot G\cdot d_k = d_{\text{model}}^2\cdot\frac{G}{H}\\
+W_o &: d_{\text{model}}\cdot d_{\text{model}} = d_{\text{model}}^2
+\end{aligned}
+$$
 
-合计 ≈ 2*d_model^2 + 2*d_model^2 * (G/H)
-```
+合计：
 
-- MHA（G=H）：`4*d_model^2`
-- MQA（G=1）：`2*d_model^2 + 2*d_model^2/H`
+$$
+2d_{\text{model}}^2+2d_{\text{model}}^2\cdot\frac{G}{H}
+$$
+
+- MHA（G=H）：$4d_{\text{model}}^2$
+- MQA（G=1）：$2d_{\text{model}}^2+2d_{\text{model}}^2/H$
 - GQA：介于两者之间
 
 KV cache（每层每 token）：
 
-```text
-2 * G * dk * dtype_bytes
-```
+$$
+2\cdot G\cdot d_k\cdot\text{dtype\_bytes}
+$$
 
 相对 MHA 的比例就是 `G/H`。Llama-3-8B：`H=32, G=8, r=4`，cache 降到 1/4。
 
@@ -174,9 +179,10 @@ KV cache（每层每 token）：
 
 推理时只缓存会被后续 token 重复读取的 K/V：
 
-```text
-cache_per_token_bytes = 2 * n_kv_heads * head_dim * n_layers * dtype_bytes
-```
+$$
+\text{cache\_per\_token\_bytes}
+=2\cdot n_{\text{kv\_heads}}\cdot d_k\cdot n_{\text{layers}}\cdot\text{dtype\_bytes}
+$$
 
 - `2`：K 和 V 两份；
 - `n_kv_heads * head_dim`：每层每 token 的 K（或 V）元素数；
@@ -185,11 +191,15 @@ cache_per_token_bytes = 2 * n_kv_heads * head_dim * n_layers * dtype_bytes
 
 手算 Llama-3-8B（`n_kv_heads=8, head_dim=128, n_layers=32, fp16`）：
 
-```text
-2 * 8 * 128 = 2048 elements/layer/token
-2048 * 32 * 2 = 131072 bytes = 128 KiB/token
-8192 tokens * 128 KiB = 1 GiB
-```
+$$
+2\times8\times128=2048\ \text{elements/layer/token}
+$$
+$$
+2048\times32\times2=131072\ \text{bytes}=128\ \text{KiB/token}
+$$
+$$
+8192\ \text{tokens}\times128\ \text{KiB}=1\ \text{GiB}
+$$
 
 **Q 不缓存**：第 t 步只需要当前 token 的 Q，过去位置的 Q 不会再被读；K/V 会被之后每个 token 重复读取。详见 [`QA.md`](QA.md) Q5。
 
@@ -197,19 +207,22 @@ cache_per_token_bytes = 2 * n_kv_heads * head_dim * n_layers * dtype_bytes
 
 MLA（Multi-head Latent Attention，多头潜在注意力） 不保存完整 K/V，而是保存一个共享 latent 加一个解耦位置 key：
 
-```text
-c_kv  = X W_DKV          # (d_model -> d_c)，所有头共享，缓存它
-K_C   = c_kv W_UK        # (d_c -> H*dk)，再按头切
-V_C   = c_kv W_UV        # (d_c -> H*dk)
-K_R   = RoPE(X W_KR)     # (d_model -> d_rope)，所有头共享
-Q_C/Q_R 由低秩 query 上投影得到
-```
+$$
+\begin{aligned}
+c_{\text{kv}} &= XW_{\text{DKV}} &&(d_{\text{model}}\to d_c)\\
+K_C &= c_{\text{kv}}W_{\text{UK}} &&(d_c\to H d_k)\\
+V_C &= c_{\text{kv}}W_{\text{UV}} &&(d_c\to H d_k)\\
+K_R &= \operatorname{RoPE}\left(XW_{\text{KR}}\right) &&(d_{\text{model}}\to d_{\text{rope}})
+\end{aligned}
+$$
+
+$Q_C/Q_R$ 由低秩 query 上投影得到。
 
 cache 公式：
 
-```text
-cache_per_token_bytes = (d_c + d_rope) * n_layers * dtype_bytes
-```
+$$
+\text{cache\_per\_token\_bytes}=(d_c+d_{\text{rope}})\cdot n_{\text{layers}}\cdot\text{dtype\_bytes}
+$$
 
 DeepSeek-V2：`d_c=512`、`d_rope=64`，每 token 每层 576 个元素；官方报告相对 DeepSeek 67B 的 KV cache 减少 93.3%。
 
@@ -228,18 +241,26 @@ MLA 的“省”来自缓存 `c_kv + K_R`，不是去掉 Q；Q 只是也做了�
 
 RoPE（Rotary Position Embedding，旋转位置编码） 把每个位置的 Q/K 按位置角旋转，使点积只依赖相对距离：
 
-```text
-对 dk 维向量按相邻对 (x_{2i}, x_{2i+1}) 旋转：
-[x']   [cos(mθ_i)  -sin(mθ_i)] [x]
-[y'] = [sin(mθ_i)   cos(mθ_i)] [y]
-θ_i = base^(-2i/dk)
-```
+对 $d_k$ 维向量按相邻对 $(x_{2i},x_{2i+1})$ 旋转：
+
+$$
+\begin{aligned}
+\begin{bmatrix}x'\\y'\end{bmatrix}
+&=
+\begin{bmatrix}
+\cos(m\theta_i) & -\sin(m\theta_i)\\
+\sin(m\theta_i) & \cos(m\theta_i)
+\end{bmatrix}
+\begin{bmatrix}x\\y\end{bmatrix}\\
+\theta_i &= \text{base}^{-2i/d_k}
+\end{aligned}
+$$
 
 关键性质：
 
-```text
-q_m · k_n = f(m - n)
-```
+$$
+q_m\cdot k_n=f(m-n)
+$$
 
 即注意力分数只取决于相对位置 `m-n`，与绝对位置无关。这带来长度外推的潜力，但训练长度之外仍会退化。
 

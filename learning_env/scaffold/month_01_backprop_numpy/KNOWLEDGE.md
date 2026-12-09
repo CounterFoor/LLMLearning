@@ -22,10 +22,12 @@
 
 神经网络就是一张**有向无环计算图**：每个节点是一个张量，每条边是一个可微算子。反向传播不是新公式，而是链式法则在计算图上的一次反向遍历：
 
-```text
-forward:  x → z1 → a1 → z2 → L
-backward: dL/dx = dL/dz2 · dz2/da1 · da1/dz1 · dz1/dx
-```
+forward：$x\to z_1\to a_1\to z_2\to L$。backward 用链式法则：
+
+$$
+\frac{dL}{dx}
+=\frac{dL}{dz_2}\cdot\frac{dz_2}{da_1}\cdot\frac{da_1}{dz_1}\cdot\frac{dz_1}{dx}
+$$
 
 关键习惯：
 
@@ -55,17 +57,21 @@ z2 = a1 @ W2 + b2  (N, C)
 
 设 batch 为 `N`。两种常见写法：
 
-```text
-mean: L = (1/N) Σ_i ℓ_i      → dL/dz2 自带 1/N
-sum:  L = Σ_i ℓ_i            → dL/dz2 不带 1/N
-```
+$$
+\text{mean}:\ L=\frac{1}{N}\sum_{i=1}^{N}\ell_i,\qquad
+\text{sum}:\ L=\sum_{i=1}^{N}\ell_i
+$$
 
 任务卡里的实现用 **mean**，所以反向第一步就有 `1/N`：
 
-```text
-BCE（Binary Cross-Entropy，二元交叉熵） + sigmoid:  dz2 = (p - y) / N          # p = sigmoid(z2)
-MSE（Mean Squared Error，均方误差）:            dz2 = 2 * (z2 - y) / N
-```
+BCE（Binary Cross-Entropy，二元交叉熵）与 MSE（Mean Squared Error，均方误差）的 logit 梯度：
+
+$$
+\text{BCE}+\text{sigmoid}:\quad dz_2=\frac{p-y}{N},\qquad p=\sigma(z_2)
+$$
+$$
+\text{MSE}:\quad dz_2=\frac{2(z_2-y)}{N}
+$$
 
 最常见的 bug：前向用 mean，反向忘了 `1/N`（梯度大 N 倍）；或者前向用 sum，反向又除了 `N`（梯度小 N 倍）。**前向和反向必须用同一套约定**。
 
@@ -73,14 +79,16 @@ MSE（Mean Squared Error，均方误差）:            dz2 = 2 * (z2 - y) / N
 
 以 `z2 = a1 @ W2 + b2`、loss 对 `z2` 的梯度为 `dz2` 为例：
 
-```text
-dW2 = a1ᵀ @ dz2          (H, C)
-db2 = sum(dz2, axis=0)   (C,)
-da1 = dz2 @ W2ᵀ          (N, H)
-dz1 = da1 * (z1 > 0)     (N, H)   # ReLU 门控
-dW1 = Xᵀ @ dz1           (D, H)
-db1 = sum(dz1, axis=0)   (H,)
-```
+$$
+\begin{aligned}
+dW_2 &= a_1^\top\,dz_2 &&(H,C)\\
+db_2 &= \sum_{n=1}^{N} dz_2[n] &&(C,)\\
+da_1 &= dz_2\,W_2^\top &&(N,H)\\
+dz_1 &= da_1\odot\mathbf{1}[z_1>0] &&(N,H)\\
+dW_1 &= X^\top\,dz_1 &&(D,H)\\
+db_1 &= \sum_{n=1}^{N} dz_1[n] &&(H,)
+\end{aligned}
+$$
 
 为什么是 `a1ᵀ @ dz2`：`W2[h,c]` 参与了所有样本的第 `c` 个输出，所以它的梯度要把 `N` 个样本的贡献加起来；矩阵写法就是 `(H,N) @ (N,C)`。
 
@@ -90,16 +98,18 @@ ReLU 的局部导数是 0/1 门：`z1 > 0` 处梯度通过，否则截断。**�
 
 解析梯度容易写错，用**中心差分**独立验证：
 
-```text
-g_num[i] = (L(θ + ε e_i) - L(θ - ε e_i)) / (2ε),   ε ≈ 1e-6
-```
+$$
+g_{\text{num}}[i]=\frac{L(\theta+\varepsilon e_i)-L(\theta-\varepsilon e_i)}{2\varepsilon},
+\qquad \varepsilon\approx10^{-6}
+$$
 
 - 前向差分 `(L(θ+ε)-L(θ))/ε` 误差是 O(ε)；中心差分是 O(ε²)，更准。
 - 相对误差：
 
-```text
-rel = |g_num - g_ana| / max(|g_num| + |g_ana|, 1e-8)
-```
+$$
+\text{rel}=\frac{\lvert g_{\text{num}}-g_{\text{ana}}\rvert}
+{\max\left(\lvert g_{\text{num}}\rvert+\lvert g_{\text{ana}}\rvert,\ 10^{-8}\right)}
+$$
 
 - 经验阈值：`rel < 1e-4` 认为通过；`~1e-7` 及以下通常是浮点噪声。
 - 如果误差在 `1e-2` 量级，先查 `1/N` 和 ReLU 门控，再查形状/广播。

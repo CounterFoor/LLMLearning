@@ -29,15 +29,16 @@ SFT 是后训练的第一步；偏好优化通常接在 SFT 之后。没有 SFT 
 
 Bradley-Terry 模型假设回答的偏好由隐式奖励差决定：
 
-```text
-P(y_w ≻ y_l | x) = σ(r(x, y_w) - r(x, y_l))
-```
+$$
+P(y_w\succ y_l\mid x)=\sigma\left(r(x,y_w)-r(x,y_l)\right)
+$$
 
 RLHF（Reinforcement Learning from Human Feedback，基于人类反馈的强化学习） 的优化目标：
 
-```text
-max_π  E_{x~D, y~π(·|x)}[ r(x,y) ]  -  β · D_KL( π(·|x) ‖ π_ref(·|x) )
-```
+$$
+\max_{\pi}\ \mathbb{E}_{x\sim\mathcal{D},\,y\sim\pi(\cdot\mid x)}\left[r(x,y)\right]
+-\beta\,D_{\mathrm{KL}}\left(\pi(\cdot\mid x)\,\|\,\pi_{\text{ref}}(\cdot\mid x)\right)
+$$
 
 - 第一项：让策略输出奖励高的回答；
 - 第二项：别离参考策略 `π_ref` 太远，防止 reward hacking 和语言退化；
@@ -45,15 +46,16 @@ max_π  E_{x~D, y~π(·|x)}[ r(x,y) ]  -  β · D_KL( π(·|x) ‖ π_ref(·|x) 
 
 该目标的最优策略有闭式解：
 
-```text
-π*(y|x) = (1/Z(x)) · π_ref(y|x) · exp( r(x,y) / β )
-```
+$$
+\pi^*(y\mid x)=\frac{1}{Z(x)}\,\pi_{\text{ref}}(y\mid x)\,
+\exp\left(\frac{r(x,y)}{\beta}\right)
+$$
 
 反解出奖励：
 
-```text
-r(x,y) = β · log( π*(y|x) / π_ref(y|x) ) + β · log Z(x)
-```
+$$
+r(x,y)=\beta\log\frac{\pi^*(y\mid x)}{\pi_{\text{ref}}(y\mid x)}+\beta\log Z(x)
+$$
 
 `Z(x)` 只与 prompt 有关，在偏好差的比较中会抵消——这正是 DPO（Direct Preference Optimization，直接偏好优化） 能绕开显式 reward model 的关键。
 
@@ -64,11 +66,17 @@ r(x,y) = β · log( π*(y|x) / π_ref(y|x) ) + β · log Z(x)
 3. 从 `π*` 反解奖励 `r(x,y) = β log(π*/π_ref) + β log Z(x)`。
 4. 代回 Bradley-Terry，`Z(x)` 抵消，得到只含策略的损失：
 
-```text
-L_DPO = - E_{(x,y_w,y_l)} log σ(
-    β [ log π(y_w|x)/π_ref(y_w|x) - log π(y_l|x)/π_ref(y_l|x) ]
-)
-```
+$$
+L_{\text{DPO}}
+=-\mathbb{E}_{(x,y_w,y_l)}\left[
+\log\sigma\left(
+\beta\left[
+\log\frac{\pi(y_w\mid x)}{\pi_{\text{ref}}(y_w\mid x)}
+-\log\frac{\pi(y_l\mid x)}{\pi_{\text{ref}}(y_l\mid x)}
+\right]
+\right)
+\right]
+$$
 
 实现要点：
 
@@ -80,10 +88,17 @@ L_DPO = - E_{(x,y_w,y_l)} log σ(
 
 PPO（Proximal Policy Optimization，近端策略优化） 是 on-policy 策略梯度：
 
-```text
-ratio = π_θ(a|s) / π_old(a|s)
-L_clip = - E[ min( ratio·A, clip(ratio, 1-ε, 1+ε)·A ) ]
-```
+$$
+\text{ratio}=\frac{\pi_\theta(a\mid s)}{\pi_{\text{old}}(a\mid s)}
+$$
+$$
+L_{\text{clip}}=-\mathbb{E}\left[
+\min\left(
+\text{ratio}\cdot A,\;
+\operatorname{clip}(\text{ratio},1-\varepsilon,1+\varepsilon)\cdot A
+\right)
+\right]
+$$
 
 四个模型：
 
@@ -100,13 +115,18 @@ L_clip = - E[ min( ratio·A, clip(ratio, 1-ε, 1+ε)·A ) ]
 
 GRPO（Group Relative Policy Optimization，组相对策略优化） 去掉 critic，用**同一 prompt 的一组采样**估计 baseline：
 
-```text
-对每个 prompt 采样 G 个回答，奖励 r_1..r_G
-A_i = (r_i - mean(r)) / std(r)          # 组内标准化
-ratio_i = π_θ(y_i|x) / π_old(y_i|x)
-L = -1/G Σ_i min(ratio_i·A_i, clip(ratio_i,1-ε,1+ε)·A_i)
-    + β · KL(π_θ ‖ π_ref)
-```
+对每个 prompt 采样 $G$ 个回答，奖励 $r_1,\dots,r_G$：
+
+$$
+A_i=\frac{r_i-\operatorname{mean}(r)}{\operatorname{std}(r)},\qquad
+\text{ratio}_i=\frac{\pi_\theta(y_i\mid x)}{\pi_{\text{old}}(y_i\mid x)}
+$$
+$$
+L=-\frac{1}{G}\sum_{i=1}^{G}
+\min\left(\text{ratio}_i A_i,\;
+\operatorname{clip}(\text{ratio}_i,1-\varepsilon,1+\varepsilon)A_i\right)
++\beta\,D_{\mathrm{KL}}\left(\pi_\theta\,\|\,\pi_{\text{ref}}\right)
+$$
 
 - **不需要 value model**：组均值就是 baseline，组内标准差做尺度归一化。
 - `G` 越大，advantage 估计方差越小，但采样成本线性增长；任务卡要求对比 `G=2/4/32` 的收敛步数与方差。

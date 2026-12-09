@@ -7,7 +7,7 @@
 
 ### Q1. `attention_scratch.py` 的 TODO 要做什么？
 
-**A.** 实现 `MultiHeadAttention.forward`：Q/K/V、分头、`QKᵀ/√dk`、causal mask、softmax、`attn @ V`、拼接、`Wo`。`__init__` 的投影矩阵和位置编码已给好；`reference_attention.py` 是参考实现，不要改。
+**A.** 实现 `MultiHeadAttention.forward`：Q/K/V、分头、$QK^\top/\sqrt{d_k}$、causal mask、softmax、`attn @ V`、拼接、`Wo`。`__init__` 的投影矩阵和位置编码已给好；`reference_attention.py` 是参考实现，不要改。
 
 - 相关：[`attention_scratch.py`](attention_scratch.py)
 
@@ -15,15 +15,17 @@
 
 **A.**
 
-```text
-dWo = concatᵀ dY
-dconcat = dY Woᵀ
-dO = dconcat（按 head 切片）
-dA = dO Vᵀ；dV = Aᵀ dO
-dS = A ⊙ (dA − row_sum(dA ⊙ A)) / √dk
-dQ = dS K；dK = dSᵀ Q
-dWq = Xᵀ dQ；dWk = Xᵀ dK；dWv = Xᵀ dV
-```
+$$
+\begin{aligned}
+dW_o &= \text{concat}^\top dY\\
+d\text{concat} &= dY\,W_o^\top\\
+dO_h &= d\text{concat}_h \quad(\text{head slice})\\
+dA &= dO\,V^\top,\qquad dV=A^\top dO\\
+dS &= \frac{A\odot\left(dA-\operatorname{rowsum}(dA\odot A)\right)}{\sqrt{d_k}}\\
+dQ &= dS\,K,\qquad dK=dS^\top Q\\
+dW_q &= X^\top dQ,\quad dW_k=X^\top dK,\quad dW_v=X^\top dV
+\end{aligned}
+$$
 
 两个易错点：softmax 雅可比不是逐元素乘；causal mask 位置的 `dS` 要置零。用 [`backward_lab.py`](backward_lab.py) 的 `--check` 验证。
 
@@ -44,7 +46,7 @@ dWq = Xᵀ dQ；dWk = Xᵀ dK；dWv = Xᵀ dV
 
 ### Q5. 为什么 V 不需要加位置编码？
 
-**A.** 注意力输出是 `out = softmax(QKᵀ/√dk) @ V`：
+**A.** 注意力输出是 $out=\operatorname{softmax}\left(QK^\top/\sqrt{d_k}\right)V$：
 
 - Q、K 决定“谁看谁”，位置信息必须进入 Q/K，注意力分数才会对顺序敏感；
 - V 只是被加权聚合的**内容**，不参与权重计算。给 V 加位置编码会把位置混进输出内容，而不是只影响“看哪里”；权重均匀时输出还会带绝对位置偏移。
@@ -210,15 +212,16 @@ out = out_h.transpose(0, 2, 1, 3).reshape(B, T, self.n_heads * self.dk) @ self.W
 
 **A.** 对应公式：
 
-```text
-head_i = softmax(Q_i K_iᵀ / √dk) V_i
-MultiHead = Concat(head_1, …, head_H) W_O
-```
+$$
+\text{head}_i=\operatorname{softmax}\left(Q_iK_i^\top/\sqrt{d_k}\right)V_i,
+\qquad
+\text{MultiHead}=\operatorname{Concat}\left(\text{head}_1,\dots,\text{head}_H\right)W_O
+$$
 
 顺序：
 
 1. Q/K/V 投影并分头；
-2. `scores = QKᵀ/√dk`；
+2. $\text{scores}=QK^\top/\sqrt{d_k}$；
 3. mask + softmax → `attn`；
 4. **`out_h = attn @ V`**：每个头对 V 做加权求和，形状 `(B,H,T,dk)`；
 5. 拼接所有头 → `(B,T,H*dk)`；
@@ -291,11 +294,11 @@ B, T, _ = X.shape   # X: (B, T, d_model)
 
 **A.** Q/K/V 是输入 X 乘上**可学习投影矩阵**得到的，不是固定数据：
 
-```text
-Q = X @ Wq + pos
-K = X @ Wk + pos
-V = X @ Wv
-```
+$$
+Q=XW_q+P_{\text{pos}},\qquad
+K=XW_k+P_{\text{pos}},\qquad
+V=XW_v
+$$
 
 - `Wq/Wk/Wv/Wo` 形状都是 `(d_model, d_model)`，是训练出来的参数；脚手架的 `__init__` 只是随机初始化，供对齐测试用；
 - 三者是同一个 X 的三种角色：Query（找什么）、Key（有什么）、Value（给什么）；
@@ -305,11 +308,11 @@ V = X @ Wv
 
 **Attention 公式**：
 
-```text
-Attention(Q,K,V) = softmax(Q Kᵀ / √dk) V
-```
+$$
+\operatorname{Attention}(Q,K,V)=\operatorname{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+$$
 
-`√dk` 缩放防止点积方差随维度变大、softmax 饱和；causal mask 在 softmax 前把未来位置设为 `-1e9`；`attn @ V` 按权重聚合内容。
+$\sqrt{d_k}$ 缩放防止点积方差随维度变大、softmax 饱和；causal mask 在 softmax 前把未来位置设为 `-1e9`；`attn @ V` 按权重聚合内容。
 
 **NumPy 转置**：
 
@@ -387,9 +390,9 @@ decode 每步只算一个新 token，但要读取全部历史 K/V，所以通常
 
 数学上，语言模型把序列概率分解为：
 
-```text
-p(x_1, ..., x_N) = ∏_{t=1}^N p(x_t | x_<t)
-```
+$$
+p(x_1,\dots,x_N)=\prod_{t=1}^{N}p(x_t\mid x_{<t})
+$$
 
 - **auto**：用模型自己上一步生成的 `x_t` 作为下一步输入；
 - **regressive**：递推，把输出反馈回输入；
@@ -453,25 +456,27 @@ prefill(prompt) → 采样第 1 个输出 token
 
 第 t 步的注意力：
 
-```text
-q_t = h_t Wq
-scores = q_t K_{1:t}ᵀ / √d
-out_t = softmax(scores) V_{1:t}
-```
+$$
+q_t=h_tW_q,\qquad
+s_{t,i}=\frac{q_t k_i^\top}{\sqrt{d}},\qquad
+o_t=\operatorname{softmax}\left(s_{t,1:t}\right)V_{1:t}
+$$
 
 - 当前 token 只产生一个 `q_t`；
 - 但 softmax 要对**所有历史位置** `1..t` 打分，所以必须读取每层缓存的 `K_{1:t}` 和 `V_{1:t}`；
 - 这些 K/V 不重新计算，直接从 KV cache 读；每层都有自己的一份；
-- 没有 cache 就要每步重算整个前缀的 K/V，复杂度从 `O(T)` 读放大到 `O(T²)` 计算。
+- 没有 cache 就要每步重算整个前缀的 K/V，复杂度从 $O(T)$ 读放大到 $O(T^2)$ 计算。
 
 每步读取量近似：
 
-```text
-KV bytes/step ≈ Σ_l 2 * n_kv_heads * d_k * t * dtype_bytes
-weights bytes/step ≈ 参数量 * dtype_bytes
-```
+$$
+\text{KV bytes/step}\approx\sum_{l=1}^{L}2\,n_{\text{kv\_heads}}\,d_k\,t\,\text{dtype\_bytes}
+$$
+$$
+\text{weights bytes/step}\approx N_{\text{params}}\,\text{dtype\_bytes}
+$$
 
-decode 的矩阵乘是“瘦”的（`1×d` 乘 `d×d`），算术强度低，主要时间花在从 HBM 搬 weights 和 KV，所以叫 **memory-bandwidth bound**。t 越大，KV 占比越高；这就是 GQA/MQA/MLA 和长上下文优化的核心。MLA 读的是压缩 latent + 解耦 RoPE key，不是每头完整的 K/V，但语义上仍覆盖全部历史位置。
+decode 的矩阵乘是“瘦”的（$1\times d$ 乘 $d\times d$），算术强度低，主要时间花在从 HBM 搬 weights 和 KV，所以叫 **memory-bandwidth bound**。$t$ 越大，KV 占比越高；这就是 GQA/MQA/MLA 和长上下文优化的核心。MLA 读的是压缩 latent + 解耦 RoPE key，不是每头完整的 K/V，但语义上仍覆盖全部历史位置。
 
 #### 3. Agent 只输入系统提示词，也要 decode 吗
 
@@ -552,7 +557,7 @@ chunk 2: 算自己的 Q/K/V，chunk 内 causal + 读 chunk 1 的 K/V cache
 | MHA 分头 | 特征维 `d_model → H × dk` | 各 head 并行 | 多个表示子空间 |
 | chunked prefill | 序列/token 维 `T → chunks` | chunk 之间按因果顺序推进，chunk 内并行 | 调度、显存上界、延迟 |
 | context parallel | 序列维切到多卡 | 多卡并行 + 注意力通信 | 超长上下文 |
-| FlashAttention 分块 | `T×T` 分数矩阵分块 | 核内 tiling | 省 HBM 读写 |
+| FlashAttention 分块 | $T\times T$ 分数矩阵分块 | 核内 tiling | 省 HBM 读写 |
 
 MHA 的每个 head 仍然看**全部 T 个 token**；chunked prefill 的每个 chunk 是**部分 query 位置**，但仍然用全部 head。不要把它们混为一谈。
 
@@ -560,10 +565,13 @@ MHA 的每个 head 仍然看**全部 T 个 token**；chunked prefill 的每个 c
 
 注意力输出是“对允许位置的加权平均”：
 
-```text
-α_{t,i} = exp(q_t · k_i / √d) / Σ_{j=1..t} exp(q_t · k_j / √d)
-o_t     = Σ_{i=1..t} α_{t,i} v_i
-```
+$$
+\alpha_{t,i}=
+\frac{\exp\left(q_t\cdot k_i/\sqrt{d}\right)}
+{\sum_{j=1}^{t}\exp\left(q_t\cdot k_j/\sqrt{d}\right)},
+\qquad
+o_t=\sum_{i=1}^{t}\alpha_{t,i}v_i
+$$
 
 - 分母要对**所有** `j <= t` 求和，分子要对每个 `i <= t` 算 `q_t · k_i`；
 - 不先算每个历史位置的分数，就不知道该给谁多少权重，也无法归一化；
@@ -647,40 +655,45 @@ decode:   第 1 个 token → logits → 采样 → 第 2 个 token → ...
 
 **A.** 先看标准 attention 的问题：
 
-```text
-S = Q Kᵀ          # (T,T)，写到 HBM
-P = softmax(S)    # (T,T)，读写 HBM
-O = P V           # 再读 P
-```
+$$
+S=QK^\top,\qquad
+P=\operatorname{softmax}(S),\qquad
+O=PV
+$$
 
-`S`、`P` 都是 `T×T`，长序列下显存 O(T²)，而且反复读写 HBM，带宽成为瓶颈。
+$S$、$P$ 都是 $T\times T$，长序列下显存 $O(T^2)$，而且反复读写 HBM，带宽成为瓶颈。
 
 FlashAttention 的做法：
 
-1. 把 Q 按行切成 `Br` 大小的 block，K/V 按列切成 `Bc` 大小的 block；
-2. 每个 Q block 与所有 K/V block 在 **SRAM** 里计算 `S_block = Q_block K_blockᵀ`；
-3. 用 **online softmax** 增量更新每行的最大值 `m`、归一化和 `l`、输出累加器 `O`；
-4. 永远不把完整的 `T×T` 的 `S/P` 写回 HBM，只写最终 `O (T×d)` 和每行的 `m/l`。
+1. 把 Q 按行切成 $B_r$ 大小的 block，K/V 按列切成 $B_c$ 大小的 block；
+2. 每个 Q block 与所有 K/V block 在 **SRAM** 里计算 $S_{\text{block}}=Q_{\text{block}}K_{\text{block}}^\top$；
+3. 用 **online softmax** 增量更新每行的最大值 $m$、归一化和 $\ell$、输出累加器 $O$；
+4. 永远不把完整的 $T\times T$ 的 $S/P$ 写回 HBM，只写最终 $O\ (T\times d)$ 和每行的 $m/\ell$。
 
 online softmax 的核心：
 
-```text
-m_new = max(m_old, rowmax(S_block))
-l_new = exp(m_old - m_new) * l_old + sum(exp(S_block - m_new))
-O_new = exp(m_old - m_new) * O_old + exp(S_block - m_new) @ V_block
-# 全部 block 处理完后 O = O / l
-```
+$$
+\begin{aligned}
+m_{\text{new}} &= \max\left(m_{\text{old}},\ \operatorname{rowmax}(S_{\text{block}})\right)\\
+\ell_{\text{new}} &= e^{m_{\text{old}}-m_{\text{new}}}\,\ell_{\text{old}}
++\sum\exp\left(S_{\text{block}}-m_{\text{new}}\right)\\
+O_{\text{new}} &= e^{m_{\text{old}}-m_{\text{new}}}\,O_{\text{old}}
++\exp\left(S_{\text{block}}-m_{\text{new}}\right)V_{\text{block}}
+\end{aligned}
+$$
+
+全部 block 处理完后 $O=O/\ell$。
 
 **核内 tiling**：这些 block 循环发生在**一个融合 CUDA kernel 内部**，block 数据放在 shared memory/寄存器里，不经过 HBM，也不是启动多个 kernel、更不是把序列分到多张卡。它是“按存储层次分块计算”。
 
 省 HBM 的原因：
 
-- 标准实现要把 `T×T` 的 S/P 写出去再读回来，HBM 流量与 `T²` 成正比；
+- 标准实现要把 $T\times T$ 的 $S/P$ 写出去再读回来，HBM 流量与 $T^2$ 成正比；
 - FlashAttention 只让 Q/K/V/O 进出 HBM，S/P 的 block 留在片上；
-- 论文给出的 HBM 访问量约为 `O(T² d² / M)`（M 是 SRAM 大小），标准实现是 `O(T² + Td)`；常见 d 和 SRAM 下显著更少；
-- 显存从 `O(T²)` 降到 `O(T)`。
+- 论文给出的 HBM 访问量约为 $O(T^2d^2/M)$（$M$ 是 SRAM 大小），标准实现是 $O(T^2+Td)$；常见 $d$ 和 SRAM 下显著更少；
+- 显存从 $O(T^2)$ 降到 $O(T)$。
 
-注意：**FLOPs 不变**，仍然是 `O(T²d)`；FlashAttention 优化的是 memory I/O，不是计算量。causal 场景还会跳过完全被 mask 的 block，顺带省掉约一半计算。
+注意：**FLOPs 不变**，仍然是 $O(T^2d)$；FlashAttention 优化的是 memory I/O，不是计算量。causal 场景还会跳过完全被 mask 的 block，顺带省掉约一半计算。
 
 和 chunked prefill 的区别：chunked prefill 是**调度层**按 token 切序列；FlashAttention tiling 是**kernel 层**按矩阵块切计算；两者可以同时用。
 
@@ -690,25 +703,27 @@ O_new = exp(m_old - m_new) * O_old + exp(S_block - m_new) @ V_block
 
 **A.** logits 是 LM head 的输出，softmax 之前的**未归一化分数**：
 
-```text
-h_t      = Transformer 最后一个 block 在位置 t 的 hidden state   (d_model,)
-logits_t = h_t @ W_lm (+ b)                                      (vocab,)
-p_t      = softmax(logits_t / temperature)                       (vocab,)
-```
+$$
+h_t\in\mathbb{R}^{d_{\text{model}}},\qquad
+\operatorname{logits}_t=h_tW_{\text{lm}}+b\in\mathbb{R}^{|V|},\qquad
+p_t=\operatorname{softmax}\left(\operatorname{logits}_t/\tau\right)
+$$
+
+其中 $\tau$ 是 temperature。
 
 - 词表里每个 token 对应一个 logit；数值可正可负、可大可小，不满足概率归一化；
 - softmax 后才变成概率分布；temperature、top-k、top-p 都在这个阶段作用；
 - 对位置 `t` 的 logits，训练目标是预测 `x_{t+1}`；所以 logits 是“下一个 token 的分数”；
 - prefill 会算出所有位置 `t=1..T` 的 hidden state；训练时对所有位置算 cross-entropy；推理时只取最后一个位置 `t=T` 的 logits，用来采样第 1 个输出 token；
-- LM head 常与 token embedding 权重共享（weight tying），此时 `logits = h @ Eᵀ`。
+- LM head 常与 token embedding 权重共享（weight tying），此时 $\text{logits}=hE^\top$。
 
 区分三个东西：
 
 | 名称 | 形状 | 含义 |
 | --- | --- | --- |
-| hidden state | `(d_model,)` | 模型内部表示 |
-| logits | `(vocab,)` | 每个词条的未归一化分数 |
-| probability | `(vocab,)` | softmax 后的分布，和为 1 |
+| hidden state | $d_{\text{model}}$ 维 | 模型内部表示 |
+| logits | $\lvert V\rvert$ 维 | 每个词条的未归一化分数 |
+| probability | $\lvert V\rvert$ 维 | softmax 后的分布，和为 1 |
 
 所以“prefill 给出第一个 token 的 logits”是精确说法；“分布”是 logits 经 softmax 后的结果。
 
@@ -743,4 +758,56 @@ batch serving 中每条序列独立停止：一条遇到 EOS，其他继续，�
 **一句话**：EOS 是词表里的一个 token，可能被采样到；达到上下文上限通常是停止或截断，不会自动清空上下文继续生成。
 
 - 相关：[`../../monthly_tasks/month_06_systems.md`](../../monthly_tasks/month_06_systems.md)、[`../../monthly_tasks/month_09_data_pipeline.md`](../../monthly_tasks/month_09_data_pipeline.md)
+
+### Q24. prefill 之后 decode 是从第 t+1 个 token 开始吗？KV cache 是怎么填充和读取的？
+
+**A.** 大方向对，但有一个 off-by-one：
+
+```text
+prompt = x_1..x_t
+
+prefill:
+  输入 x_1..x_t，一次前向
+  每层算 Q/K/V，causal attention
+  把每层 K/V 写入 cache（长度 t）
+  位置 t 的 logits → 采样 y_1 = 第 t+1 个 token
+
+decode step 1:
+  输入 y_1（1 个 token）
+  算 y_1 的 q/k/v，k/v 追加到 cache（长度 t+1）
+  q_{y1} 对 cache 里 1..t+1 的 K 做点积 → softmax → 加权 V
+  logits → 采样 y_2 = 第 t+2 个 token
+
+decode step 2:
+  输入 y_2，cache 长度 t+2，...
+```
+
+- 第 t+1 个 token 的 **logits 是 prefill 最后一个位置算出来的**；decode 的第一个前向输入是 t+1，输出 t+2；
+- 如果术语上把“从 prefill logits 采样出 t+1”也算进 decode 阶段，那可以说 decode 产出 t+1；但前向计算归属 prefill。
+
+Attention（decode 第 s 步）：
+
+$$
+\text{score}_{s,i}=\frac{q_s\cdot k_i}{\sqrt{d_k}},\quad i=1..s,
+\qquad
+\alpha_{s,i}=\operatorname{softmax}_i\left(\text{score}_{s,i}\right),
+\qquad
+o_s=\sum_{i=1}^{s}\alpha_{s,i}v_i
+$$
+
+- 只有当前 token 的一个 query 行，对**所有历史 key（含当前 token）**打分；
+- 不是所有 token 两两算；过去 query 的输出已经算完，不再需要；
+- prefill 则是 $t$ 个 query 行、下三角 mask，形成一个 $t\times t$ 的分数矩阵；
+- “相关性”是直觉说法，实际是可学习的 scaled dot-product 相似度，不是统计相关系数。
+
+KV cache：
+
+- 每层、每个 KV head 存 $K/V$，形状约 $(B,\,n_{\text{kv\_heads}},\,s,\,d_k)$；
+- 只存 K/V，不存 Q；
+- prefill 分配并写入 prompt 的 K/V（不是“清零初始化”）；
+- decode 每步追加当前 token 的 K/V，并读取全部历史 K/V；所以 decode 是 memory-bandwidth bound。
+
+**一句话**：prefill 处理 prompt 并给出第 t+1 个 token 的 logits；decode 从第 t+1 个 token 作为输入开始，逐步产出 t+2、t+3……每一步只用当前 query 对全部历史 K/V 做注意力。
+
+- 相关：[`../month_03_attention_variants/KNOWLEDGE.md`](../month_03_attention_variants/KNOWLEDGE.md)、[`../../monthly_tasks/month_06_systems.md`](../../monthly_tasks/month_06_systems.md)
 

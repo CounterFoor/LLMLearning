@@ -49,12 +49,14 @@ python plot_grad_norms.py
 
 反向（N 为样本数）：
 
-```text
-dL/dz2 = (sigmoid(z2) - y) / N
-dW2 = a1.T @ dz2          db2 = sum(dz2, axis=0, keepdims=True)
-da1 = dz2 @ W2.T          dz1 = da1 * (z1 > 0)      # ReLU 的门控
-dW1 = X.T @ dz1           db1 = sum(dz1, axis=0, keepdims=True)
-```
+$$
+\begin{aligned}
+\frac{dL}{dz_2} &= \frac{\sigma(z_2)-y}{N}\\
+dW_2 &= a_1^\top dz_2, & db_2 &= \sum_{n=1}^{N} dz_2[n]\\
+da_1 &= dz_2 W_2^\top, & dz_1 &= da_1\odot\mathbf{1}[z_1>0]\\
+dW_1 &= X^\top dz_1, & db_1 &= \sum_{n=1}^{N} dz_1[n]
+\end{aligned}
+$$
 
 ## 为什么这一步练判断力
 

@@ -22,29 +22,31 @@
 
 MoE（Mixture of Experts，混合专家） 把 FFN（Feed-Forward Network，前馈网络） 换成 E 个专家，每个 token 只激活其中 top-k 个：
 
-```text
-总参数 ≈ dense 部分 + E * 单个专家参数
-激活参数 ≈ dense 部分 + k * 单个专家参数
-```
+$$
+N_{\text{total}}\approx N_{\text{dense}}+E\cdot N_{\text{expert}},\qquad
+N_{\text{active}}\approx N_{\text{dense}}+k\cdot N_{\text{expert}}
+$$
 
 例：Mixtral 8×7B 总参数约 46.7B，但每 token 只激活约 12.9B。**显存按总参数算，FLOPs（Floating Point Operations，浮点运算次数） 按激活参数算**，这是 MoE 最容易被问混的一点。
 
 训练 FLOPs 的一阶估算：
 
-```text
-FLOPs ≈ 6 * 激活参数 * token 数
-```
+$$
+\text{FLOPs}\approx6\cdot N_{\text{active}}\cdot N_{\text{tokens}}
+$$
 
 系数 6 来自 forward 2ND + backward 4ND。
 
 ## 2. top-k 路由
 
-```text
-logits = X @ W_g              # (B*T, E)
-topk_idx = argmax_k(logits)
-weights = softmax(logits[topk_idx])   # 只在选中的 k 个上归一化
-output = Σ_{i in topk} weights_i * Expert_i(X)
-```
+$$
+\begin{aligned}
+\text{logits} &= XW_g &&(B\cdot T,E)\\
+\text{topk\_idx} &= \operatorname{topk}(\text{logits})\\
+\text{weights} &= \operatorname{softmax}\left(\text{logits}[\text{topk\_idx}]\right)\\
+\text{output} &= \sum_{i\in\text{topk}}\text{weights}_i\cdot\operatorname{Expert}_i(X)
+\end{aligned}
+$$
 
 要点：
 
@@ -58,11 +60,14 @@ output = Σ_{i in topk} weights_i * Expert_i(X)
 
 Switch Transformer 的 aux loss：
 
-```text
-f_i = (1/T) Σ_t 1[token t 选中 expert i]     # 实际分配比例
-P_i = (1/T) Σ_t gate_prob_i(t)                # 平均路由概率
-L_aux = α * E * Σ_i f_i * P_i
-```
+$$
+f_i=\frac{1}{T}\sum_{t=1}^{T}\mathbf{1}[\text{token }t\text{ selects }i],
+\qquad
+P_i=\frac{1}{T}\sum_{t=1}^{T}\text{gate\_prob}_i(t)
+$$
+$$
+L_{\text{aux}}=\alpha E\sum_{i=1}^{E}f_iP_i
+$$
 
 - `f_i` 与 `P_i` 的乘积鼓励两者都均匀；
 - 必须明确 `f_i` 用的是 **top-k 全部 assignment** 还是仅 top-1，定义不一致会导致数值对不上；
@@ -72,9 +77,9 @@ L_aux = α * E * Σ_i f_i * P_i
 
 DeepSeek-V3 的做法：给每个专家一个**不参与梯度**的偏置 `b_i`，加到路由 logits 上：
 
-```text
-logits'_i = logits_i + b_i
-```
+$$
+\text{logits}'_i=\text{logits}_i+b_i
+$$
 
 - 每个训练步根据专家负载更新：过载专家 `b_i -= γ`，欠载专家 `b_i += γ`；
 - 更新方向**不能反**：过载要降低被选中的概率；
@@ -86,9 +91,10 @@ logits'_i = logits_i + b_i
 
 为限制每个专家处理的 token 数：
 
-```text
-capacity = ceil( capacity_factor * (tokens_per_batch / E) )
-```
+$$
+\text{capacity}=\left\lceil\text{capacity\_factor}\cdot
+\frac{N_{\text{tokens per batch}}}{E}\right\rceil
+$$
 
 超过 capacity 的 token 被丢弃（或走残差直通）。`capacity_factor` 越小越省显存/通信，但 drop 越多、质量下降。任务卡要求画 **dropped token 比例 vs capacity** 曲线，理解拐点。
 
@@ -102,9 +108,9 @@ MoE 的专家可以分到不同 GPU（Graphics Processing Unit，图形处理器
 
 理想通信量（每层，单向）：
 
-```text
-bytes ≈ N_tokens * top_k * d_model * dtype_bytes
-```
+$$
+\text{bytes}\approx N_{\text{tokens}}\cdot\text{top\_k}\cdot d_{\text{model}}\cdot\text{dtype\_bytes}
+$$
 
 - 一个完整前向包含 dispatch + combine，约 `2×` 上式；
 - 每 rank 只发往其余 `EP-1` 个 rank，链路带宽按实际拓扑计算；

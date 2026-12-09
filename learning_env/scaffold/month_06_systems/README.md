@@ -28,53 +28,66 @@ python demo.py
 
 ### 1. 训练状态（混合精度 Adam）
 
-```text
-BF16 params 2 B + BF16 grads 2 B + FP32 master 4 B + Adam m 4 B + Adam v 4 B
-= 16 B/param
-```
+$$
+\underbrace{2\text{ B}}_{\text{BF16 params}}
++\underbrace{2\text{ B}}_{\text{BF16 grads}}
++\underbrace{4\text{ B}}_{\text{FP32 master}}
++\underbrace{4\text{ B}}_{\text{Adam }m}
++\underbrace{4\text{ B}}_{\text{Adam }v}
+=16\text{ B/param}
+$$
 
 7B：`16 * 7e9 = 112e9 B = 104.3 GiB`（注意 GiB 与 GB 的换算）。
 
 ZeRO（world size = W）：
 
-```text
-DDP:    params + grads + optimizer
-ZeRO-1: params + grads + optimizer/W
-ZeRO-2: params + (grads + optimizer)/W
-ZeRO-3: (params + grads + optimizer)/W
-```
+$$
+\begin{aligned}
+\text{DDP} &: \text{params}+\text{grads}+\text{optimizer}\\
+\text{ZeRO-1} &: \text{params}+\text{grads}+\text{optimizer}/W\\
+\text{ZeRO-2} &: \text{params}+(\text{grads}+\text{optimizer})/W\\
+\text{ZeRO-3} &: (\text{params}+\text{grads}+\text{optimizer})/W
+\end{aligned}
+$$
 
 ### 2. 激活值
 
 常用一阶估算（Megatron 线）：
 
-```text
-无 checkpointing: 34 * batch * seq * hidden * n_layers * dtype_bytes
-有 checkpointing:  2 * batch * seq * hidden * n_layers * dtype_bytes
-```
+$$
+\text{no checkpointing}:\quad
+34\cdot B\cdot T\cdot d\cdot L\cdot\text{dtype\_bytes}
+$$
+$$
+\text{with checkpointing}:\quad
+2\cdot B\cdot T\cdot d\cdot L\cdot\text{dtype\_bytes}
+$$
 
 这是量级估算；真实值随 attention 实现、sequence parallel、融合 kernel 变化。
 
 ### 3. KV cache
 
-```text
-2 * batch * seq * n_layers * n_kv_heads * head_dim * dtype_bytes
-```
+$$
+2\cdot\text{batch}\cdot\text{seq}\cdot n_{\text{layers}}\cdot
+n_{\text{kv\_heads}}\cdot d_k\cdot\text{dtype\_bytes}
+$$
 
 ### 4. FLOPs
 
-```text
-训练：6 * N * D        （forward 2ND + backward 4ND）
-推理：2 * N * D
-attention 额外项：12 * n_layers * hidden * tokens * seq_len
-GPU-hours = FLOPs / (peak_flops_per_gpu * MFU * 3600)
-```
+$$
+\begin{aligned}
+\text{FLOPs}_{\text{train}} &= 6ND &&(\text{forward }2ND+\text{backward }4ND)\\
+\text{FLOPs}_{\text{infer}} &= 2ND\\
+\text{FLOPs}_{\text{attn}} &= 12\,L\,d\,N_{\text{tokens}}\,T_{\text{seq}}\\
+\text{GPU-hours} &= \frac{\text{FLOPs}}{\text{peak\_flops\_per\_gpu}\cdot\text{MFU}\cdot3600}
+\end{aligned}
+$$
 
 ### 5. Pipeline bubble
 
-```text
-bubble = (PP - 1) / (PP + microbatches - 1)
-```
+$$
+\text{bubble}=\frac{\text{PP}-1}{\text{PP}+\text{microbatches}-1}
+$$
 
 PP=8、M=8 时 bubble=46.67%；1F1B 与 GPipe 的渐近 bubble 相同，1F1B 的收益
 主要在峰值激活内存（见 `month_06_systems/simulations/pipeline_1f1b.py`）。

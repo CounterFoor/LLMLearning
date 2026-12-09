@@ -41,11 +41,11 @@ config 为准。
 
 Switch Transformer 式：
 
-```text
-aux = E * sum_i(f_i * p_i)
-f_i = top-1 路由到专家 i 的 token 比例
-p_i = router 给专家 i 的平均概率
-```
+$$
+\text{aux}=E\sum_i f_i p_i
+$$
+
+其中 $f_i$ 是 top-1 路由到专家 $i$ 的 token 比例，$p_i$ 是 router 给专家 $i$ 的平均概率。
 
 均匀路由时 `aux = 1.0`；全部涌向一个专家时趋于 `E`。它是加在语言模型 loss
 上的正则项，会和主目标竞争梯度。
@@ -55,10 +55,8 @@ p_i = router 给专家 i 的平均概率
 DeepSeek-V3 的做法：给每个专家一个只用于**路由选择**的 bias `b_i`，
 `score_i = affinity_i + b_i`，不进入 gate 值、也不进 loss。每一步结束后：
 
-```text
-专家过载（count > mean）  -> b_i -= gamma
-专家欠载（count < mean）  -> b_i += gamma
-```
+专家过载（$\text{count}>\operatorname{mean}$）：$b_i\leftarrow b_i-\gamma$；
+专家欠载（$\text{count}<\operatorname{mean}$）：$b_i\leftarrow b_i+\gamma$。
 
 方向别搞反：bias 是加到路由分数上的，降低过载专家的 bias 才能让它少被选中。
 `demo.py` 从 `[5,3,0,0]` 的偏斜 bias 出发，400 步后计数从 `[500,436,48,40]`
@@ -68,9 +66,9 @@ DeepSeek-V3 的做法：给每个专家一个只用于**路由选择**的 bias `
 
 EP 下 token 要发往持有目标专家的 rank；forward 的 dispatch 和 combine 各一次：
 
-```text
-bytes = 2 * tokens * top_k * hidden * dtype_bytes
-```
+$$
+\text{bytes}=2\cdot N_{\text{tokens}}\cdot\text{top\_k}\cdot d_{\text{model}}\cdot\text{dtype\_bytes}
+$$
 
 8192 tokens、hidden=4096、top-2、fp16：`2 * 8192 * 2 * 4096 * 2 = 256 MiB`。
 100 Gbps 理想传输 21.47 ms；真实值受拥塞、路由偏斜和 NCCL 协议影响。
