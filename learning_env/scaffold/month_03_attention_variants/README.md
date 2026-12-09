@@ -32,17 +32,22 @@ python mla_lab.py --check   # 期望：6 项 MLA 形状/causal/cache 全 PASS
 
 每层每个 token 保存 K 和 V 两组向量，每组有 `n_kv_heads * head_dim` 个元素：
 
-```text
-cache_per_token_bytes = 2 * n_kv_heads * head_dim * n_layers * dtype_bytes
-```
+$$
+\text{cache\_per\_token\_bytes}
+=2\cdot n_{\text{kv\_heads}}\cdot d_k\cdot n_{\text{layers}}\cdot\text{dtype\_bytes}
+$$
 
 Llama-3-8B：`n_kv_heads=8, head_dim=128, n_layers=32, fp16`：
 
-```text
-2 * 8 * 128 = 2048 elements/layer/token
-2048 * 32 * 2 bytes = 131072 bytes = 128 KiB/token
-8192 tokens * 128 KiB = 1 GiB
-```
+$$
+2\times8\times128=2048\ \text{elements/layer/token}
+$$
+$$
+2048\times32\times2\ \text{bytes}=131072\ \text{bytes}=128\ \text{KiB/token}
+$$
+$$
+8192\ \text{tokens}\times128\ \text{KiB}=1\ \text{GiB}
+$$
 
 ### 2. GQA/MQA 的节省倍数
 
@@ -54,9 +59,10 @@ Llama-3-8B：`n_kv_heads=8, head_dim=128, n_layers=32, fp16`：
 
 MLA 不保存完整的 K/V，而是保存一个压缩潜向量（latent）加一个解耦的 RoPE key：
 
-```text
-cache_per_token_bytes = (d_c + d_rope) * n_layers * dtype_bytes
-```
+$$
+\text{cache\_per\_token\_bytes}
+=(d_c+d_{\text{rope}})\cdot n_{\text{layers}}\cdot\text{dtype\_bytes}
+$$
 
 DeepSeek-V2 论文（arXiv:2405.04434）给出的配置是 `d_c=512`、`d_rope=64`，
 **每 token 每层 576 个元素**；官方报告称相对 DeepSeek 67B 的 KV cache
@@ -68,14 +74,17 @@ benchmark；引用具体数字时以论文和模型 config 为准。
 
 `mla_lab.py` 是 DeepSeek-V2 分解的教学实现：
 
-```text
-c_kv = X W_DKV          # (d_model -> d_c)，所有头共享，缓存它
-K_C  = c_kv W_UK        # (d_c -> H*dk)，再分头
-V_C  = c_kv W_UV
-K_R  = RoPE(X W_KR)     # (d_model -> d_rope)，所有头共享
-Q_C/Q_R 同样由低秩 query 上投影得到
-out = softmax([Q_C;Q_R][K_C;K_R]^T / sqrt(dk+d_rope)) V_C -> Wo
-```
+$$
+\begin{aligned}
+c_{\text{kv}} &= XW_{\text{DKV}}\\
+K_C &= c_{\text{kv}}W_{\text{UK}}\\
+V_C &= c_{\text{kv}}W_{\text{UV}}\\
+K_R &= \operatorname{RoPE}\left(XW_{\text{KR}}\right)
+\end{aligned}
+$$
+$$
+\text{out}=\operatorname{softmax}\left(\frac{[Q_C;Q_R][K_C;K_R]^\top}{\sqrt{d_k+d_{\text{rope}}}}\right)V_C\,W_o
+$$
 
 - `d_c` 是共享 latent 的瓶颈维度，不是 `H*dk`；
 - 分头发生在上投影后的 `H*dk` 维；`K_R` 不按头切；

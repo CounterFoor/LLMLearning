@@ -21,13 +21,17 @@
 
 **是什么**：MLA（Multi-head Latent Attention，多头潜在注意力）把 K/V 压到共享低秩 latent `c_kv`，再上投影出每头 K/V；位置 key `K_R` 从 hidden state 单独投影并经 RoPE（Rotary Position Embedding，旋转位置编码），不经过压缩。
 
-```text
-c_kv = X W_DKV      # 缓存这个
-K_C  = c_kv W_UK
-V_C  = c_kv W_UV
-K_R  = RoPE(X W_KR) # 缓存这个
-cache = (d_c + d_rope) * n_layers * bytes
-```
+$$
+\begin{aligned}
+c_{\text{kv}} &= XW_{\text{DKV}}\\
+K_C &= c_{\text{kv}}W_{\text{UK}}\\
+V_C &= c_{\text{kv}}W_{\text{UV}}\\
+K_R &= \operatorname{RoPE}\left(XW_{\text{KR}}\right)\\
+\text{cache} &= (d_c+d_{\text{rope}})\cdot n_{\text{layers}}\cdot\text{dtype\_bytes}
+\end{aligned}
+$$
+
+缓存 $c_{\text{kv}}$ 与 $K_R$。
 
 **为什么**：decode 受 KV cache 带宽限制；压缩后每 token 每层只存 576 个元素（512 + 64），官方报告相对 67B 减少 93.3%。
 

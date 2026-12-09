@@ -26,40 +26,49 @@ python toy_demo.py    # 期望：GRPO 把 bandit 准确率从 ~0.97 拉到 1.00
 
 ### DPO
 
-Bradley-Terry 偏好模型：`P(y_w > y_l) = sigmoid(r(y_w) - r(y_l))`。把最优策略
+Bradley-Terry 偏好模型：$P(y_w\succ y_l)=\sigma\left(r(y_w)-r(y_l)\right)$。把最优策略
 写成 reward 的函数并消掉 reward，得到：
 
-```text
-margin = (log pi(y_w) - log pi(y_l)) - (log ref(y_w) - log ref(y_l))
-loss   = -log sigmoid(beta * margin)
-```
+$$
+\text{margin}=\left(\log\pi(y_w)-\log\pi(y_l)\right)
+-\left(\log\pi_{\text{ref}}(y_w)-\log\pi_{\text{ref}}(y_l)\right)
+$$
+$$
+\text{loss}=-\log\sigma\left(\beta\cdot\text{margin}\right)
+$$
 
 关键：**不需要 reward model，也不需要在线采样**，只需要偏好对和参考策略的
 log-prob。`beta` 越大，策略越不敢偏离参考策略。
 
 对 margin 的导数（自检里用有限差分验证）：
 
-```text
-d loss / d margin = -beta * sigmoid(-beta * margin)
-```
+$$
+\frac{d\,\text{loss}}{d\,\text{margin}}=-\beta\,\sigma\left(-\beta\cdot\text{margin}\right)
+$$
 
 ### GRPO
 
 对同一个 prompt 采样一组 G 个回答，用组内均值/标准差做 baseline：
 
-```text
-A_i = (r_i - mean(r_1..r_G)) / (std(r_1..r_G) + eps)
-loss = -mean(log pi(a_i) * A_i)
-```
+$$
+A_i=\frac{r_i-\operatorname{mean}(r_1,\dots,r_G)}
+{\operatorname{std}(r_1,\dots,r_G)+\varepsilon},\qquad
+\text{loss}=-\operatorname{mean}\left(\log\pi(a_i)\,A_i\right)
+$$
 
 不需要 critic（value network）。代价是每个 prompt 要采样多次，组大小 G 影响
 方差：G 太小 advantage 噪声大，G 太大采样成本高。
 
 ### PPO clip
 
-```text
-loss = -mean(min(ratio * A, clip(ratio, 1-eps, 1+eps) * A))
-```
+$$
+\text{loss}=-\operatorname{mean}\left(
+\min\left(
+\text{ratio}\cdot A,\;
+\operatorname{clip}(\text{ratio},1-\varepsilon,1+\varepsilon)\cdot A
+\right)
+\right)
+$$
 
 ## 练习
 

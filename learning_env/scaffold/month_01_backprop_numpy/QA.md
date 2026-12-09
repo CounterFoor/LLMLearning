@@ -59,13 +59,13 @@
 
 ### Q9. BCE 对 logit 的导数怎么推？
 
-**A.** `p = sigmoid(z)`，`L = -[y log p + (1-y) log(1-p)]`：
+**A.** $p=\sigma(z)$，$L=-\left[y\log p+(1-y)\log(1-p)\right]$：
 
-```text
-dL/dp = -(y/p - (1-y)/(1-p))
-dp/dz = p(1-p)
-dL/dz = dL/dp * dp/dz = p - y
-```
+$$
+\frac{dL}{dp}=-\left(\frac{y}{p}-\frac{1-y}{1-p}\right),\qquad
+\frac{dp}{dz}=p(1-p),\qquad
+\frac{dL}{dz}=\frac{dL}{dp}\cdot\frac{dp}{dz}=p-y
+$$
 
 批量平均后再乘 `1/N`。sigmoid 的导数被 BCE 的分母约掉，这是这套组合的经典性质。
 

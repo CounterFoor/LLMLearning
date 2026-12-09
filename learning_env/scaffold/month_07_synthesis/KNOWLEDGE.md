@@ -20,11 +20,11 @@
 
 标准注意力的中间矩阵：
 
-```text
-S = QKᵀ / √dk        # (B,H,T,T)
-P = softmax(S)       # (B,H,T,T)
-O = P V              # (B,H,T,dk)
-```
+$$
+S=\frac{QK^\top}{\sqrt{d_k}}\ (B,H,T,T),\qquad
+P=\operatorname{softmax}(S),\qquad
+O=PV\ (B,H,T,d_k)
+$$
 
 `T` 很大时，`S`、`P` 的 `T²` 元素必须写回 HBM（High Bandwidth Memory，高带宽显存） 再读出来。**瓶颈不是 FLOPs（Floating Point Operations，浮点运算次数），而是 HBM 读写**。
 
@@ -36,13 +36,15 @@ FlashAttention 的核心：把 Q/K/V 切成块，块内计算放在 SRAM（Stati
 
 分块计算时，softmax 的归一化需要全局最大值和全局和，但块是流式到达的。用 running 统计量增量更新：
 
-```text
-m_new = max(m_old, max(s_block))                  # running max
-l_new = exp(m_old - m_new) * l_old
-      + Σ exp(s_block - m_new)                    # running sum
-acc_new = exp(m_old - m_new) * acc_old
-        + Σ exp(s_block - m_new) * V_block        # running 加权和
-```
+$$
+\begin{aligned}
+m_{\text{new}} &= \max\left(m_{\text{old}},\operatorname{rowmax}(S_{\text{block}})\right)\\
+\ell_{\text{new}} &= e^{m_{\text{old}}-m_{\text{new}}}\,\ell_{\text{old}}
++\sum\exp\left(S_{\text{block}}-m_{\text{new}}\right)\\
+\text{acc}_{\text{new}} &= e^{m_{\text{old}}-m_{\text{new}}}\,\text{acc}_{\text{old}}
++\sum\exp\left(S_{\text{block}}-m_{\text{new}}\right)V_{\text{block}}
+\end{aligned}
+$$
 
 最后 `O = acc / l`。
 

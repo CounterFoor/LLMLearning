@@ -33,9 +33,9 @@ arm B：   数据 A + 配置 Q     # 只改配置
 
 不同 arm 的 batch size、seq len 可能不同，按 step 对齐不公平：
 
-```text
-steps = token_budget / (batch_size * seq_len)
-```
+$$
+\text{steps}=\frac{\text{token\_budget}}{\text{batch\_size}\cdot\text{seq\_len}}
+$$
 
 - 固定 token 预算，保证每个 arm 看到同样多的数据；
 - 同时固定数据顺序/seed，避免“看到的数据不同”；

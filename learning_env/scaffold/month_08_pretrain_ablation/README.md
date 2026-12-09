@@ -53,12 +53,17 @@ python eval.py --ckpt artifacts/model.pt --data path/to/val.bin --batches 50
 
 ### 2. 预算估算（先手算，再用 `month_06_systems` 核对）
 
-```text
-0.1B / 20B tokens：6 × 0.1e9 × 20e9 = 1.2e19 FLOPs
-+ attention 项（seq 1024）约 1.1e18 → 约 1.3e19
-400 TFLOPS/GPU × MFU 0.4 → 约 22.6 GPUh/run
-10 runs（baseline + 3 arms × 3 seeds）≈ 226 GPUh
-```
+$$
+\begin{aligned}
+0.1\text{B}/20\text{B tokens}:&\quad
+6\times0.1\times10^9\times20\times10^9=1.2\times10^{19}\ \text{FLOPs}\\
+\text{attention }(\text{seq }1024):&\quad
+\approx1.1\times10^{18}\ \Rightarrow\ \approx1.3\times10^{19}\\
+400\ \text{TFLOPS/GPU}\times\text{MFU }0.4
+&\Rightarrow\approx22.6\ \text{GPU}\cdot\text{h/run}\\
+10\ \text{runs }(3\text{ arms}\times3\text{ seeds})&\approx226\ \text{GPU}\cdot\text{h}
+\end{aligned}
+$$
 
 加上评估、失败重跑和存储，落在 200–500 GPUh 区间。若预算更紧，用 0.05B /
 10B tokens（约 7 GPUh/run）先跑通消融设计。

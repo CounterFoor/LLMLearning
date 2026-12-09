@@ -22,21 +22,22 @@
 
 训练显存由五部分组成：
 
-```text
-总显存 = 参数 + 梯度 + 优化器状态 + 激活 + 临时 buffer
-```
+$$
+M_{\text{total}}=M_{\text{param}}+M_{\text{grad}}+M_{\text{optim}}+M_{\text{act}}+M_{\text{tmp}}
+$$
 
 混合精度 + Adam 的经典账本（bf16/fp16 参数与梯度，fp32 master + m + v）：
 
-```text
-fp16 参数       2P
-fp16 梯度       2P
-fp32 master     4P
-Adam m          4P
-Adam v          4P
-----------------------
-合计           16P bytes / 参数
-```
+$$
+\begin{aligned}
+\text{fp16 params} &= 2P\\
+\text{fp16 grads} &= 2P\\
+\text{fp32 master} &= 4P\\
+\text{Adam }m &= 4P\\
+\text{Adam }v &= 4P\\
+\text{total} &= 16P\ \text{bytes/param}
+\end{aligned}
+$$
 
 7B：`16 × 7e9 ≈ 112 GB`（十进制 GB）。70B：约 1.12 TB。
 
@@ -79,9 +80,9 @@ ZeRO（Zero Redundancy Optimizer，零冗余优化器） 把训练状态切到�
 
 N 个 rank、每个 rank 数据 S 字节，ring allreduce 的总通信量：
 
-```text
-每 rank 收发 ≈ 2 * (N-1)/N * S 字节
-```
+$$
+\text{bytes per rank}\approx2\cdot\frac{N-1}{N}\cdot S
+$$
 
 - 两阶段：reduce-scatter + all-gather，各 `(N-1)/N * S`；
 - 理想时间 `t = 2*(N-1)/N * S / bandwidth`；
@@ -91,9 +92,9 @@ N 个 rank、每个 rank 数据 S 字节，ring allreduce 的总通信量：
 
 把模型切成 P 个 stage，microbatch 数 M。1F1B（one-forward-one-backward）的 bubble 比例：
 
-```text
-bubble_fraction = (P - 1) / (M + P - 1)
-```
+$$
+\text{bubble\_fraction}=\frac{P-1}{M+P-1}
+$$
 
 - P 越大、M 越小，bubble 越严重；
 - 增大 M 能填满流水线，但显存也增加；

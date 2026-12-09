@@ -77,9 +77,9 @@ LM head              (d_model, vocab)
 
 不同 batch size、seq len 下，同样的 step 数对应不同 token 数。比较模型时按 **token 预算**对齐：
 
-```text
-steps = token_budget / (batch_size * seq_len)
-```
+$$
+\text{steps}=\frac{\text{token\_budget}}{\text{batch\_size}\cdot\text{seq\_len}}
+$$
 
 按 step 对齐会让“吞吐高但每步 token 少”的配置吃亏或占便宜，无法公平比较。
 

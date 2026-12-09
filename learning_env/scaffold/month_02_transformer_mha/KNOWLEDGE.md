@@ -27,27 +27,29 @@
 - 固定权重（如 CNN 的卷积核）无法随内容变化；
 - 自注意力让每个 token 自己决定“我要找什么”（Query），再和所有 token 的“我有什么”（Key）比对，按相似度对“我能给什么”（Value）加权求和。
 
-```text
-Q = X Wq,  K = X Wk,  V = X Wv
-Attention(Q,K,V) = softmax(Q Kᵀ / √dk) V
-```
+$$
+Q=XW_q,\qquad K=XW_k,\qquad V=XW_v
+$$
+$$
+\operatorname{Attention}(Q,K,V)=\operatorname{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+$$
 
 `Wq/Wk/Wv` 是同一输入的三套可学习投影；`X` 已经是 embedding 之后的张量 `(B,T,d_model)`，分词与 embedding 在上一层完成，不在注意力模块里。
 
 ## 2. 缩放点积注意力与 `√dk`
 
-```text
-scores = Q Kᵀ / √dk        # (B,H,T,T)
-attn   = softmax(scores)   # 每行和为 1
-out    = attn V            # (B,H,T,dk)
-```
+$$
+\text{scores}=\frac{QK^\top}{\sqrt{d_k}}\ (B,H,T,T),\qquad
+\text{attn}=\operatorname{softmax}(\text{scores}),\qquad
+\text{out}=\text{attn}\,V\ (B,H,T,d_k)
+$$
 
 **为什么除以 `√dk`**：假设 `q`、`k` 的各分量独立、均值 0、方差 1，则
 
-```text
-q·k = Σ_{i=1}^{dk} q_i k_i
-Var(q·k) = Σ Var(q_i k_i) = dk
-```
+$$
+q\cdot k=\sum_{i=1}^{d_k}q_i k_i,\qquad
+\operatorname{Var}(q\cdot k)=\sum_{i=1}^{d_k}\operatorname{Var}(q_i k_i)=d_k
+$$
 
 点积的方差随 `dk` 线性增长。不缩放时，`dk=64` 的 logits 标准差约 8，softmax 会饱和成近似 one-hot，梯度接近 0。除以 `√dk` 把方差拉回 1 附近。
 
@@ -90,22 +92,22 @@ A = softmax(S, axis=-1)
 
 ## 5. 位置编码
 
-注意力本身对顺序不敏感：打乱 token 顺序，`QKᵀ` 只是行列重排，输出也重排。必须注入位置信息。
+注意力本身对顺序不敏感：打乱 token 顺序，$QK^\top$ 只是行列重排，输出也重排。必须注入位置信息。
 
 本月脚手架的写法是**把位置直接加到 Q/K**：
 
-```text
-Q = X Wq + pos_emb
-K = X Wk + pos_emb
-V = X Wv
-```
+$$
+Q=XW_q+P_{\text{pos}},\qquad
+K=XW_k+P_{\text{pos}},\qquad
+V=XW_v
+$$
 
 标准 Transformer 的写法是**加到 X 上**：
 
-```text
-X = token_emb + pos_emb
-Q = X Wq, K = X Wk, V = X Wv
-```
+$$
+X=\text{token\_emb}+P_{\text{pos}},\qquad
+Q=XW_q,\quad K=XW_k,\quad V=XW_v
+$$
 
 两种都能让注意力分数对位置敏感。区别：标准写法下 V 会**间接**含位置信息；脚手架写法下 V 保持纯内容。**V 不应直接加位置编码**——V 只被加权聚合，加位置会把位置混进内容。RoPE（Rotary Position Embedding，旋转位置编码） 只旋转 Q/K、不碰 V，也是同一原则。
 
@@ -113,10 +115,12 @@ Q = X Wq, K = X Wk, V = X Wv
 
 LN（Layer Normalization，层归一化）放在子层前或后，分别叫 Pre-LN（Pre-Layer Normalization，前置层归一化）与 Post-LN（Post-Layer Normalization，后置层归一化）：
 
-```text
-Post-LN: x = LN(x + Sublayer(x))
-Pre-LN:  x = x + Sublayer(LN(x))
-```
+$$
+\text{Post-LN}:\ x=\operatorname{LN}\left(x+\operatorname{Sublayer}(x)\right)
+$$
+$$
+\text{Pre-LN}:\ x=x+\operatorname{Sublayer}\left(\operatorname{LN}(x)\right)
+$$
 
 - **Post-LN** 是原始 Transformer：残差后归一化。深层时梯度要穿过所有 LN，容易不稳，通常需要 warmup。
 - **Pre-LN** 是现在的主流：残差主干上不归一化，梯度可以沿残差流直接回传，训练更稳、对 warmup 不敏感；代价是最终表达可能略弱，有时在输出前再补一个 LN。
@@ -126,19 +130,17 @@ Pre-LN:  x = x + Sublayer(LN(x))
 
 设 `A = softmax(S)`，`S = QKᵀ/√dk`，上游梯度 `dOut`：
 
-```text
-dWo     = concatᵀ @ dOut
-dconcat = dOut @ Woᵀ
-dO      = dconcat 按 head 切回 (B,H,T,dk)
-dA      = dO @ Vᵀ
-dV      = Aᵀ @ dO
-dS      = A ⊙ (dA - row_sum(dA ⊙ A)) / √dk
-dQ      = dS @ K
-dK      = dSᵀ @ Q
-dWq     = Xᵀ @ dQ
-dWk     = Xᵀ @ dK
-dWv     = Xᵀ @ dV
-```
+$$
+\begin{aligned}
+dW_o &= \text{concat}^\top d\text{Out}\\
+d\text{concat} &= d\text{Out}\,W_o^\top\\
+dO_h &= d\text{concat}_h \quad(\text{head slice})\\
+dA &= dO\,V^\top,\qquad dV=A^\top dO\\
+dS &= \frac{A\odot\left(dA-\operatorname{rowsum}(dA\odot A)\right)}{\sqrt{d_k}}\\
+dQ &= dS\,K,\qquad dK=dS^\top Q\\
+dW_q &= X^\top dQ,\quad dW_k=X^\top dK,\quad dW_v=X^\top dV
+\end{aligned}
+$$
 
 两个易错点：
 
@@ -151,10 +153,14 @@ dWv     = Xᵀ @ dV
 
 训练时（未用 FlashAttention）注意力会显式物化 `T×T` 分数矩阵：
 
-```text
-scores/attn:  B * H * T * T * bytes     # 每层，训练激活
-KV cache:     2 * L * H_kv * dk * T * bytes   # 推理，per sequence
-```
+训练激活（每层）与推理 KV cache（每序列）：
+
+$$
+\text{scores/attn}\approx B\cdot H\cdot T^2\cdot\text{bytes}
+$$
+$$
+\text{KV cache}\approx2\cdot L\cdot H_{\text{kv}}\cdot d_k\cdot T\cdot\text{bytes}
+$$
 
 - 训练激活随 `T²` 增长，长序列时是主要显存项；FlashAttention 通过分块避免物化，见 Month 07。
 - 推理 KV cache 随 `T` 线性增长，`n_kv_heads` 决定大小，见 Month 03。
