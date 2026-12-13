@@ -150,3 +150,23 @@ $$
 
 - 相关：[`variants.py`](variants.py)、[`README.md`](README.md)、[`demo.py`](demo.py)
 
+### Q7. `8192 tokens × 128 KiB = 1 GiB` 里的 8192 是怎么来的？
+
+**A.** `8192` 不是从模型结构算出来的，而是**示例上下文长度**：8×1024 = 8K tokens。
+
+```text
+Llama-3-8B: 128 KiB/token (fp16)
+T = 8192 tokens
+128 KiB × 8192 = 1,048,576 KiB = 1 GiB
+```
+
+换成任意上下文长度 T：
+
+```text
+cache = T × 128 KiB × batch
+```
+
+例如 4K → 0.5 GiB，32K → 4 GiB（batch=1）。batch 再线性乘上去。
+
+- 相关：[`KNOWLEDGE.md`](KNOWLEDGE.md)、[`variants.py`](variants.py)
+
