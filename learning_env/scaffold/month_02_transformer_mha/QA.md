@@ -811,3 +811,37 @@ KV cache：
 
 - 相关：[`../month_03_attention_variants/KNOWLEDGE.md`](../month_03_attention_variants/KNOWLEDGE.md)、[`../../monthly_tasks/month_06_systems.md`](../../monthly_tasks/month_06_systems.md)
 
+### Q25. `Q = X Wq` 里的 `X` 是 `d×T` 吗？
+
+**A.** 取决于约定；代码里不是 `d×T`。
+
+**本脚手架/NumPy 行向量约定**（每个 token 是一行）：
+
+```text
+X  (B, T, d_model)       # 单条序列可看作 (T,d)
+Wq (d_model, d_model)
+Q  = X @ Wq              # (B,T,d_model)
+```
+
+`X @ Wq` 是 `(T,d) @ (d,d) -> (T,d)`；T 个 token 在同一批矩阵乘里一起算，不是循环。
+
+**论文常见的列向量约定**（每个 token 是一列）：
+
+```text
+X  (d_model, T)
+Q  = Wq X                # (d_model, T)
+```
+
+两种写法互为转置；不要混用。若把 `X` 转成 `(d,T)`，公式也要相应变成 `Wq @ X`（具体 W 是否再转置取决于 W 的定义），不能继续写 `X @ Wq`。
+
+注意力同理：
+
+```text
+行向量: Q,K,V (T,d)；scores = Q Kᵀ (T,T)；out = softmax(scores) V (T,d)
+列向量: Q,K,V (d,T)；scores = Qᵀ K (T,T)；out = V softmax(scores)ᵀ (d,T)
+```
+
+关键不是 X 必须是哪一种，而是**整条链路保持同一约定**。
+
+- 相关：[`attention_scratch.py`](attention_scratch.py)、[`reference_attention.py`](reference_attention.py)
+

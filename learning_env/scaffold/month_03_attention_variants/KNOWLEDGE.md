@@ -189,7 +189,7 @@ $$
 - `n_layers`：每层都有 cache；
 - `dtype_bytes`：fp16=2，fp8=1，bf16=2。
 
-手算 Llama-3-8B（`n_kv_heads=8, head_dim=128, n_layers=32, fp16`）：
+手算 Llama-3-8B（`n_kv_heads=8, head_dim=128, n_layers=32, fp16`；假设 batch=1、上下文 T=8192，即 8K）：
 
 $$
 2\times8\times128=2048\ \text{elements/layer/token}
@@ -200,6 +200,8 @@ $$
 $$
 8192\ \text{tokens}\times128\ \text{KiB}=1\ \text{GiB}
 $$
+
+这里的 `8192` 是**示例上下文长度**（8×1024），不是从模型结构推导出来的；换成任意 T，cache 就是 `T × 128 KiB`（batch 再乘 B）。
 
 **Q 不缓存**：第 t 步只需要当前 token 的 Q，过去位置的 Q 不会再被读；K/V 会被之后每个 token 重复读取。详见 [`QA.md`](QA.md) Q5。
 

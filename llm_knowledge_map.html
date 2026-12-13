@@ -510,6 +510,7 @@
         attn = softmax(scores, dim=−1)<br>
         out = attn V　　　　　　　　　→ (B,T,d<sub>v</sub>)
       </div>
+      <p><b>维度约定</b>：本文用行向量写法，<code>X (B,T,d)</code>，每个 token 是一行，所以 <code>Q = X W<sub>Q</sub></code>。论文里若把每个 token 写成列向量，则 <code>X (d,T)</code>，公式相应写成 <code>Q = W<sub>Q</sub> X</code>；两种写法互为转置，整条链路保持同一种约定即可。</p>
       <div class="svg-wrap">
         <svg viewBox="0 0 760 220" role="img" aria-label="自注意力计算流程图">
           <rect x="18" y="78" width="110" height="58" rx="12" fill="none" stroke="var(--line-strong)" stroke-width="2"/>
@@ -1233,6 +1234,9 @@ loss  = cross_entropy(logits[mask], labels[mask])</code></pre>
         <tr><td>Prefill</td><td>一次性处理完整 prompt，填充 KV cache</td><td>计算密集（大矩阵乘）</td><td>FlashAttention、chunked prefill、TP</td></tr>
         <tr><td>Decode</td><td>逐 token 生成，每步读全部 KV cache</td><td>显存带宽密集</td><td>KV cache 管理、continuous batching、量化、投机解码</td></tr>
       </table>
+      <p><b>Prefill 的完整过程</b>：请求先带进来一整段 prompt（T 个 token，不是 1 个）；tokenizer 后得到 token ids；embedding + 位置编码；每一层并行计算所有 T 个位置的 Q/K/V、causal self-attention（T×T）、MLP；把所有层的 K/V 写进 KV cache；最后用最后一个位置的 logits 采样第一个生成 token。长 prompt 可以 chunked prefill：按块串行，但块内 token 仍并行。</p>
+      <p><b>Decode 的完整过程</b>：输入是上一个生成的 token（长度 1）；只计算这个新 token 的 Q/K/V，把新 K/V 追加到 cache；用新 Q 对全部历史 K/V 做单查询注意力（1×T_past）；再过 MLP/输出头，采样下一个 token；重复直到 EOS 或 max_new_tokens。Decode 也会做 attention，只是增量式，不重算历史 Q/K/V。</p>
+      <p><b>PD 分离不是 token 级串行</b>：它把 prefill 和 decode 放到不同 GPU 池；同一请求的 prompt 仍然是一次 prefill（或 chunk 级），生成阶段才逐 token decode。causal mask 保证的是信息可见性，不是执行顺序——prefill 的所有 prompt token 是并行计算的。</p>
       <p>推理服务的核心指标：<b>TTFT</b>（首 token 延迟）、<b>TPOT</b>（每 token 时间）、<b>吞吐</b>（tokens/s）、<b>并发</b>。Prefill 和 decode 的瓶颈不同，所以有了 PD 分离（prefill/decode disaggregation）：把两个阶段放到不同 GPU 池，分别优化。</p>
     </div>
 
