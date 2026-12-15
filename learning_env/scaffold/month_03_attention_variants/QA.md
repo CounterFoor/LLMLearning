@@ -170,3 +170,30 @@ cache = T × 128 KiB × batch
 
 - 相关：[`KNOWLEDGE.md`](KNOWLEDGE.md)、[`variants.py`](variants.py)
 
+### Q8. `heads` 和 `KV heads` 不一样吗？为什么我算出来 cache 是 2GB？
+
+**A.** 不一样：
+
+- `heads = 32` 是 **Query 头数**；
+- `KV heads = 8` 是 **K/V 头数**（GQA：每 4 个 Query 头共享 1 组 K/V）。
+
+KV cache 只按 **KV 头数**存，不是按 Query 头数存：
+
+```text
+cache/token = 2 (K,V) × n_layers × n_kv_heads × head_dim × dtype_bytes
+            = 2 × 32 × 8 × 128 × 2
+            = 131072 B = 128 KiB
+8192 tokens × 128 KiB = 1 GiB
+```
+
+Q 头没有独立的 K/V cache；计算时把 8 个 KV 头 `repeat_kv` 成 32 份供 32 个 Query 头使用，cache 不复制。
+
+算出 2GB 的常见原因：
+
+- 用了 `n_heads=32` 而不是 `n_kv_heads=8`（但这样会得到 4GiB）；
+- 只算了 K 或 V 一份（漏了公式里的 `2`）；
+- `batch=2` 或 `fp32`（2 bytes → 4 bytes）；
+- 上下文用了 16K 而不是 8K；
+- 把 `d_model=4096` 当成每层 KV 维度。
+
+- 相关：[`README.md`](README.md)、[`variants.py`](variants.py)
