@@ -197,3 +197,77 @@ Q 头没有独立的 K/V cache；计算时把 8 个 KV 头 `repeat_kv` 成 32 �
 - 把 `d_model=4096` 当成每层 KV 维度。
 
 - 相关：[`README.md`](README.md)、[`variants.py`](variants.py)
+
+### Q9. DeepSeek-V2 的 576、KV cache 减少 93.3%、5.76× 最大吞吐是怎么算的？
+
+**A.** 三个数不是同一个层面，分别是**每 token 每层 cache 元素数**、**含量化与层数差异的总 cache 对比**、**实测吞吐**。
+
+**1）576 来自 MLA 的缓存对象**
+
+$$
+\text{cache\_elements\_per\_layer\_per\_token}
+=d_c+d_h^R=512+64=576
+$$
+
+DeepSeek-V2 配置：$n_h=128$、$d_h=128$、$d_c=512$、$d_h^R=64$、60 层。cache 存的是压缩 latent $c_t^{KV}$（512 维）和解耦 RoPE key $K_R$（64 维），不存上投影后的每头 K/V。
+
+**2）93.3% 相对 DeepSeek 67B，且包含 6-bit KV 量化**
+
+DeepSeek 67B 是 GQA：95 层、8 个 KV 头、每头 128 维、16-bit：
+
+$$
+\begin{aligned}
+\text{V2 elements/token} &= 576\times60=34560\\
+\text{67B elements/token} &= 2\times8\times128\times95=194560\\
+\text{V2 bits/token} &= 34560\times6=207360\\
+\text{67B bits/token} &= 194560\times16=3112960\\
+\text{reduction} &= 1-\frac{207360}{3112960}\approx93.34\%
+\end{aligned}
+$$
+
+论文 3.2.3 节说明实际部署的 DeepSeek-V2 把 KV cache 每个元素平均量化到 6 bit，所以 93.3% 不是纯结构元素比。只比元素数（都用 16-bit）是 $1-34560/194560\approx82.2\%$。
+
+**3）5.76× 是实测最大生成吞吐，不是公式推导**
+
+论文 3.2.3 节：用实际部署 DeepSeek 67B 服务的 prompt/生成长度分布，在**单节点 8×H800** 上测；DeepSeek-V2 生成吞吐超过 50K tokens/s，是 DeepSeek 67B 最大生成吞吐的 5.76 倍（反推 67B 约 8.7K tokens/s）。部署时还用了 FP8 权重和 6-bit KV 量化，更大的可用 batch 只是收益来源之一；吞吐还受计算、权重带宽、MoE 通信和调度限制，所以 5.76× 小于仅按 cache 体积反推的 $1/(1-93.3\%)\approx14.9\times$。
+
+- 相关：[`README.md`](README.md)、[`KNOWLEDGE.md`](KNOWLEDGE.md)
+
+### Q10. DeepSeek-V2 为什么用 6-bit 量化 KV cache？不会掉精度吗？16-bit 怎么压到 6-bit？
+
+**A.** 论文只写了“KV cache 每个元素平均量化到 6 bit”，并引用 KVQuant（Hooper et al., 2024）和 Atom（Zhao et al., 2023），没有公开具体 bit 分配；下面区分通用原理与论文明确信息。
+
+**为什么是 6-bit 左右**
+
+- decode 每步都要读取历史 KV cache，主要瓶颈是显存容量和 HBM 带宽。MLA 已把每 token 每层压到 576 个元素，再量化就是在这个基础上再乘一个压缩倍数。
+- 相对 16-bit：8-bit 有 2× 压缩且通常较稳；4-bit 有 4× 压缩但误差/异常值风险更大；6-bit 平均约 $16/6\approx2.67\times$，是容量、带宽、精度之间的折中。
+- “平均 6 bit”通常意味着混合精度或带缩放元数据后的有效位数，而不是硬件原生 6-bit 数据类型。
+
+**精度影响**
+
+有损是肯定的：量化误差会进入 attention logits，再经 softmax 放大或改变分布。实践中靠以下手段控制：
+
+- Key 比 Value 更敏感：Key 常用 per-channel/分组缩放并保留异常值高精度，Value 可用 per-token 更激进的量化；
+- 分组缩放、非对称量化、把 scale/zero-point 用 FP16 存；
+- 对 RoPE key、异常通道等保留更高精度。
+
+所以 6-bit 平均通常能在评测上做到接近无损，但不是数学上无损；长上下文、长尾任务、分布外输入更容易暴露误差。论文没有给出详细量化配置和逐项精度消融，不能据此承诺“零影响”。
+
+**16-bit 如何压到 6-bit**
+
+不是直接截断 16 位二进制，而是把实数映射到较少的量化级：
+
+$$
+\begin{aligned}
+q &= \operatorname{clamp}\left(\operatorname{round}\left(\frac{x-z}{s}\right),q_{\min},q_{\max}\right)\\
+\hat{x} &= s q + z
+\end{aligned}
+$$
+
+- 对称量化常取 $z=0$，$s=\max\lvert x\rvert/(2^{b-1}-1)$；$b=6$ 时有符号整数范围是 $-32\ldots31$（64 个等级），无符号是 $0\ldots63$。
+- **分组量化**：每 $g$ 个元素共用一个 FP16 scale（和可选的 zero-point）。有效位数约为 $b+\text{元数据位数}/g$。例如 4-bit 数值 + 每 8 个元素一个 FP16 scale，有效约 $4+16/8=6$ bit；或 4-bit + 每 16 个元素一个 FP16 scale + zero-point，也约 6 bit；4-bit 与 8-bit 各占一半平均也是 6 bit。
+- **打包与解码**：6 bit 不是字节对齐的，可以把 4 个 6-bit 码打包成 3 个字节，或用 4/8-bit 混合方案；attention kernel 读取时解包并乘 scale 还原成近似值，再做点积/乘 V。
+
+按 DeepSeek-V2 的 576 个元素/token/层、60 层算：16-bit 约 $34560\times16/8=67.5$ KiB/token，6-bit 约 $34560\times6/8=25.3$ KiB/token。这只是模型 cache 体积；实际推理还有 allocator 对齐等开销。
+
+- 相关：[`KNOWLEDGE.md`](KNOWLEDGE.md)、[`README.md`](README.md)
