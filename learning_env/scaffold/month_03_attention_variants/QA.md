@@ -271,3 +271,110 @@ $$
 按 DeepSeek-V2 的 576 个元素/token/层、60 层算：16-bit 约 $34560\times16/8=67.5$ KiB/token，6-bit 约 $34560\times6/8=25.3$ KiB/token。这只是模型 cache 体积；实际推理还有 allocator 对齐等开销。
 
 - 相关：[`KNOWLEDGE.md`](KNOWLEDGE.md)、[`README.md`](README.md)
+
+### Q11. 6-bit 不是字节对齐的，具体怎么打包？
+
+**A.** 量化先得到 6-bit 整数码（0..63 或加偏移后的 -32..31），再把这些码紧密拼进字节流；scale/zero-point 单独存。论文没公开 DeepSeek-V2 的具体打包格式，常见做法是**多个 6-bit 码拼成整字节**。
+
+4 个码正好 $4\times6=24$ bit = 3 字节：
+
+```text
+码:   [ a:6 ][ b:6 ][ c:6 ][ d:6 ]       共 24 bit
+字节: [   byte0   ][   byte1   ][ byte2   ]
+```
+
+按小端位序，`word = a | (b << 6) | (c << 12) | (d << 18)`，再写成 3 个字节：
+
+```python
+def pack4(a, b, c, d):
+    w = a | (b << 6) | (c << 12) | (d << 18)
+    return w.to_bytes(3, "little")
+
+def unpack4(buf):
+    w = int.from_bytes(buf, "little")
+    return [(w >> (6 * i)) & 0x3F for i in range(4)]
+```
+
+8 个码可以拼成 48 bit = 6 字节。GPU kernel 读取后用移位和掩码（`>>`、`& 0x3F`）解包，再乘 scale 还原。因为 6 不是 2 的幂，解包比 4-bit/8-bit 多几次位运算；工程上会按 4 或 8 个元素对齐分组，避免跨行。DeepSeek-V2 的 576 个元素/token/层能被 8 整除，打包后正好 432 字节/token/层（不含 scale）。
+
+另一种绕开 6-bit 打包的做法是混合精度：一半 4-bit、一半 8-bit，平均 6 bit；4-bit 两个码拼 1 字节，8-bit 直接存字节，不需要非对齐位打包。
+
+- 相关：[`README.md`](README.md)、[`KNOWLEDGE.md`](KNOWLEDGE.md)
+
+### Q12. MHA/GQA/MQA 切头时，Query 和 KV 的头数到底是什么关系？
+
+**A.** 关键：**Query 头数在三种机制里都不变，始终是 $n_h$；变的只是 KV 头数 $n_{kv}$。**
+
+| 机制 | Q 头数 | KV 头数 | 每个 KV 头被多少 Q 头共享 | KV cache（元素/层/token） |
+| --- | --- | --- | --- | --- |
+| MHA | $n_h$ | $n_h$ | 1 | $2n_hd_k$ |
+| GQA | $n_h$ | $n_{kv}$，且 $1<n_{kv}<n_h$ | $n_h/n_{kv}$ | $2n_{kv}d_k$ |
+| MQA | $n_h$ | 1 | $n_h$ | $2d_k$ |
+
+- MHA：Q、K、V 都按 $n_h$ 切头，每个 Q 头对应自己的 K/V 头；
+- MQA：Q 仍按 $n_h$ 切，K/V 只投影出 1 个头，所有 Q 头共享它；
+- GQA：Q 仍按 $n_h$ 切；K/V 按 $n_{kv}$ 切，计算时把每组 KV 重复或广播给对应的 $n_h/n_{kv}$ 个 Q 头。
+
+所以“GQA 的 Query 头少于 MQA”不对：两者 Query 头数相同。GQA 比 MQA 多的是 KV 头；比 MHA 少的是 KV 头，不是 Query 头。另外 $n_h$、$n_{kv}$ 是头数，$d_k$ 才是每头维度。
+
+- 相关：[`variants.py`](variants.py)、[`README.md`](README.md)
+
+### Q13. 最新开源模型还切分 Query 吗？既然少 KV 头是为了省显存，那切分 Query 是为了什么？
+
+**A.** 主流开源模型仍然保留很多 Query 头，只是减少 KV 头（GQA）或用 MLA 压缩 cache。Q 头数基本仍是 $n_h$；GQA 节省显存靠的是减少 $n_{kv}$，不是减少 Q 头。
+
+**为什么切 Query**
+
+1. **多个独立注意力分布**：每个 Q 头有自己的 $W_Q$，在同一位置可以关注不同 token/关系（如局部、检索、句法、位置模式）。所有头权重都来自 softmax，单个头只能给出一组“注意力分配”，多个头可以同时读取多个位置的信息。
+2. **多个表示子空间**：各头输出拼接后经 $W_O$ 融合，相当于让模型在不同子空间里提取不同特征，比单头只在一个空间里做加权平均更有表达力。
+3. **不省显存所以没必要砍**：Q 只在当前 token 计算一次，不进 KV cache；砍 Q 头既省不了 cache，也可能反而损失质量。固定 $d_{model}$ 下，注意力的主要 FLOPs 约为 $O(T^2d_{model})$，Q 头数变化对总算力影响也不大。
+4. **头数 vs 每头维度是设计权衡**：$n_h$ 多、$d_k$ 小能提供更多注意力模式；$d_k$ 太小又会限制每个头的匹配能力。常见 $d_k=64/128$。
+
+“尽量多个维度表达语言”方向对，但更准确说是**多个注意力头和表示子空间**，不是简单把向量切碎。现代模型例子：Llama 3 70B 64 Q 头/8 KV 头；Qwen2.5 72B 64 Q/8 KV；DeepSeek-V3/R1 用 MLA，仍有 128 个 Q 头，只是 K/V 缓存压缩成 latent。趋势是压缩 KV 或混合稀疏/线性注意力，而不是放弃多 Q 头。
+
+- 相关：[`README.md`](README.md)、[`KNOWLEDGE.md`](KNOWLEDGE.md)
+
+### Q14. `dk` 到底是什么？怎么记？
+
+**A.** `dk`（也写 $d_k$、`head_dim`、`d_head`）是**单个注意力头里一个 Q/K 向量的长度**，不是头数，也不是整个模型的隐藏维度。
+
+记法：`d` = dimension（维度），`k` = key 侧；可以直接记成“**每个头的向量有多长**”。
+
+三层结构：
+
+```text
+d_model = 整个 token 表示的宽度
+n_heads = Q 头数；n_kv_heads = K/V 头数
+dk      = 每个头自己的向量长度（每头维度）
+```
+
+典型关系（标准 MHA/GQA）：
+
+$$
+n_{heads}\cdot d_k=d_{model}
+$$
+
+例如 `d_model=4096, n_heads=32`，则 `dk=4096/32=128`。代码里 `variants.py:104`：
+
+```python
+dk = Wq.shape[1] // n_heads
+```
+
+就是先从 `Wq` 输出宽度 `n_heads * dk` 反推出每头维度。之后：
+
+- `Wq: (d_model, n_heads * dk)`
+- `Q: (B, n_heads, T, dk)`
+- `Wk/Wv: (d_model, n_kv_heads * dk)`
+- `K/V: (B, n_kv_heads, T, dk)`
+
+为什么公式里要除 $\sqrt{d_k}$：一个 Q 头和 K 头做点积，要乘加 $d_k$ 项，维度越大点积方差越大，所以要缩放。
+
+cache 公式里的 `dk` 是同一个：
+
+$$
+\text{cache/layer/token}=2\cdot n_{kv}\cdot d_k
+$$
+
+Llama-3-8B 是 `2 × 8 × 128 = 2048` 元素/层/token。注意 MLA 里每头维度不一定满足标准等式，例如 DeepSeek-V2 的 Q/K 头维度是 $128+64$（内容维 + RoPE 维），V 头维度是 128，论文用 $d_h$、$d_h^R$ 区分。
+
+- 相关：[`variants.py`](variants.py)、[`README.md`](README.md)
