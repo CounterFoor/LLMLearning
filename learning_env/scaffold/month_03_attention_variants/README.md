@@ -102,11 +102,20 @@ python mla_lab.py --demo
 
 1. **先预测后运行**：不跑代码，算出 7B 模型（32 层、32 heads、8 KV heads、
    head_dim 128）在 `batch=1, seq=8192, fp16` 下的 cache，再和 `demo.py` 对照。
-2. **带 cache 的解码**：改 `variants.py` 的 `attention_forward`（约第 80 行；`demo.py`/`selfcheck.py` 不动）。
-   - 新增 `past_kv=None`：`(K_past, V_past)`，各 `(B, n_kv_heads, T_past, dk)`，K 已做 RoPE；建议加 `return_kv=False`（True 时返回 `(out, attn, (K_full, V_full))`）。
-   - 新 token 只算自己的 Q/K/V；把新 K/V 拼到 past 后面（**cache 存 `n_kv_heads` 版本**，计算 attention 时再 `repeat_kv`）。
-   - `past_kv=None` 时 prefill；之后每次传 `X[:, i:i+1]`、`past_kv=(Kc,Vc)`、`position_offset=i`（RoPE 绝对位置）逐个 decode。
-   - 验证：全序列 causal 前向 vs “prefill 前 P 个 + 逐个 decode”，各位置 `out` 应 `allclose`。
+2. **带 cache 的解码（只改 `variants.py` 的 `attention_forward`）**
+   - `demo.py`、`selfcheck.py` 不用改：新参数有默认值，现有调用不传它们也会保持原行为。
+   - 函数签名加 `past_kv=None, return_kv=False`。`past_kv` 是 `(K_past, V_past)`，各 `(B, n_kv_heads, T_past, dk)`；`K_past` 已做过 RoPE。cache 存 **`repeat_kv` 之前** 的 `n_kv_heads` 版本。
+   - 计算顺序：
+     1. 只对当前输入 `X` 算 `Q_new/K_new/V_new`，RoPE 使用位置 `position_offset ... position_offset+T-1`（现有 `rope_tables(T + position_offset)[position_offset:]` 已支持）；
+     2. 若 `past_kv is not None`，沿时间维 `axis=2` 拼接：`K_full = concat([K_past, K_new])`、`V_full = concat([V_past, V_new])`；否则 `K_full=K_new, V_full=V_new`；
+     3. 做 attention 前再对 `K_full/V_full` 调用 `repeat_kv`；返回给 cache 的仍是未 repeat 的版本；
+     4. 有 past 时 scores 形状是 `(B, n_heads, T, T_past+T)`；T=1 的 decode 不需要 mask，若 T>1 要给新 token 加偏移因果 mask（过去全可见、chunk 内不看未来）；
+     5. `return_kv=True` 返回 `(out, attn, (K_full, V_full))`；`False` 仍返回 `(out, attn)`。
+   - 验证：不改 `demo.py`/`selfcheck.py`，另写临时脚本（或新建 `decode_check.py`）：
+     1. 随机 `X (B,T,d_model)`，全序列调用 `attention_forward(X, ..., causal=True)` 得到 `out_full`；
+     2. 取 `P`（如 4）做 prefill：`X[:, :P]`、`position_offset=0`、`return_kv=True`，得到 `out_pre` 和初始 cache；
+     3. 对 `i = P .. T-1`：每次传 `X[:, i:i+1]`、`position_offset=i`、`past_kv=cache`、`return_kv=True`，收集输出并更新 cache；
+     4. 验证 `out_pre` 对 `out_full[:, :P]`、每个 decode 步输出对 `out_full[:, i:i+1]` 均 `np.allclose`。
 3. **实现 MLA forward**：down-projection `W_dkv`、up-projection `W_uk/W_uv`、
    解耦 RoPE key 的拼接；对比 MLA 与 MHA 的参数量和 cache。
 4. **YaRN / 长上下文**：把 RoPE 的 `base` 调大或实现 NTK/YaRN 缩放，观察
