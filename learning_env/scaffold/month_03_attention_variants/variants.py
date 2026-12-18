@@ -89,6 +89,8 @@ def attention_forward(
     use_rope: bool = True,
     rope_base: float = 10000.0,
     position_offset: int = 0,
+    past_kv = None,
+    return_kv: bool = False
 ):
     """Forward MHA / GQA / MQA with optional RoPE.
 
@@ -105,6 +107,13 @@ def attention_forward(
         raise ValueError("Wq output dimension must equal n_heads * dk")
     if Wk.shape[1] != n_kv_heads * dk or Wv.shape[1] != n_kv_heads * dk:
         raise ValueError("Wk/Wv output dimension must equal n_kv_heads * dk")
+
+    if past_kv != None:
+        rows = past_kv.shape[0]
+        K_past = past_kv[:rows / 2 - 1, ...]
+        V_past = past_kv[rows / 2:, ...]
+
+    
 
     Q = (X @ Wq).reshape(B, T, n_heads, dk).transpose(0, 2, 1, 3)
     K = (X @ Wk).reshape(B, T, n_kv_heads, dk).transpose(0, 2, 1, 3)
@@ -126,6 +135,9 @@ def attention_forward(
     attn = softmax(scores, axis=-1)
     out_h = attn @ V
     out = out_h.transpose(0, 2, 1, 3).reshape(B, T, n_heads * dk) @ Wo
+
+    
+
     return out, attn
 
 
