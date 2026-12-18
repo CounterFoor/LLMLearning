@@ -378,3 +378,21 @@ $$
 Llama-3-8B 是 `2 × 8 × 128 = 2048` 元素/层/token。注意 MLA 里每头维度不一定满足标准等式，例如 DeepSeek-V2 的 Q/K 头维度是 $128+64$（内容维 + RoPE 维），V 头维度是 128，论文用 $d_h$、$d_h^R$ 区分。
 
 - 相关：[`variants.py`](variants.py)、[`README.md`](README.md)
+
+### Q15. 为什么 `attention_forward` 新增了 `past_kv` 但调用处没传？这个练习到底改哪些文件？
+
+**A.** 因为 `past_kv=None`、`return_kv=False` 是**带默认值的可选参数**。现有 `demo.py` 和 `selfcheck.py` 的调用不传它们，自动使用默认值，行为和以前完全一样；只有你自己写的 cached-decode 验证脚本需要传。
+
+练习只需要改 **`variants.py` 的 `attention_forward`**，不要改 `demo.py`/`selfcheck.py`。验证脚本可以新建临时文件，例如 `decode_check.py`（不属于 scaffold 必须提交的文件）。
+
+改动清单：
+
+1. 签名加 `past_kv=None, return_kv=False`；
+2. 只对当前输入 `X` 算 `Q_new/K_new/V_new`，RoPE 位置从 `position_offset` 开始；
+3. `past_kv` 不为 `None` 时沿 `axis=2` 拼接 `K_full=concat([K_past,K_new])`、`V_full=concat([V_past,V_new])`；cache 存的是 `repeat_kv` 前的 `n_kv_heads` 版本；
+4. 用 `K_full/V_full` 做 attention 时才 `repeat_kv`；scores 宽度是 `T_past+T`，T=1 decode 无需 causal mask；
+5. `return_kv=True` 返回 `(out, attn, (K_full,V_full))`，否则保持 `(out, attn)`。
+
+验证方式：先用 `X[:, :P]` 做 prefill 拿 cache 和 `out_pre`，再对 `i=P..T-1` 用 `X[:, i:i+1]`、`position_offset=i`、`past_kv=cache` 逐个 decode；与全序列 causal 前向的对应位置 `out` 做 `np.allclose`。
+
+- 相关：[`README.md`](README.md)、[`variants.py`](variants.py)
