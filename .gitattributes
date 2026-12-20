@@ -1,0 +1,12 @@
+# 行尾规范：仓库内统一 LF 存储，检出处按平台决定
+# （Windows 且 core.autocrlf=true 时为 CRLF；macOS/Linux 为 LF）
+* text=auto
+
+# 二进制文件不做行尾转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.pt binary
+*.bin binary

@@ -4,10 +4,11 @@
 
 > 服务对象：Month 01—18 路线（`ROADMAP_18M.md`）的全部脚手架与任务卡。
 > 配套：`requirements.txt`（按月分组注释）、`scaffold/month_01..18`（每月脚手架）。
-> 本指南中的"本机实测"记录于 2026-11-22；新增脚手架验证于 2026-12-06。环境变化后
+> 本指南中的"本机实测"记录于 2026-11-22（Windows）；macOS 实测补记于 2026-12-21；
+> 新增脚手架验证于 2026-12-06。环境变化后
 > 请以 `python -c "import sys; print(sys.executable)"` 实测为准。
 
-## 0. 本机实测结果（2026-11-22）
+## 0. 本机实测结果（Windows，2026-11-22）
 
 | 项 | 实测值 | 说明 |
 | --- | --- | --- |
@@ -21,10 +22,25 @@
 
 结论：**Month 01—18 的脚手架在本机可运行**（numpy/torch/matplotlib/tqdm 齐全；需要 GPU 的真实训练除外）。全部脚手架的运行验证结果见 `learning_env/scaffold/*/README.md` 与 `learning_env/VERIFICATION.md`。
 
+### macOS 实测（2026-12-21）
+
+| 项 | 实测值 | 说明 |
+| --- | --- | --- |
+| 系统 / 硬件 | macOS 15.7.3，Intel x86_64 | 无 CUDA / MPS，torch 只能走 CPU |
+| 虚拟环境 | 仓库根目录 `.venv/`（已 gitignore），**Python 3.11.8** | 系统 `/usr/local/bin/python3.11`；默认 miniconda 的 Python 3.9.1 太旧，不满足要求 |
+| numpy | 1.26.4 | Intel Mac 固定 `<2`（见 `requirements.txt` 平台标记） |
+| torch | **2.2.2（CPU）** | Intel macOS 可用的最高版本，满足 ≥2.1 |
+| matplotlib | 3.11.2 | 满足 ≥3.8 |
+| tqdm | 4.70.2 | 满足 ≥4.66 |
+| pandas / pyyaml | 3.0.6 / 6.0.5 | 满足 ≥2.1 / ≥6.0 |
+
+结论：**18/18 个脚手架 selfcheck 全部 PASS**（含 torch 对齐测试、Month 02/07 数值检查）；Month 06 真实 FSDP/OOM lab 与 Month 08—15 大规模预训练需要 CUDA GPU，本机只能跑 tiny CPU 任务。
+
 ## 1. 推荐环境策略
 
-- 全局解释器（3.14.6）已能满足 Month 01—18 的 Python 依赖。**可选的机制工具建议用独立虚拟环境**，因为 CircuitKIT（transformers 5 + transformer-lens 3.8.0）可能与主环境冲突。
+- 全局解释器（Windows 3.14.6 / macOS 用仓库内 `.venv` 的 3.11.8）已能满足 Month 01—18 的 Python 依赖。**可选的机制工具建议用独立虚拟环境**，因为 CircuitKIT（transformers 5 + transformer-lens 3.8.0）可能与主环境冲突。
 - 总体布局建议：`llm-study`（主环境）＋ `llm-study-mech`（可选机制工具，独立）。
+- **跨平台说明**：脚手架代码本身跨平台（`pathlib` 相对路径、`sys.executable` 子进程、显式 UTF-8 读写、matplotlib `Agg` 后端、无 shell/POSIX 专属调用），Windows 与 macOS 均可直接运行；差异只在解释器路径/激活命令（见 §2）和 Intel Mac 的依赖版本上限（见 §5 第 8 条）。
 
 ## 2. 创建虚拟环境
 
@@ -62,8 +78,24 @@ conda create -n llm-study python=3.11 -y
 conda activate llm-study
 ```
 
-- 版本建议：主环境 Python 3.10+（本机 3.14.6 已实测通过）；可选的 CircuitKIT 需要 Python 3.10—3.12，建议单独建 `llm-study-mech`。
+- 版本建议：主环境 Python 3.10+（Windows 3.14.6 / macOS 3.11.8 均已实测通过）；可选的 CircuitKIT 需要 Python 3.10—3.12，建议单独建 `llm-study-mech`。
 - 若 conda 环境需要 CUDA 版 torch，按 https://pytorch.org 官方命令安装（§5 常见坑 1）。
+
+### 2.3 macOS（venv，Intel / Apple Silicon 通用）
+
+```bash
+cd LLMLearning
+python3 -m venv .venv          # 仓库根的 .venv/ 已在 .gitignore 中
+source .venv/bin/activate
+pip install -r learning_env/requirements.txt
+# 官方源慢时可换镜像：
+# pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r learning_env/requirements.txt
+```
+
+- 要求 Python 3.10+；若系统 `python3` 太旧（如 Xcode 自带 3.9），改用 `python3.11 -m venv .venv` 等新版解释器。
+- Intel Mac 上 `torch>=2.1` 会自动解析到 2.2.2（该平台最后一个 wheel），`requirements.txt` 的环境标记会同步固定 `numpy<2`；不要强行安装更高版本 torch。
+- 每次新开终端先 `source .venv/bin/activate`，之后 §3 的所有命令把 `python` 换成激活后的 `python`（或直接 `.venv/bin/python`）即可。
+- Apple Silicon 可选 MPS 加速：`train.py --device mps`（默认保持 `cuda` 可用则 `cuda`，否则 `cpu`）。
 
 ## 3. Month 01—18 脚手架与验证
 
@@ -120,12 +152,13 @@ conda activate llm-study
    （步骤真实，但不要求本地跑通大训练）。
 6. **nnsight 远程模型**：NDIF 远程推理（LLaMA/Mistral 等）需要 NDIF API key（https://nnsight.net 申请）；本地 gpt2 不需要 key。
 7. **Python 3.14 与机制工具**：CircuitKIT 官方支持 3.10—3.12；如用可选机制工具，请用独立环境。
+8. **Intel Mac 的 torch / NumPy 上限**：Intel（x86_64）macOS 只有 torch ≤2.2.2 的 wheel（满足 `torch>=2.1`），且它基于 NumPy 1.x 编译；`requirements.txt` 已用环境标记 `numpy<2; sys_platform == "darwin" and platform_machine == "x86_64"` 在该平台固定 NumPy 1.26.4，Windows / Linux / Apple Silicon 不受影响。Intel Mac 无 CUDA/MPS，`train.py` 自动落到 CPU；真实 GPU 训练需 CUDA 机器。
 
 ## 6. 从零重装演练路径（Month 08—15 复现）
 
 Month 08—15 的复现要求是"另一个人可以在不询问你的情况下重跑核心结果"。用下面的路径在干净目录演练：
 
-1. 新目录 `D:\SelfStudying\LLMLearning\.venvs` 下用 §2.1 重建环境；
+1. 在干净目录按 §2 重建环境（Windows 用 §2.1，macOS 用 §2.3；macOS 本机即仓库内 `.venv/`）；
 2. `pip install -r learning_env/requirements.txt`（按分组注释，跳过与实验无关的组）；
 3. 依次跑 §3 中与你实验相关的验证命令；
 4. 用 `month_09_data_pipeline/pipeline.py` 的 `data_card.json` 与 `month_08` 的配置/checkpoint 记录复现路径；
