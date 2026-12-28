@@ -6,6 +6,8 @@
 
 > 对应任务卡：`../../monthly_tasks/month_03_attention_variants.md`。本目录是**完整参考实现 + 练习**，不是 TODO 桩——先读代码、手推公式、改参数做实验，再尝试 README 末尾的扩展练习。
 
+> 动手强化见 P1（小项目）：[`../../projects/p1_attention_variants_gpt/TASK.md`](../../projects/p1_attention_variants_gpt/TASK.md)（注意力变体 + GPT 实现，衔接 Month 03 → Month 04）。
+
 ## 文件
 
 | 文件 | 作用 |
@@ -122,6 +124,8 @@ python mla_lab.py --demo
    超出训练长度时 attention logits 的变化；解释为什么“外推”会失效。
 5. **面试题**：为什么 MLA 不是“更极端的 MQA”？压缩潜变量和共享 KV 的
    信息损失方式有什么不同？
+
+> 环境：本月脚本为 NumPy，Mac 48GB 可直接跑；P1 的 tiny 配置可在 MPS（Metal Performance Shaders，Apple 的 GPU 计算后端）上跑，更大模型/真实 GPU 实验仍租卡。
 
 ## 常见错误
 

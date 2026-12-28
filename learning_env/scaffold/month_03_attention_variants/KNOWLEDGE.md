@@ -319,7 +319,15 @@ $$
 - [ ] 说出 PI（Position Interpolation，位置插值） / NTK（Neural Tangent Kernel，神经正切核） / YaRN（Yet another RoPE extensioN，另一种 RoPE 扩展方法） 各解决什么问题、何时失效。
 - [ ] 给定场景（长文档、低延迟、单卡）选择注意力方案并说明理由。
 
-## 10. 延伸
+## 10. 前沿模型连接
+
+- **来源**：以下事实见 [`../../SOURCES.md`](../../SOURCES.md) §2；GQA 已是现代开源模型默认（Llama 3 8B/70B/405B 均 8 KV heads，arXiv:2407.21783）。
+- **QK-Norm 稳定**：Qwen3 全系 QK-Norm（arXiv:2505.09388）；GLM-4.5 GQA 96/8 + QK-Norm（arXiv:2508.06471）；Gemma 3 由 Gemma 2 的 soft-cap attention logits 50 / 最终 logits 30 改用 QK-Norm（arXiv:2408.00118 / arXiv:2503.19786）。
+- **位置编码混合**：Llama 4 iRoPE（interleaved Rotary Position Embedding，交错旋转位置编码）= 3 层 chunked RoPE（chunk 8192）+ 1 层 NoPE（No Positional Encoding，无位置编码）全注意力（Hugging Face blog llama4-release，2025-04-05）；gpt-oss 滑窗与全注意力交替 + attention sinks + YaRN×32 到 128K（OpenAI gpt-oss model card，2025-08-05）。
+- **稀疏 / 线性 / 混合**：NSA（Native Sparse Attention，原生稀疏注意力）= 压缩块 + 选中块 + 滑动窗口 + 学习 gate，27B/3B 激活在 64K 解码最高 11.6× 加速（arXiv:2502.11089）；DeepSeek-V3.2-Exp DSA（DeepSeek Sparse Attention，DeepSeek 稀疏注意力）用 lightning indexer 选 top-k=2048 KV token，O(L²)→O(L·k)（DeepSeek-V3.2-Exp 技术报告；V3.2 架构同，arXiv:2512.02556）；Qwen3-Next-80B-A3B 用 3:1 Gated DeltaNet/Gated Attention 混合、48 层（qwenlm.github.io/blog/qwen3_next）；MiniMax-01 用 7/8 层 lightning linear attention + 1/8 softmax，1M 训练 / 4M 推理（arXiv:2501.08313）。
+- **动手**：在 P1（[`../../projects/p1_attention_variants_gpt/TASK.md`](../../projects/p1_attention_variants_gpt/TASK.md)）里加滑窗/QK-Norm 小对比或写一页 variant 选型对比；更深入的前沿 attention 实现见 P1 与后续月份，本月核心门禁不变。
+
+## 11. 延伸
 
 - 基础 MHA 的 forward/backward 见 Month 02 的 [`KNOWLEDGE.md`](../month_02_transformer_mha/KNOWLEDGE.md)。
 - FlashAttention 与 IO-aware 分块见 Month 07 的 [`KNOWLEDGE.md`](../month_07_synthesis/KNOWLEDGE.md)。

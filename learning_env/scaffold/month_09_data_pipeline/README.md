@@ -3,8 +3,10 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
 
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：tokenizer、配比、去重、内容哈希划分、packing、污染检查、成本估算。
+> 前沿模型连接见 [`KNOWLEDGE.md`](KNOWLEDGE.md) 的 `前沿模型连接`（FineWeb 15T + 1.3T FineWeb-Edu、DCLM 400M/8.2B 与本地 toy 管线差异）。
 
 > 对应任务卡：`../../monthly_tasks/month_09_data_pipeline.md`。
+> 相关小项目：P5 [`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)（Month 07→08 桥接，配置/估算模板可回看）。
 > 完整参考实现 + 练习，不是 TODO 桩。
 
 ## 文件
@@ -24,6 +26,8 @@ python learning_env/scaffold/month_09_data_pipeline/pipeline.py --demo
 
 demo 产出约 4K train tokens / 1.6K val tokens；`data_card.json` 记录来源、
 去重数、配比、划分 salt、污染率。
+
+Mac 48GB：管线为纯 Python/NumPy，本机可直接跑；100 step smoke 接 `month_08_pretrain_ablation/train.py`（自动 cuda→mps（Metal Performance Shaders，Apple GPU 加速后端）→cpu）。
 
 ## 管线要点
 

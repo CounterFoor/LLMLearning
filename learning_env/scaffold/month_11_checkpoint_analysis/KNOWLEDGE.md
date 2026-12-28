@@ -84,6 +84,15 @@
 - 只挑支持自己假设的 checkpoint。
 - 结论没有边界条件。
 
+## 前沿模型连接
+
+以下事实来自 [`../../SOURCES.md`](../../SOURCES.md)（引用前回查原始论文/技术报告）；P5（[`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)）是 Month 07→08 的桥接，不插在 Month 08—12 之间。公开案例只作“替代解释”的类比，不替代你自己的 checkpoint 证据。
+
+- **精度诊断量级**：DeepSeek-V3 的 FP8（8-bit Floating Point，8 位浮点）相对 BF16（Brain Floating Point 16，16 位脑浮点）loss 误差 <0.25%（arXiv:2412.19437）——比较不同精度 arm 的 checkpoint 曲线时，差异小于该量级不应轻易称为相变（教学解释）。
+- **MTP 辅助目标**：V3（arXiv:2412.19437）、GLM-4.5（arXiv:2508.06471）、Qwen3-Next（qwenlm blog 2025-09）都带 MTP（Multi-Token Prediction，多 token 预测）；若加辅助头，按头/按切片记录轨迹。
+- **日程即替代解释**：DeepSeek-V3.2-Exp 的 DSA（DeepSeek Sparse Attention，DeepSeek 稀疏注意力）用 lightning indexer 选 top-k=2048 个 KV（Key-Value，键-值）token，1,000 步 dense warmup + 15,000 步稀疏训练（约 943.7B tokens，技术报告 GitHub `deepseek-ai/DeepSeek-V3.2-Exp`）；dense→稀疏切换可能伪装成“能力相变”，应作为日程/优化效应检验。
+- **单变量范例**：DeepSeek-V3.2 相对 V3.1-Terminus 的唯一架构变化是 DSA（arXiv:2512.02556）；Mac 48GB 上 `analyze.py` 纯 NumPy 可跑，checkpoint 评估自动 cuda→mps（Metal Performance Shaders，Apple GPU 加速后端）→cpu。
+
 ## 8. 自检
 
 - [ ] 设计 checkpoint 间隔与评估切片。

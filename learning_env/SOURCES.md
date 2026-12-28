@@ -55,6 +55,9 @@
 | SwiGLU：SiLU(W1x)*W3x 再 W2；同算力下质量更好 | arXiv:2002.05202 |
 | QK-Norm：22B ViT 中 attention logits 超 50,000、约 8B 发散，Q/K LayerNorm 稳定训练 | arXiv:2302.05442 |
 | Gemma 2：soft-cap attention logits 50、最终 logits 30；Gemma 3 改用 QK-Norm | arXiv:2408.00118 / arXiv:2503.19786 |
+| Kimi K2 使用 MuonClip 优化器（Muon + QK-Clip）稳定 15.5T token 训练；具体细节以论文为准 | arXiv:2507.20534 |
+| Qwen3 支持 thinking / non-thinking 两种推理模式切换；细节以官方报告/blog 为准 | arXiv:2505.09388 |
+| MLA 推理实现可把 W_UK 吸收进 W_Q、W_UV 吸收进 W_O，使每头只操作 latent；属实现惯例，以官方实现为准 | DeepSeek-V2 论文 §3 / 官方实现 |
 
 ## 3. 系统、显存与推理（已核实）
 
@@ -124,3 +127,9 @@
   任何官方模型复现。
 - GPU-hours 用 400 TFLOPS/GPU、MFU 0.4 的教学假设；H100 dense BF16 峰值为
   989 TFLOPS，实际 MFU 常见 30–50%。
+- `projects/p3_tiny_moe/analysis.py` 的 EP all-to-all 估算用 8192 token、hidden
+  4096、FP16、400 Gbps 的显式教学假设；各模型配置以 `configs.py` 为准，缺项留 `?`。
+- `projects/p4_inference_lab` 的 int8/int4/6-bit KV 量化是教学级 per-token 或
+  per-group 仿射量化，不是任何官方推理引擎的逐位实现。
+- `projects/p5_frontier_config_lab` 的参数/KV/FLOPs 是按公开 config 字段的解析
+  估算；官方已给数字的项标注 `official` 并校验命中，派生量用 `*` 标注。

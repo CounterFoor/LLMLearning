@@ -4,6 +4,8 @@
 
 对应任务卡：`../../monthly_tasks/month_02_transformer_mha.md`。
 
+> 动手强化见 P0（小项目）：[`../../projects/p0_nanogpt_bridge/TASK.md`](../../projects/p0_nanogpt_bridge/TASK.md)（nanoGPT 从零实现，衔接 Month 02 → Month 03）。
+
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：缩放点积注意力、多头、causal mask、位置编码、Pre/Post-LN、MHA backward、显存估算。
 
 ## 文件说明
@@ -49,6 +51,8 @@ python ablation_switches.py
 ## torch 缺失时的行为
 
 `test_attention_alignment.py` 检测 torch：**缺失时自动退回内置 NumPy 参考实现**并打印清晰提示（"alignment target 现在是 NumPy reference"）。`ablation_switches.py` 只用 NumPy，torch 缺失不影响。
+
+Mac 48GB / MPS：本脚手架与消融实验用 NumPy，可直接在 Apple Silicon 上跑；`test_attention_alignment.py` 的 torch 对齐可在 CPU 或 MPS（Metal Performance Shaders，Apple 的 GPU 计算后端）上跑。
 
 ## 三个消融的种植机制（写假设前必读）
 

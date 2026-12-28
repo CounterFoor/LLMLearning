@@ -78,6 +78,18 @@
 - 不编数字，不把相关性说成因果；
 - 每个回答留一个可追问的抓手，而不是封死。
 
+## 前沿模型连接
+
+前沿事实只能按“claim—证据—边界”写，来源以 `SOURCES.md` 为准（引用前回查官方版本）：
+
+- **V3 架构**：671B / 37B 激活，MLA（Multi-head Latent Attention，多头潜在注意力）+ DeepSeekMoE（256 routed + 1 shared，top-8）+ MTP + FP8，14.8T tokens，2048 H800、约 2.664M H800 GPU-hours（arXiv:2412.19437）。
+- **V3.2 与 DSA**：V3.2 架构同 V3.2-Exp，DSA（DeepSeek Sparse Attention，DeepSeek 稀疏注意力）是相对 V3.1-Terminus 的唯一架构变化；V3.2-Exp 用 lightning indexer top-k=2048、O(L²)→O(L·k)，1,000 步 dense warmup + 15,000 步稀疏训练（约 943.7B tokens）（arXiv:2512.02556；V3.2-Exp 技术报告）。
+- **V4（版本敏感）**：公开 config/docs 显示滑窗 + CSA/HCA 交错、mHC 多残差流、1M 上下文；V4-Pro 1.6T/49B、V4-Flash 284B/13B。只作“公开材料显示”，引用前回查 model card，不能当已核实论文结论。
+- **其他模型**：Qwen3-Next-80B-A3B 为 3:1 Gated DeltaNet/Gated Attention 混合、48 层、512 experts（10 routed + 1 shared）、262K 原生 / YaRN 到 1M；Llama 4 iRoPE 为 3 层 chunked RoPE（chunk 8192）+ 1 层 NoPE 全注意力；Kimi K2 为 1T/32B、384 routed + 1 shared top-8、V3 风格 MLA、15.5T tokens（来源见 `SOURCES.md` §2）。
+- **claim—证据表示例**：写 `claim | 证据（来源/日期） | 强度（强/中/弱） | 边界`；V4 一行强度标“弱/版本敏感”。memo 中每个前沿数字必须能回溯到 `SOURCES.md`，否则删除。
+- **20 个追问的前沿示例**：V3→V3.2 DSA→V4 的架构变化与证据强度；Qwen3-Next 混合与 Llama 4 iRoPE 的取舍；Kimi K2 15.5T / Llama 3 8B 15T 与 Chinchilla 20 tokens/param 复现警告。`questions.md` 保持 20 问模板，可按需自行追加前沿题；完整示例见任务卡 `前沿模型连接`。
+- **项目证据来源**：memo 的自家证据来自 Month 08—15 消融与 P0–P5（`learning_env/projects/`，如 P2 `p2_post_training_tiny/`、P3 `p3_tiny_moe/`）的 tiny 实验；不要把前沿论文数字写成自己的实验结果。
+
 ## 5. 常见错误清单
 
 - memo 只写成功结果。

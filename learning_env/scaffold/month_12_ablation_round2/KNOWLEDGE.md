@@ -99,6 +99,16 @@
 - 中期不检查，跑完才发现方向错。
 - 两轮基线不同却直接比较。
 
+## 前沿模型连接
+
+以下事实来自 [`../../SOURCES.md`](../../SOURCES.md)，未收录项标注“以论文/官方 config 为准”；P5（[`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)）是 Month 07→08 的桥接。第二轮无论选哪个变量，都由 `compare.py` 审计单因素与固定 token 预算。
+
+- **MoE 均衡**：aux-loss-free（load-adjusted bias、无 aux（auxiliary，辅助） loss，验证到 3B/200B tokens，V3 采用，arXiv:2408.15664）vs Switch aux load-balancing（arXiv:2101.03961）vs Mixtral aux + router z-loss（arXiv:2401.04088）；GLM-4.5 用 loss-free balancing（arXiv:2508.06471）；DeepSeekMoE 用细粒度专家 + shared expert（arXiv:2401.06066）。
+- **优化器**：Kimi K2 使用 Muon（arXiv:2507.20534，**以论文为准**；尚未写入 `SOURCES.md`）——做 AdamW vs Muon 变量前先核对论文设置。
+- **调度**：WSD（Warmup-Stable-Decay，预热-稳定-衰减） vs cosine 是阅读方向；`SOURCES.md` 未收录具体结论，以原论文/官方 config 为准，不凭印象引用数字。
+- **固定 token 预算**：`steps = token_budget / (batch_size·seq_len·grad_accum)`；预算锚点 0.1B/20B ≈8–11 GPUh/run、0.5B/50B ≈105–140 GPUh/run（SOURCES §4 推导）。
+- **实验落点**：训练复用 `run_ablation.py` + `month_08_pretrain_ablation/train.py`；Mac 48GB 上 tiny demo 自动 cuda→mps（Metal Performance Shaders，Apple GPU 加速后端）→cpu，真实第二轮在 GPU 上跑。
+
 ## 8. 自检
 
 - [ ] 选一个第二轮变量，写出机制假设与判别指标。

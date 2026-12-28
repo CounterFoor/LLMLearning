@@ -98,6 +98,16 @@ $$
 - 拐点归因只有描述，没有替代解释和证据。
 - 实验前不写假设，事后编解释。
 
+## 前沿模型连接
+
+以下事实来自 [`../../SOURCES.md`](../../SOURCES.md)（引用前回查原始论文）；P5（[`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)）是 Month 07→08 的桥接，可复用其配置/估算做 micro-ablation；训练仍走 `run_ablation.py` + `month_08_pretrain_ablation/train.py`。
+
+- **MoE（Mixture of Experts，混合专家）均衡**：aux-loss-free balancing 给路由分数加 load-adjusted bias、不用 aux（auxiliary，辅助） loss，验证到 3B/200B tokens，DeepSeek-V3 采用（arXiv:2408.15664）；Switch 用 top-1 + aux load-balancing（arXiv:2101.03961）；Mixtral 用 aux + router z-loss（arXiv:2401.04088）；GLM-4.5 用 loss-free balancing（arXiv:2508.06471）。
+- **MHA/GQA/MLA 的 cache-质量权衡**：GQA（Grouped-Query Attention，分组查询注意力）-1=MQA（Multi-Query Attention，多查询注意力）、GQA-h=MHA（Multi-Head Attention，多头注意力），约 5% 预训练算力 uptrain 可达 MHA 质量与 MQA 速度（arXiv:2305.13245）；MLA（Multi-head Latent Attention，多头潜在注意力） 缓存 576 维/token/layer，相对 DeepSeek 67B KV（Key-Value，键-值） cache 减少 93.3%（arXiv:2405.04434）；KV cache 公式 `2·L·H_kv·d_head·bytes/token`（together.ai blog）。
+- **FP8（8-bit Floating Point，8 位浮点） vs BF16（Brain Floating Point 16，16 位脑浮点）稳定性**：V3 用 E4M3（Exponent 4, Mantissa 3，4 位指数 + 3 位尾数的 FP8）GEMM（General Matrix Multiply，通用矩阵乘法） + 1×128 激活 tile / 128×128 权重 block scaling，每 128 元素提升到 CUDA（Compute Unified Device Architecture，统一计算设备架构）core 累加，相对 BF16 loss 误差 <0.25%（arXiv:2412.19437）；E4M3 适合权重/前向、E5M2（Exponent 5, Mantissa 2，5 位指数 + 2 位尾数的 FP8）适合梯度（arXiv:2209.05433）。
+- **数据消融锚点**：FineWeb 管线消融 1.71B 模型/28B token 样本（arXiv:2406.17557）；DCLM（DataComp-LM，DataComp 语言模型数据集） 400M/8.2B ≈26 H100-hours/run（arXiv:2406.11794）。
+- **Mac 48GB**：tiny demo 自动 cuda→mps（Metal Performance Shaders，Apple GPU 加速后端）→cpu；真实 0.1B arm 在 GPU 上跑，固定 token/seed/eval。
+
 ## 8. 自检
 
 - [ ] 设计 baseline + 2 个 arm，说明每个 arm 只改了什么。

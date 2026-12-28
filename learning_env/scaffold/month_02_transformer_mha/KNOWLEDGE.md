@@ -204,7 +204,14 @@ python backward_lab.py --check                   # 数值梯度检查
 - [ ] 说出 Pre-LN 与 Post-LN 的梯度路径差异。
 - [ ] 在 20 分钟内闭卷写出 MHA forward/backward 核心。
 
-## 12. 延伸
+## 12. 前沿模型连接
+
+- **nanoGPT / GPT 架构对应**：GPT 是 decoder-only（仅解码器）架构：token/position embedding → 多层 Pre-LN（Pre-Layer Normalization，前置层归一化）block（LN → causal MHA → residual → LN → MLP → residual）→ final LN → lm_head；本月的 MHA forward/backward 是其中核心模块。
+- **现代组件**（来源 [`../../SOURCES.md`](../../SOURCES.md) §2）：Pre-LN 稳定训练、减少 warmup（arXiv:2002.04745）；RMSNorm（Root Mean Square Layer Normalization，均方根层归一化）只按均方根归一化，被 Llama/Qwen/DeepSeek/Gemma/Mistral 采用（arXiv:1910.07467）；SwiGLU（Swish-Gated Linear Unit，Swish 门控线性单元）为 `SiLU(W1x)*W3x` 再 `W2`，同算力下质量更好（arXiv:2002.05202）。
+- **QK-Norm（Query-Key Normalization，查询-键归一化）**：arXiv:2302.05442 在 22B ViT（Vision Transformer，视觉 Transformer）中观察到 attention logits 超过 50,000、约 8B 发散，对 Q/K 做 LayerNorm 稳定训练；Gemma 3 改用 QK-Norm（arXiv:2503.19786）。
+- **动手**：P0（[`../../projects/p0_nanogpt_bridge/TASK.md`](../../projects/p0_nanogpt_bridge/TASK.md)）从零实现 nanoGPT，把 MHA 与现代组件放进完整 GPT；更深的注意力变体见 Month 03。
+
+## 13. 延伸
 
 - 注意力变体：MQA（Multi-Query Attention，多查询注意力）/GQA（Grouped-Query Attention，分组查询注意力）/MLA、RoPE、KV（Key-Value，键值）cache 的计算见 Month 03 的 [`KNOWLEDGE.md`](../month_03_attention_variants/KNOWLEDGE.md)。
 - FlashAttention 的分块与 online softmax 见 Month 07 的 [`KNOWLEDGE.md`](../month_07_synthesis/KNOWLEDGE.md)。

@@ -3,11 +3,13 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
 
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：单变量原则、token 预算对齐、多 seed 方差、指标曲线、拐点归因、假设卡。
+> 前沿模型连接见 [`KNOWLEDGE.md`](KNOWLEDGE.md) 的 `前沿模型连接`（aux-loss-free vs aux、MHA/GQA/MLA cache 权衡、FP8 vs BF16 稳定性）。
 
 > 对应任务卡：`../../monthly_tasks/month_10_ablation_round1.md`。
 > 这是**编排脚手架**：统一调用 Month 08 的训练器/评估器，保证 token/seed/eval
 > 一致；真正要改的是你的数据配比或变量。预测写在
 > `templates/predictions_log.md`，`ablation_results.json` 是 `observed` 的数据源。
+> 相关小项目：P5 [`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)（Month 07→08 桥接；配置/估算模板可复用于 arm 设计）。
 
 ## 文件
 
@@ -25,6 +27,8 @@ python learning_env/scaffold/month_10_ablation_round1/run_ablation.py --demo
 
 输出示例：3 个 arm 的 `mean_ce` 表；结果写入
 `artifacts/ablation_results.json`。
+
+Mac 48GB：`run_ablation.py --demo` 调用 `month_08` tiny 训练器，自动 cuda→mps（Metal Performance Shaders，Apple GPU 加速后端）→cpu，本机可跑；真实 0.1B arm 用租用 GPU。
 
 ## 正确用法
 

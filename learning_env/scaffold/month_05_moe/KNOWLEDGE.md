@@ -147,7 +147,15 @@ $$
 - [ ] 设计一个专家负载不均衡的诊断方案（指标、阈值、干预）。
 - [ ] 说出 DeepSeekMoE 与 Mixtral 的两个关键差异。
 
-## 10. 延伸
+## 10. 前沿模型连接
+
+- **来源**：以下事实见 [`../../SOURCES.md`](../../SOURCES.md) §1–§2。
+- **DeepSeekMoE**：细粒度专家 + shared expert；16B 模型用约 40% 算力匹配 LLaMA2 7B（arXiv:2401.06066）。
+- **aux-loss-free**：给路由分数加 load-adjusted bias、不用 aux loss；验证到 3B/200B tokens，DeepSeek-V3 采用（arXiv:2408.15664）。
+- **主流配置**：DeepSeek-V3 256 routed + 1 shared、top-8，671B/37B（arXiv:2412.19437）；Qwen3 MoE 128 experts、top-8、无 shared（arXiv:2505.09388）；Kimi K2 384 routed + 1 shared、top-8，1T/32B（arXiv:2507.20534）；GLM-4.5 160 experts、top-8+1，loss-free balancing + 1 层 MTP（Multi-Token Prediction，多 token 预测）（arXiv:2508.06471）；Llama 4 top-1 MoE + shared（Hugging Face blog llama4-release）；gpt-oss 128/32 experts、top-4（OpenAI gpt-oss model card）；Mixtral 8x7B 8 experts top-2（arXiv:2401.04088）；Switch Transformer top-1 + aux（arXiv:2101.03961）。
+- **动手**：P3（[`../../projects/p3_tiny_moe/TASK.md`](../../projects/p3_tiny_moe/TASK.md)）跑 tiny MoE，对比 aux loss 与 aux-loss-free bias 的专家利用率/均衡曲线；tiny 配置可在 Mac 48GB MPS 上跑，较大 MoE/多卡 EP 仍租卡。
+
+## 11. 延伸
 
 - 显存与并行（EP 只是其中一维）见 Month 06 的 [`KNOWLEDGE.md`](../month_06_systems/KNOWLEDGE.md)。
 - DeepSeekMoE 的设计追问见 Month 17 的 [`KNOWLEDGE.md`](../month_17_deepseek_deepdive/KNOWLEDGE.md)。

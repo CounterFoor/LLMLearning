@@ -14,5 +14,8 @@ Thumbs.db
 .DS_Store
 *.swp
 
+# Project run artifacts (selfcheck/train outputs under projects/p*)
+learning_env/projects/*/artifacts/
+
 # Local agent memory index
 .memsearch/

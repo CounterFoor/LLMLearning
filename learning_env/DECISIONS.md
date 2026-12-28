@@ -84,7 +84,37 @@
 - **算力口径**：H100 dense BF16 用 989 TFLOPS，MFU 30–40%；不得用 1,979
   稀疏峰值算 dense 训练。0.1B/20B tokens 十 run ≈ 80–110 H100 GPUh。
 
-## 5. 边界声明
+## 5. 小项目轨道与前沿内容下沉（2026-12-28）
+
+- **动因**：Month 03 起前沿模型内容密度高，纯阅读/看视频缺少可运行的反馈回路。
+  决策：在 Month 02—08 之间穿插 6 个自包含小项目（P0—P5，各约 1 周），把
+  “前沿技术”落到可训练/可测量的 tiny PyTorch 实现上；月份主线与门禁不变，
+  总工期 78 → 84 周（+6 项目周）。
+- **插入点**：P0（M02→M03，必修桥接，nanoGPT 式字符级 GPT）、P1（M03→M04，
+  注意力变体 GPT）、P2（M04→M05，SFT→DPO→GRPO）、P3（M05→M06，tiny MoE）、
+  P4（M06→M07，推理加速实验室）、P5（M07→M08，前沿 config 对照+微型消融）。
+  任务卡/README 元信息与 ROADMAP/SETUP/README 同步。
+- **Mac 48GB / MPS 约束**：所有项目只用 torch/numpy/标准库、离线确定性语料、
+  float32、设备自动 `mps > cuda > cpu`；不用 float64-on-MPS、`torch.compile`、
+  flash-attn、triton、bitsandbytes 或 CUDA-only 算子；默认 `smoke` 预设 CPU
+  几十秒，`mac` 预设 <~8GB。同时给 `month_08_pretrain_ablation/train.py` 与
+  `eval.py` 加了 MPS 设备探测（autocast 仅 CUDA；`torch.load` 先 `map_location="cpu"`）。
+- **正向反馈设计**：每个项目统一 `selfcheck.py`（逐行 `[PASS]`、exit 0/1）+
+  `milestones.py`（L1 自检→L2 指标→L3 预测/实验命中→L4 挑战/消融，ASCII 计分板
+  + 下一挑战）；L2/L3 阈值是明确标注的教学阈值，默认 tiny 配置可达；实验结论
+  标注单 seed/小规模边界，避免过度外推。
+- **前沿内容下沉**：Month 02—18 任务卡、KNOWLEDGE、README 增加“前沿模型连接”
+  与可选前沿门禁，数字以 `SOURCES.md` 为准；Month 16 题库 45→60 题（8→9 类，
+  新增 `frontier` 15 题）；Month 17 追问卡 6→10 张（新增 V3、V3.2/DSA、
+  R1/RLVR、V4），其 `selfcheck.py` 卡数下限 6→10；Month 18 rubric 补前沿维度。
+- **工程约定**：项目运行产物落各项目 `artifacts/`，根 `.gitignore` 增加
+  `learning_env/projects/*/artifacts/`；交付物落 `workspace/projects/pX_.../`；
+  不新增第三方依赖（仅 torch/numpy/标准库）。
+- **未验证边界**：验证机为 Windows CPU-only；MPS/CUDA 分支按代码检查与
+  `--device cpu` 对照验证，未在 Apple Silicon 真机跑满步数，已在 README/
+  SETUP/FAQ/VERIFICATION 如实标注。
+
+## 6. 边界声明
 
 - `learning_env/` 提供任务卡、脚手架、模板；每月门禁写在任务卡里（通过线、
   产出清单、常见失败模式）。

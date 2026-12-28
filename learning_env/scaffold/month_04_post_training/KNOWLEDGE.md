@@ -182,7 +182,14 @@ $$
 - [ ] 说出 RLVR 的适用边界与 R1 两阶段流程。
 - [ ] 指出 DAPO（Decoupled Clip and Dynamic sAmpling Policy Optimization，解耦裁剪与动态采样策略优化） / Dr. GRPO 各自修正的偏差。
 
-## 10. 延伸
+## 10. 前沿模型连接
+
+- **DeepSeek-R1 流程**（arXiv:2501.12948；来源 [`../../SOURCES.md`](../../SOURCES.md) §1）：R1-Zero 跳过冷启动、直接在 base 上 RL（规则正确性 + 格式奖励）；R1 为少量冷启动 SFT → 推理 RL → 拒绝采样（约 60 万推理 + 约 20 万非推理，合计约 80 万，2 epoch）→ 再 SFT → 蒸馏（蒸馏只用 SFT，约 80 万样本）。
+- **GRPO 系改进**：GRPO 组内均值/标准差 baseline、无 critic（DeepSeekMath，arXiv:2402.03300）；DAPO（Decoupled Clip and Dynamic sAmpling Policy Optimization，解耦裁剪与动态采样策略优化）4 项技巧并去掉 KL，Qwen2.5-32B 在 AIME（American Invitational Mathematics Examination，美国数学邀请赛）2024 得 50，约一半 step 超过 R1-Zero-Qwen-32B 的 47（DAPO 论文，2025）；Dr. GRPO 指出组内长度/难度归一化引入优化偏差（倾向变长），给出无偏修正（Dr. GRPO 论文，2025）。
+- **Qwen3 thinking/non-thinking 混合模式**：以 Qwen3 官方报告/blog 为准（`../../SOURCES.md` 暂未收录具体数字）。
+- **动手**：P2（[`../../projects/p2_post_training_tiny/TASK.md`](../../projects/p2_post_training_tiny/TASK.md)）用 tiny 模型对比 group size、KL 项与 DAPO 式 clip-higher；tiny 配置可在 Mac 48GB MPS 上跑，较大模型仍租卡。
+
+## 11. 延伸
 
 - DPO/GRPO 的面试限时推导见 Month 16 的 [`KNOWLEDGE.md`](../month_16_interview_drills/KNOWLEDGE.md)。
 - DeepSeek 的 GRPO 实践见 Month 17 的 [`KNOWLEDGE.md`](../month_17_deepseek_deepdive/KNOWLEDGE.md)。

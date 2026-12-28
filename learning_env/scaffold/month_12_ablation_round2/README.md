@@ -3,10 +3,12 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
 
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：第二轮变量选择、公平对照要素、机制假设、预算与停止条件、中期决策。
+> 前沿模型连接见 [`KNOWLEDGE.md`](KNOWLEDGE.md) 的 `前沿模型连接`（aux-loss-free vs aux、Kimi K2 的 Muon 以论文为准、WSD/cosine 为阅读方向）。
 
 > 对应任务卡：`../../monthly_tasks/month_12_ablation_round2.md`。
 > 本目录是**设计审计器**，不是训练器；训练复用
 > `month_10_ablation_round1/run_ablation.py` 与 `month_08_pretrain_ablation/`。
+> 相关小项目：P5 [`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)（Month 07→08 桥接；配置/估算模板可回看）。
 
 ## 文件
 
@@ -26,6 +28,8 @@ python learning_env/scaffold/month_12_ablation_round2/compare.py \
   --config configs.json \
   --results learning_env/scaffold/month_10_ablation_round1/artifacts/ablation_results.json
 ```
+
+Mac 48GB：`compare.py` 为纯 Python；tiny arm 训练复用 `month_10` runner + `month_08/train.py`，自动 cuda→mps（Metal Performance Shaders，Apple GPU 加速后端）→cpu；真实第二轮用租用 GPU，固定 token 预算。
 
 ## 规则
 

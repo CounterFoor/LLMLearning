@@ -42,6 +42,26 @@
 | DeepSeekMoE | DeepSeek Mixture of Experts | DeepSeek 混合专家架构 | routed experts + shared expert |
 | DeltaNet | Delta Network | Delta 网络 | 线性注意力/状态空间类架构 |
 | GPipe | Google Pipeline | Google 流水线并行框架 | 经典 PP 实现 |
+| Attention sink | Attention Sink | 注意力汇 | 首个 token 常吸收大量注意力；gpt-oss 等引入可学习 sink |
+| Gated Attention | Gated Attention | 门控注意力 | Qwen3-Next 混合层中的 softmax 注意力（带输出门控） |
+| Gated DeltaNet | Gated Delta Network | 门控 Delta 网络 | 线性注意力/状态空间类层；Qwen3-Next 按 3:1 与 Gated Attention 交错 |
+| DCA | Dual Chunk Attention | 双块注意力 | Qwen3 长上下文外推：块内注意力 + 跨块注意力 |
+| PagedAttention | Paged Attention | 分页注意力 | vLLM：KV cache 按固定大小 block 分页管理，降低碎片 |
+| RadixAttention | Radix Attention | 基数注意力 | SGLang：用 radix tree 复用前缀 KV |
+| Prefix cache | Prefix Cache | 前缀缓存 | 相同前缀直接复用已算 KV，跳过重复 prefill |
+| Continuous batching | Continuous Batching | 连续批处理 | 迭代级调度，每个 decode step 动态进出请求 |
+| Chunked prefill | Chunked Prefill | 分块预填充 | 把长 prompt 切块 prefill，与 decode 交错 |
+| PD | Prefill-Decode | 预填充-解码 | PD 分离：prefill 池与 decode 池分开部署 |
+| SLO | Service Level Objective | 服务等级目标 | 延迟/吞吐目标（如 P90 TTFT、TPOT） |
+| TPOT | Time Per Output Token | 每输出 token 时间 | `(E2E − TTFT) / (output_len − 1)` |
+| Speculative decoding | Speculative Decoding | 投机解码 | draft 提议 K 个 token，target 并行验证 |
+| Rejection sampling | Rejection Sampling | 拒绝采样 | 投机解码中按概率接受/修正，保证输出分布不变 |
+| KV quantization | KV Cache Quantization | KV 缓存量化 | INT8/INT4/FP8 等压缩 KV cache，减少显存与带宽 |
+| Shared expert | Shared Expert | 共享专家 | 每个 token 都经过的专家（DeepSeekMoE 等） |
+| Fine-grained experts | Fine-grained Experts | 细粒度专家 | 把专家切小、增加数量与 top-k（DeepSeekMoE） |
+| Aux-loss-free balancing | Auxiliary-Loss-Free Load Balancing | 无辅助损失负载均衡 | 给路由打分加负载偏置 bias，不用 aux loss 调均衡 |
+| Router z-loss | Router z-loss | 路由 z 损失 | 惩罚 router logits 过大以稳定训练（Mixtral 等） |
+| Imbalance factor | Imbalance Factor | 不均衡因子 | `max_load / mean_load`；1 表示完全均衡 |
 
 ## 2. 后训练与强化学习
 
@@ -127,6 +147,9 @@
 | AWQ | Activation-aware Weight Quantization | 激活感知权重量化 | 训练后权重量化 |
 | vLLM | virtual Large Language Model | 虚拟大语言模型 | 推理引擎名，通常不展开 |
 | CUDA | Compute Unified Device Architecture | 统一计算设备架构 | NVIDIA GPU 编程平台 |
+| MPS | Metal Performance Shaders | Metal 性能着色器 | Apple GPU 计算后端；PyTorch 设备名 `mps` |
+| Metal | Metal | 苹果图形计算 API | Apple Silicon 的 GPU 接口 |
+| Unified memory | Unified Memory | 统一内存 | Apple Silicon CPU/GPU 共享内存池；48 GB 为整机上限 |
 | FP8 | 8-bit Floating Point | 8 位浮点 | 训练/推理低精度格式 |
 | FP16 | 16-bit Floating Point | 16 位浮点 | 半精度 |
 | FP32 | 32-bit Floating Point | 32 位浮点 | 单精度 |

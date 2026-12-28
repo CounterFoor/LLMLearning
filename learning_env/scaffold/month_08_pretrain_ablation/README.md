@@ -3,8 +3,10 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
 
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：可证伪假设、baseline 复现、GPT 结构、eval 冻结、token 预算、可复现性。
+> 前沿模型连接见 [`KNOWLEDGE.md`](KNOWLEDGE.md) 的 `前沿模型连接`（DeepSeek-V3/Llama 3/Kimi K2/Qwen3 配方锚点、DCLM 与 llm.c 小规模锚点）。
 
 > 对应任务卡：`../../monthly_tasks/month_08_pretrain_baseline.md`（Month 08—15 共用本脚手架）。
+> 邻近小项目：P5 [`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)（Month 07→08 桥接）。
 > 这是**完整可运行的参考实现**，不是 TODO 桩：tiny 配置在 CPU/单卡秒级跑通，
 > 100M 配置给你一个真实训练的起点。你要做的是设计消融、控制变量、解释结果。
 
@@ -30,6 +32,14 @@ python eval.py --batches 5       # 期望：mean_ce 明显低于 log(64)≈4.16
 
 本机实测（2026-12，CUDA）：tiny 100 步，loss 4.205 → 0.039；eval mean_ce 0.038。
 这说明训练循环本身是通的；它不代表真实语料上的效果。
+
+## Mac 48GB / MPS
+
+`train.py` 与 `eval.py` 自动选择设备：CUDA → MPS（Metal Performance Shaders，Apple GPU 加速后端）→ CPU；也可用 `--device` 显式覆盖。Mac 上用 `--preset tiny` 或 `debug_1m` 做 smoke 并记录峰值内存与吞吐；`small_100m`/`medium_300m` 的真实训练仍需租用 NVIDIA GPU。autocast 仅 CUDA 开启，CPU/MPS 保持 float32；`eval.py` 先在 CPU 载入 checkpoint 再拷到目标设备（跨 CUDA/MPS/CPU checkpoint 安全）。
+
+```bash
+python train.py --preset tiny --steps 20        # Mac 自动走 MPS，无 MPS 则 CPU
+```
 
 ## 真实预训练：从 tiny 到 0.1B
 

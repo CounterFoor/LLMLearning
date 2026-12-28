@@ -7,6 +7,8 @@
 > 对应任务卡：`../../monthly_tasks/month_06_systems.md`。完整计算器 + 练习，不是 TODO 桩。
 > 所有公式都是一阶估算；面试里先给假设，再给数字。
 
+> 动手强化见 P4（小项目）：[`../../projects/p4_inference_lab/TASK.md`](../../projects/p4_inference_lab/TASK.md)（推理实验室，衔接 Month 06 → Month 07）。
+
 ## 文件
 
 | 文件 | 作用 |
@@ -23,6 +25,8 @@
 python selfcheck.py   # 期望：All checks PASS
 python demo.py
 ```
+
+> 环境：估算器与 `simulations/` 为纯 NumPy，Mac 48GB 可直接跑；真实 FSDP/OOM lab 需要 torch + GPU（或 CPU offload），可在 Mac 48GB 的 MPS（Metal Performance Shaders，Apple 的 GPU 计算后端）上先跑 tiny/单卡 torch 显存与吞吐测试，多卡 FSDP/更大实验仍租卡。
 
 ## 核心公式
 
@@ -105,6 +109,7 @@ PP=8、M=8 时 bubble=46.67%；1F1B 与 GPipe 的渐近 bubble 相同，1F1B 的
    dense BF16、MFU 30–40%）重算一遍：约 8–11 GPUh/run，而不是 29。
 5. 面试题：FP16→FP8 时，权重、激活、KV cache、通信量、FLOPs 各自怎么变？
    哪些是真实加速，哪些只是省显存？
+6. 在 P4 推理实验室与 Mac 48GB（MPS）上测小模型吞吐/显存，把结果与本月估算对照。
 
 ## 常见错误
 

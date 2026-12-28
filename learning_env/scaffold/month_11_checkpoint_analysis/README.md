@@ -3,10 +3,12 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
 
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：checkpoint 评估、能力轨迹、替代解释、涌现 vs 指标敏感、评估噪声。
+> 前沿模型连接见 [`KNOWLEDGE.md`](KNOWLEDGE.md) 的 `前沿模型连接`（V3 FP8 误差 <0.25%、MTP、DSA dense→稀疏日程作为替代解释）。
 
 > 对应任务卡：`../../monthly_tasks/month_11_checkpoint_analysis.md`。
 > 参考实现 + 合成 demo；真实分析接 Month 08/10 保存的 checkpoint 评估 CSV。
 > CSV 是 `observed` 的数据源；预测与偏差判定写在 `templates/predictions_log.md`。
+> 相关小项目：P5 [`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)（Month 07→08 桥接）。
 
 ## 文件
 
@@ -24,6 +26,8 @@ python learning_env/scaffold/month_11_checkpoint_analysis/analyze.py --demo
 python learning_env/scaffold/month_11_checkpoint_analysis/analyze.py \
     --csv artifacts/checkpoints.csv --metric capability
 ```
+
+Mac 48GB：`analyze.py` 为纯 NumPy，可本机跑；checkpoint 评估接 `month_08_pretrain_ablation/eval.py`，自动 cuda→mps（Metal Performance Shaders，Apple GPU 加速后端）→cpu。
 
 ## CSV 格式
 

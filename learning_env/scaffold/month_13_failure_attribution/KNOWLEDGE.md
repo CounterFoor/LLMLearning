@@ -83,6 +83,15 @@
 - 不做阳性对照，无法区分“假设错”和“实现错”。
 - 归因后没有下一步。
 
+## 前沿模型连接
+
+以下都是 `SOURCES.md` 中有出处的公开锚点，用来练习“把失败拆成可检验假设”，不是背模型故事：
+
+- **精度风险**：DeepSeek-V3 用 FP8（8-bit Floating Point，8 位浮点）E4M3（Exponent 4, Mantissa 3，4 位指数 + 3 位尾数的 FP8）GEMM，激活 1×128 tile、权重 128×128 block scaling，每 128 个元素提升到 CUDA（Compute Unified Device Architecture，统一计算设备架构）core 累加；相对 BF16（Brain Floating Point 16，16 位脑浮点）loss 误差 <0.25%（arXiv:2412.19437）。tiny 出现 NaN/抖动时，先查 scaling 与回退。
+- **调度敏感**：DeepSeek-V3.2-Exp 的 DSA（DeepSeek Sparse Attention，DeepSeek 稀疏注意力）用 lightning indexer 选 top-k=2048 个 KV（Key-Value，键值）token，1,000 步 dense warmup + 15,000 步稀疏训练（约 943.7B tokens）（V3.2-Exp 技术报告，GitHub `deepseek-ai/DeepSeek-V3.2-Exp`）。复用稀疏/路由改动前先问 warmup 是否足够。
+- **RL 偏差**：DAPO（Decoupled Clip and Dynamic sAmpling Policy Optimization，解耦裁剪与动态采样策略优化）用 4 项技巧并去掉 KL（Kullback-Leibler divergence，KL 散度）；Dr. GRPO 指出 GRPO（Group Relative Policy Optimization，组相对策略优化）的长度/难度归一化引入优化偏差（倾向变长）（DAPO / Dr. GRPO 论文 2025）。它们提醒你“指标变好”可能来自长度或归一化，而非能力提升。
+- **实验落点**：从 Month 08–12 或 P2 `learning_env/projects/p2_post_training_tiny/`、P3 `learning_env/projects/p3_tiny_moe/` 选一次失败 tiny run，写 3 假设卡；禁止编造任何模型训练的失败复盘（postmortem），版本敏感事实（如 DeepSeek-V4）引用前回查 `SOURCES.md`。
+
 ## 7. 自检
 
 - [ ] 把一次失败拆到四类原因中的至少两类，并给出区分方法。

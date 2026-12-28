@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Month 16 interview drill bank. Answers are concise prompts for recall, not full textbook explanations.",
+  "note": "Month 16 interview drill bank. Answers are concise prompts for recall, not full textbook explanations. Frontier facts follow learning_env/SOURCES.md; version-sensitive items are marked.",
   "questions": [
     {
       "id": "q001",
@@ -316,6 +316,111 @@
       "difficulty": 2,
       "question": "评估污染怎么检查？",
       "answer": "训练/验证按内容哈希划分、对评测集做 n-gram 重叠检查、用新/私有评测集复核、记录评测集版本。"
+    },
+    {
+      "id": "q046",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "GQA 与 MLA 的 KV cache 算账：32 层、32 query heads、8 KV heads、head_dim 128、BF16（2 B）时，每 token 的 cache 各是多少？",
+      "answer": "GQA（Grouped-Query Attention，分组查询注意力）：2×L×H_kv×d_head×bytes = 2×32×8×128×2 B = 131,072 B = 128 KiB/token。MLA（Multi-head Latent Attention，多头潜在注意力）：每 token 每层存 512 维 latent + 64 维解耦 RoPE = 576 元素，576×2 B×32 层 = 36,864 B = 36 KiB/token，比 GQA 小约 3.56×。576 来自 DeepSeek-V2（arXiv:2405.04434）；这是教学算例，官方 V2/V3 配置以论文/config 为准。"
+    },
+    {
+      "id": "q047",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "QK-Norm 解决什么问题？哪些开源模型采用？",
+      "answer": "QK-Norm（Query-Key Normalization，查询-键归一化）对 Q/K 做归一化（如 LayerNorm）以稳定 attention logits 尺度；QK-Norm 论文报告 22B ViT（Vision Transformer，视觉 Transformer）中 logits 超 50,000、约 8B 时发散（arXiv:2302.05442）。Gemma 3 改用 QK-Norm；Qwen3 全系 QK-Norm；GLM-4.5 为 GQA（Grouped-Query Attention，分组查询注意力）96/8 + QK-Norm（arXiv:2503.19786 / arXiv:2505.09388 / arXiv:2508.06471）。"
+    },
+    {
+      "id": "q048",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "Llama 4 的 iRoPE 由什么组成？它想解决什么？",
+      "answer": "iRoPE（interleaved Rotary Position Embedding，交错旋转位置编码）= 3 层 chunked RoPE（Rotary Position Embedding，旋转位置编码；chunk 8192）+ 1 层 NoPE（No Positional Encoding，无位置编码）全注意力交替；配合 top-1 MoE（Mixture of Experts，混合专家）+ shared expert，Scout 109B/17B、Maverick 400B/17B。目的是兼顾局部位置与长上下文外推（Hugging Face blog llama4-release，2025-04-05）；边界：具体层数/比例以模型 config 为准。"
+    },
+    {
+      "id": "q049",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "DeepSeek-V3.2 的 DSA 如何选 token？top-k 和复杂度是多少？",
+      "answer": "DSA（DeepSeek Sparse Attention，DeepSeek 稀疏注意力）用 lightning indexer 为每个 query 选 top-k=2048 个 KV（Key-Value，键值）token，把复杂度从 O(L²) 降到 O(L·k)。V3.2-Exp 用 1,000 步 dense warmup + 15,000 步稀疏训练（约 943.7B tokens）；V3.2（2025-12，arXiv:2512.02556）架构与 V3.2-Exp 相同，DSA 是相对 V3.1-Terminus 的唯一架构变化（V3.2-Exp 技术报告，GitHub deepseek-ai/DeepSeek-V3.2-Exp）。"
+    },
+    {
+      "id": "q050",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "为什么 DeepSeek-V3 用 aux-loss-free 负载均衡而不是 Switch 式 aux loss？",
+      "answer": "Switch 式 aux loss（auxiliary，辅助）直接加进训练目标，可能与语言建模目标梯度冲突并需要调系数；aux-loss-free 改为给路由分数加 load-adjusted bias（不进主 loss），再按负载反馈更新偏置，把流量从过载专家挪走。arXiv:2408.15664 验证到 3B/200B tokens，V3 采用（arXiv:2412.19437）；GLM-4.5 也用 loss-free balancing（arXiv:2508.06471）。边界：这是负载均衡机制的取舍，不保证所有场景都优于 aux loss。"
+    },
+    {
+      "id": "q051",
+      "category": "frontier",
+      "difficulty": 3,
+      "question": "DeepSeek-V3 的 FP8 训练如何做 scaling？相对 BF16 的精度损失？",
+      "answer": "FP8（8-bit Floating Point，8 位浮点）GEMM 用 E4M3（Exponent 4, Mantissa 3，4 位指数 + 3 位尾数的 FP8）；激活按 1×128 tile、权重按 128×128 block scaling，每 128 个元素提升到 CUDA（Compute Unified Device Architecture，统一计算设备架构）core 用更高精度累加；相对 BF16（Brain Floating Point 16，16 位脑浮点）loss 误差 <0.25%（arXiv:2412.19437）。embedding/输出头/gating/norm/attention 保留 BF16/FP32（arXiv:2412.19437 / arXiv:2209.05433）。"
+    },
+    {
+      "id": "q052",
+      "category": "frontier",
+      "difficulty": 3,
+      "question": "DualPipe 的 bubble 公式是什么？相对 1F1B 的收益与代价？",
+      "answer": "DualPipe（Dual Pipeline，双向流水线）从流水线两端喂 micro-batch，让前向/反向与 PP（Pipeline Parallelism，流水线并行）/all-to-all 通信重叠；bubble 为 (PP/2−1)(F&B+B−3W)，对比 1F1B（one forward, one backward，一前一后调度）的渐近 bubble (p−1)/(m+p−1)（GPipe 公式）；代价是参数内存 2×、激活 buffer PP+1。DeepSeek-V3 用 PP=16、EP（Expert Parallelism，专家并行）=64、ZeRO（Zero Redundancy Optimizer，零冗余优化器）-1、无 TP（Tensor Parallelism，张量并行）（arXiv:2412.19437 / arXiv:1811.06965 / arXiv:2104.04473）。"
+    },
+    {
+      "id": "q053",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "DeepSeek-R1-Zero 的 RL 流程与奖励是什么？R1 的多阶段流程呢？",
+      "answer": "R1-Zero 跳过冷启动 SFT（Supervised Fine-Tuning，监督微调），直接在 base 模型上做 RL（Reinforcement Learning，强化学习），奖励只用规则正确性 + 格式奖励；R1 为少量冷启动 SFT → 推理 RL → 拒绝采样（约 60 万推理 + 约 20 万非推理，合计约 80 万，2 epoch）→ 再 SFT → 蒸馏（蒸馏只用 SFT，约 80 万样本）；GRPO（Group Relative Policy Optimization，组相对策略优化）用组内均值/标准差做 baseline、无 critic（arXiv:2501.12948 / arXiv:2402.03300）。"
+    },
+    {
+      "id": "q054",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "DAPO 相对 GRPO 改了哪几项？报告了什么结果？",
+      "answer": "DAPO（Decoupled Clip and Dynamic sAmpling Policy Optimization，解耦裁剪与动态采样策略优化）用 4 项技巧（含解耦 clip 与 dynamic sampling）并去掉 KL（Kullback-Leibler divergence，KL 散度）；Qwen2.5-32B 在 AIME 2024 得 50，约一半 step 超过 R1-Zero-Qwen-32B 的 47（DAPO 论文 2025）。边界：只在论文设定下报告，别直接当普适结论。"
+    },
+    {
+      "id": "q055",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "Dr. GRPO 指出了 GRPO 的什么偏差？怎么修正？",
+      "answer": "Dr. GRPO 指出 GRPO 的长度/难度归一化引入优化偏差（倾向把回答变长），并给出无偏修正（Dr. GRPO 论文 2025）。做 RL 类消融时要把“长度变化”与“真实能力提升”分开评测，否则会把变长误当能力。"
+    },
+    {
+      "id": "q056",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "PD 分离是什么？DistServe 报告了什么数字？",
+      "answer": "PD（Prefill-Decode，预填充-解码）分离把 prefill 池与 decode 池分开部署：prefill 是 compute-bound 的大 GEMM（General Matrix Multiply，通用矩阵乘法），decode 受权重/KV cache 带宽限制；分开可避免两阶段互相干扰并分别扩缩容。DistServe 报告 7.4× 更多请求或 12.6× 更紧 SLO（Service Level Objective，服务级别目标）（arXiv:2401.09670）。"
+    },
+    {
+      "id": "q057",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "MTP 在训练和推理分别怎么用？哪些开源模型用了它？",
+      "answer": "MTP（Multi-Token Prediction，多 token 预测）训练时额外预测未来多个 token，提供更密集的监督信号；推理时可辅助投机解码（draft/验证）。DeepSeek-V3 采用 MTP（arXiv:2412.19437）；GLM-4.5 用 1 层 MTP（arXiv:2508.06471）；Qwen3-Next 也用 MTP（qwenlm.github.io/blog/qwen3_next）；代价是训练计算/参数增加，具体层数以论文/config 为准。"
+    },
+    {
+      "id": "q058",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "Qwen3-Next-80B-A3B 的层间混合、专家配置与上下文长度？",
+      "answer": "Qwen3-Next-80B-A3B：3:1 的 Gated DeltaNet（门控 Delta 网络，线性注意力类）/Gated Attention（门控注意力）混合，48 层；512 experts（10 routed + 1 shared）；262K 原生，YaRN 到 1M；MTP（Multi-Token Prediction，多 token 预测）；总参数 80B、激活约 3B（A3B）（qwenlm.github.io/blog/qwen3_next，2025-09）。边界：厂商博客，未经独立复现。"
+    },
+    {
+      "id": "q059",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "Kimi K2 与 GLM-4.5 的架构配置各是什么？",
+      "answer": "Kimi K2：1T 总参 / 32B 激活，384 routed + 1 shared，top-8，DeepSeek-V3 风格 MLA（Multi-head Latent Attention，多头潜在注意力），15.5T tokens（arXiv:2507.20534）。GLM-4.5：355B / 32B 激活，160 experts top-8 + 1 shared，GQA（Grouped-Query Attention，分组查询注意力）96/8 + QK-Norm（Query-Key Normalization，查询-键归一化），loss-free balancing + 1 层 MTP（Multi-Token Prediction，多 token 预测）（arXiv:2508.06471）。"
+    },
+    {
+      "id": "q060",
+      "category": "frontier",
+      "difficulty": 2,
+      "question": "NSA 的注意力由哪几条路径组成？报告了什么加速？",
+      "answer": "NSA（Native Sparse Attention，原生稀疏注意力）组合压缩块 + 选中块 + 滑动窗口，并用学习 gate 融合；论文报告 27B / 3B 激活模型在 64K 解码最高 11.6× 加速（arXiv:2502.11089）。边界：这是论文设定下的解码加速，不等价于端到端训练/服务全链路收益。"
     }
   ]
 }

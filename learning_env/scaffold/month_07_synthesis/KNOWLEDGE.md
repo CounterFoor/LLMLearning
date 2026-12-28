@@ -107,6 +107,15 @@ $$
 - 白板时分头/合头的 transpose 顺序写反。
 - 模拟面只背结论，不写假设和边界。
 
+## 前沿模型连接
+
+以下事实来自 [`../../SOURCES.md`](../../SOURCES.md)（引用前回查原始论文/model card）；P4（[`../../projects/p4_inference_lab/TASK.md`](../../projects/p4_inference_lab/TASK.md)）在进入本月前完成，P5（[`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)）是 Month 07→08 的动手桥接。
+
+- **现代开源架构动物园**：DeepSeek-V3（671B/37B，MLA（Multi-head Latent Attention，多头潜在注意力） + 256+1 top-8 MoE（Mixture of Experts，混合专家） + MTP（Multi-Token Prediction，多 token 预测） + FP8（8-bit Floating Point，8 位浮点），14.8T tokens，arXiv:2412.19437）、Llama 3（GQA（Grouped-Query Attention，分组查询注意力） 8 KV（Key-Value，键-值）头 + RoPE（Rotary Position Embedding，旋转位置编码） theta 500,000，arXiv:2407.21783）、Llama 4（iRoPE（interleaved Rotary Position Embedding，交错旋转位置编码） + top-1 MoE + shared，HF blog）、Qwen3（128 experts top-8 无 shared + QK-Norm（Query-Key Normalization，查询-键归一化），arXiv:2505.09388）、Kimi K2（1T/32B，384+1 top-8，arXiv:2507.20534）、GLM-4.5（arXiv:2508.06471）、Qwen3-Next（3:1 Gated DeltaNet/Gated Attention 混合，qwenlm blog）。
+- **稀疏与混合方向**：DeepSeek-V3.2-Exp DSA（DeepSeek Sparse Attention，DeepSeek 稀疏注意力）（lightning indexer top-k=2048，1,000 步 dense warmup + 15,000 步稀疏约 943.7B tokens）、NSA（Native Sparse Attention，原生稀疏注意力）（arXiv:2502.11089）、gpt-oss 的 attention sinks（model card）、Mamba-2/Jamba/Nemotron-H（arXiv:2405.21060 / 2403.19887 / 2504.03624）。
+- **FlashAttention-3**：Hopper TMA（Tensor Memory Accelerator，张量内存加速器）/WGMMA + FP8，1.5–2× FA2 前向，约 740 TFLOPs/s FP16（arXiv:2407.08608）。
+- **小实验（P5）**：用 KV cache `2·L·H_kv·d_head·bytes/token`（together.ai blog）与 FLOPs ≈ 6ND + 长上下文注意力项 `12·L·H·d·s`（Kaplan / PaLM 附录 B）对比 2–3 个开源模型的 cache 与计算量；Mac 48GB 上纯 NumPy/算术可跑。
+
 ## 7. 自检
 
 - [ ] 画出现代 GPU（Graphics Processing Unit，图形处理器） 的 HBM/SRAM 层次，解释 FlashAttention 的 IO 优化。
