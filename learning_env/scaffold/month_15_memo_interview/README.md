@@ -3,6 +3,7 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
 
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：memo 结构、claim—证据表、证据强度、20 个追问、回答结构。
+> 前沿 memo 示例、claim—来源表与前沿追问示例见 [`KNOWLEDGE.md`](KNOWLEDGE.md) 的 `前沿模型连接`（V3 / V3.2-DSA / V4 版本敏感；Qwen3-Next、Llama 4 iRoPE、Kimi K2；事实以 `SOURCES.md` 为准）。
 
 > 对应任务卡：`../../monthly_tasks/month_15_memo_interview.md`。
 > 模板 + 追问清单；没有训练代码。
@@ -29,9 +30,9 @@ python learning_env/scaffold/month_15_memo_interview/memo_builder.py --init \
 ## 写作要求
 
 1. 先写 Method/Experiments，再写问题与动机。
-2. 每个 claim 有实验编号 + 证据强度（强/中/弱）+ 边界条件。
+2. 每个 claim 有实验编号 + 证据强度（强/中/弱）+ 边界条件；引用前沿事实须能从 `SOURCES.md` 查证并标版本。
 3. 必须包含失败实验和替代解释。
-4. 用 `questions.md` 做 45–60min mock；每个回答落到“假设—证据—下一步”。
+4. 用 `questions.md` 做 45–60min mock；每个回答落到“假设—证据—下一步”；前沿追问示例见 `KNOWLEDGE.md` 的 `前沿模型连接`。
 
 ## 常见错误
 

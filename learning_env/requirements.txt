@@ -1,7 +1,9 @@
 # ===== LLM 学习工作区 · 统一依赖（Month 01—18 路线）=====
 # 依据：DS_jd_target.md + ROADMAP_18M.md；验证命令见 SETUP.md 第 3 节。
 # 本机实测（2026-11-22）：Python 3.14.6，numpy 2.4.6，torch 2.11.0+cu128，
-# matplotlib 3.11.1，tqdm 4.69.1。Month 01—18 的 CPU 脚手架零安装可跑；
+# matplotlib 3.11.1，tqdm 4.69.1。2026-12-28 另一台验证机为 Python 3.13.17、
+# torch 2.15.0+cpu、numpy 2.5.5。Month 01—18 的 CPU 脚手架零安装可跑；
+# 小项目 projects/p0—p5 需要 torch（CPU/MPS/CUDA 均可，默认 float32）。
 # 需要 GPU 的真实预训练/FSDP 见 Month 06/08—15 说明。
 
 # --- 基础：NumPy 脚手架（Month 01—05、07—18）---
@@ -10,9 +12,9 @@ numpy>=1.26
 # --- 可选：Month 01/06/07 的曲线/演示；无 matplotlib 也能跑自检 ---
 matplotlib>=3.8
 
-# --- PyTorch：Month 02/06/07 可选；Month 08—15 真实训练需要 ---
+# --- PyTorch：Month 02/06/07 可选；Month 08—15 真实训练与 projects/p0—p5 需要 ---
 # 注意：请按本机 CUDA 情况从 https://pytorch.org 选择官方安装命令，
-# 不要直接 pip install torch 以免版本不匹配
+# 不要直接 pip install torch 以免版本不匹配；Apple Silicon 用默认 pip 包即含 MPS 后端
 torch>=2.1
 
 # --- 可选：训练日志/进度条（Month 08—15）---

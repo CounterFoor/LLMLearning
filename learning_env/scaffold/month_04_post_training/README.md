@@ -7,6 +7,8 @@
 > 对应任务卡：`../../monthly_tasks/month_04_post_training.md`。本目录是**完整参考实现 + 玩具实验**，
 > 不是 TODO 桩。先把公式推一遍，再跑 `selfcheck.py` 和 `toy_demo.py`。
 
+> 动手强化见 P2（小项目）：[`../../projects/p2_post_training_tiny/TASK.md`](../../projects/p2_post_training_tiny/TASK.md)（tiny 后训练实验，衔接 Month 04 → Month 05）。
+
 ## 文件
 
 | 文件 | 作用 |
@@ -21,6 +23,8 @@
 python selfcheck.py   # 期望：All checks PASS
 python toy_demo.py    # 期望：GRPO 把 bandit 准确率从 ~0.97 拉到 1.00
 ```
+
+> 环境：本月脚本为 NumPy，Mac 48GB 可直接跑；P2 的 tiny 配置可在 MPS（Metal Performance Shaders，Apple 的 GPU 计算后端）上跑，更大模型/真实 GPU 仍租卡。
 
 ## 公式（先手推）
 

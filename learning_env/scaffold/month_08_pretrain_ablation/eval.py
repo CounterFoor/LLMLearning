@@ -17,6 +17,16 @@ from model import GPT, ModelConfig
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def default_device() -> str:
+    """Auto-select CUDA, then Apple Silicon MPS, then CPU."""
+    if torch.cuda.is_available():
+        return "cuda"
+    mps = getattr(torch.backends, "mps", None)
+    if mps is not None and torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default=os.path.join(HERE, "artifacts", "model.pt"))
@@ -27,8 +37,10 @@ def main() -> int:
     ap.add_argument("--device", default=None)
     args = ap.parse_args()
 
-    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
-    ckpt = torch.load(args.ckpt, map_location=device, weights_only=False)
+    device = args.device or default_device()
+    # Load on CPU first, then copy into the model on ``device``; safe for
+    # CPU/CUDA/MPS checkpoints and avoids MPS map_location quirks.
+    ckpt = torch.load(args.ckpt, map_location="cpu", weights_only=False)
     cfg = ModelConfig(**ckpt["config"])
     seq_len = args.seq_len or cfg.block_size
     model = GPT(cfg).to(device)

@@ -17,6 +17,8 @@
 | 5 | DualPipe | 双向流水并行 | 为什么不是 1F1B |
 | 6 | GRPO | 组相对策略优化 | 为什么不是 PPO |
 
+`cards.json` 现共 10 张卡：上表 6 张基础卡 + 4 张前沿卡（`DeepSeek-V3 架构`、`DeepSeek-V3.2 与 DSA`、`DeepSeek-R1 与 RLVR`、`DeepSeek-V4`，详见 `前沿模型连接`）。
+
 ## 1. MLA
 
 **是什么**：MLA（Multi-head Latent Attention，多头潜在注意力）把 K/V 压到共享低秩 latent `c_kv`，再上投影出每头 K/V；位置 key `K_R` 从 hidden state 单独投影并经 RoPE（Rotary Position Embedding，旋转位置编码），不经过压缩。
@@ -94,6 +96,17 @@ $$
 
 每个回答留一个可追问点；被问住时承认不确定，并给出验证方法，不编数字。
 
+## 前沿模型连接
+
+`cards.json` 的 4 张前沿卡与 `SOURCES.md` 一一对应，答题时同样按“是什么 → 为什么 → 为什么不是替代 → 边界”：
+
+- **DeepSeek-V3 架构**：671B / 37B 激活；MLA + DeepSeekMoE（256 routed + 1 shared，top-8）+ MTP + FP8；14.8T tokens；2048 H800；约 2.664M H800 GPU-hours（含上下文扩展/后训练 2.788M）；PP=16、EP=64、ZeRO-1、无 TP；DualPipe bubble (PP/2−1)(F&B+B−3W)；FP8 相对 BF16 loss 误差 <0.25%（arXiv:2412.19437）。
+- **DeepSeek-V3.2 与 DSA（DeepSeek Sparse Attention，DeepSeek 稀疏注意力）**：V3.2-Exp 用 lightning indexer 选 top-k=2048 个 KV token，复杂度 O(L²)→O(L·k)；1,000 步 dense warmup + 15,000 步稀疏训练（约 943.7B tokens）；V3.2（2025-12，arXiv:2512.02556）架构同 V3.2-Exp，DSA 是相对 V3.1-Terminus 的唯一架构变化。warmup 不足会误判为机制失败。
+- **DeepSeek-R1 与 RLVR（Reinforcement Learning with Verifiable Rewards，可验证奖励强化学习）**：R1-Zero 跳过冷启动、奖励只用规则正确性 + 格式奖励；R1 为少量冷启动 SFT（Supervised Fine-Tuning，监督微调）→ 推理 RL（Reinforcement Learning，强化学习）→ 拒绝采样（约 60 万推理 + 约 20 万非推理，合计约 80 万，2 epoch）→ 再 SFT → 蒸馏（只用 SFT，约 80 万样本）；GRPO 组内归一化无 critic；DAPO（Decoupled Clip and Dynamic sAmpling Policy Optimization，解耦裁剪与动态采样策略优化）用 4 项技巧并去掉 KL（Kullback-Leibler divergence，KL 散度）；Dr. GRPO 指出 GRPO 长度/难度归一化偏差（arXiv:2501.12948；DAPO / Dr. GRPO 论文 2025）。
+- **DeepSeek-V4（版本敏感）**：公开 config/docs 显示滑窗 + CSA、HCA（公开材料未给出全称，见 GLOSSARY）交错、mHC 多残差流、1M 上下文；V4-Pro 1.6T/49B、V4-Flash 284B/13B（Hugging Face Transformers DeepSeekV4 docs / model card）。只能支撑“公开 config/docs 显示”的 claim，不能当已核实论文结论，引用前回查。
+- **横向对比**：Qwen3-Next-80B-A3B（3:1 Gated DeltaNet（门控 Delta 网络）/Gated Attention（门控注意力），48 层，512 experts：10 routed + 1 shared，262K→1M）、Llama 4 iRoPE（interleaved Rotary Position Embedding，交错旋转位置编码：3 层 chunked RoPE + 1 层 NoPE（No Positional Encoding，无位置编码）全注意力）、Kimi K2（1T/32B，384 routed + 1 shared top-8，15.5T tokens）——用来回答“为什么不是替代方案”（来源见 `SOURCES.md` §2）。
+- **项目轨**：P1 `learning_env/projects/p1_attention_variants_gpt/`（MLA/GQA）、P3 `learning_env/projects/p3_tiny_moe/`（MoE 路由/均衡）、P4 `learning_env/projects/p4_inference_lab/`（KV cache/推理）的 tiny 实验作为“我做过”的证据；论文数字只归论文。
+
 ## 8. 常见错误清单
 
 - 背标准答案，遇到追问就崩。
@@ -102,15 +115,18 @@ $$
 - 不录音，无法发现表达问题。
 - 把 MLA 说成“去掉 Q”或“极端 MQA”。
 - 把 MTP 说成推理加速的唯一手段。
+- 把 V4 的公开 config/docs 当成已核实论文结论。
+- 把 V3/V3.2/V4 的参数、上下文、token 数字混用。
 
 ## 9. 自检
 
-- [ ] 对 6 个设计点各写“是什么/为什么/为什么不是替代”三层。
+- [ ] 对 10 张卡（6 个基础 + 4 张前沿）各写“是什么/为什么/为什么不是替代”三层。
 - [ ] 手算 MLA 的 576 元素与 93.3% 的来源。
 - [ ] 解释 DeepSeekMoE 的细粒度 + 共享专家 + aux-loss-free。
 - [ ] 说明 MTP 的训练收益与推理用途。
 - [ ] 解释 FP8 的缩放策略与数值风险。
 - [ ] 说明 DualPipe 相对 1F1B 的优化点。
+- [ ] 说出 V3.2 与 DSA 的 top-k、warmup、复杂度变化，以及 V4 为什么版本敏感。
 - [ ] 用“问题—假设—证据—替代—边界—下一步”回答一个项目追问。
 
 ## 10. 延伸
@@ -119,3 +135,5 @@ $$
 - MoE 基础见 Month 05 的 [`KNOWLEDGE.md`](../month_05_moe/KNOWLEDGE.md)。
 - GRPO 推导见 Month 04 的 [`KNOWLEDGE.md`](../month_04_post_training/KNOWLEDGE.md)。
 - 系统与并行见 Month 06 的 [`KNOWLEDGE.md`](../month_06_systems/KNOWLEDGE.md)。
+- 前沿题库（`frontier` 类别）见 Month 16 的 [`KNOWLEDGE.md`](../month_16_interview_drills/KNOWLEDGE.md)。
+- 项目轨实验见 `learning_env/projects/`（P0–P5，其中 P1/P3/P4 可作追问证据）。

@@ -74,4 +74,30 @@ Stage 13 有 Month 01—18 的任务卡/脚手架索引。
 - **瓶颈**：prefill 是大 GEMM/高算术强度 → compute-bound；decode 是矩阵-向量/读权重与 KV cache → memory-bandwidth-bound。
 - **PD 分离**：把 prefill 池和 decode 池分开，不是同一请求内 token 级交替；prompt 仍然一次/分块 prefill，生成阶段才逐 token decode。causal mask 是信息可见性，不是执行顺序。
 
+### Q9. 为什么在 Month 02—08 之间插入 6 个小项目？插入点在哪？
+
+- **原因**：Month 03 起前沿模型内容密度很高，纯读任务卡/看视频容易出现“名词都认识、代码落不了地、看不到反馈”。用小而完整的 PyTorch 项目把概念变成能训练、能采样、能测出数字的代码。
+- **顺序**：`M02 → P0 → M03 → P1 → M04 → P2 → M05 → P3 → M06 → P4 → M07 → P5 → M08`，每个约 1 周（总工期 78 → 84 周）。
+  - P0 `p0_nanogpt_bridge`（必修）：字符级 GPT 训练/采样，把 Month 02 的 MHA 拼成完整模型。
+  - P1 `p1_attention_variants_gpt`：GQA/MQA、RoPE、QK-Norm、滑窗、cached decode、简化 MLA。
+  - P2 `p2_post_training_tiny`：SFT → DPO → GRPO/规则奖励。
+  - P3 `p3_tiny_moe`：top-k 路由、共享专家、aux vs aux-loss-free、利用率诊断。
+  - P4 `p4_inference_lab`：KV 量化与打包、投机解码、前缀/Paged cache、prefill/decode bench。
+  - P5 `p5_frontier_config_lab`：前沿 config 估算（参数/激活/KV/FLOPs/MoE）+ 微型消融。
+- **前沿内容下沉**：Month 02—18 的任务卡、KNOWLEDGE 与 README 均补充了 `## 前沿模型连接`（以 `SOURCES.md` 为准）；Month 16 题库扩到 60 题/9 类（新增前沿类 15 题），Month 17 追问卡扩到 10 张（新增 V3、V3.2/DSA、R1/RLVR、V4）。
+
+### Q10. “正反馈”在项目里是怎么设计的？
+
+- **每一关都有可见的 PASS**：`selfcheck.py` 逐条打印 `[PASS] ...`，最后 `All checks PASS`、退出码 0。
+- **4 级里程碑计分板（L1—L4）**：L1 自检通过 → L2 训练/指标达标（如 P0 val CE ≤ 阈值、P2 DPO 偏好准确率 ≥0.80）→ L3 预测/实验命中（如 P1 cached decode 等价、P4 量化误差与分布保持）→ L4 挑战/消融/复盘。`milestones.py` 随时重放计分板并给出“下一挑战”。
+- **阈值是教学阈值**：默认 tiny 配置在 CPU 上几十秒就能收敛/出数字，正确实现能稳定过线；L4 是加分挑战，不卡主线。所有结果标注单 seed/小模型的边界，不鼓励从 300 步实验过度外推。
+- **先预测再运行**：每个项目都要求先写下数值预测再跑，计分板记录“预测 vs 实际”，把“猜对/猜错”本身变成反馈。
+
+### Q11. Mac 48GB（Apple Silicon / MPS）怎么跑？验证过吗？
+
+- 所有小项目默认 `--device auto`，按 `mps > cuda > cpu` 探测；全程 float32，不使用 CUDA-only 算子、`torch.compile` 或 flash-attn。
+- 命令与 Windows/Linux 完全相同（把 `python` 换成 `python3`）；可显式 `--device cpu` 做对照；若个别算子报 MPS 不支持，设 `PYTORCH_ENABLE_MPS_FALLBACK=1`。
+- 显存：默认 `smoke` 预设在 CPU 上几十秒内跑完；`mac` 预设最大约 10.7M 参数（P0）/ 2.6M 参数（P3），float32 权重、优化器状态与激活远小于 8GB，48GB 统一内存足够。
+- **验证边界**：本仓库验证机是 Windows CPU-only；MPS 路径只做了代码检查与 `--device cpu` 对照，未在 Apple 真机跑满步数。自检不对 tok/s 等 wall-clock 断言，跨设备结果确定（形状、误差、字节数、等价性）不变；实际速度与内存以真机为准。
+
 

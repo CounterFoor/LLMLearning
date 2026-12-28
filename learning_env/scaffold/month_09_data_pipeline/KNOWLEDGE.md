@@ -98,6 +98,16 @@ n-gram 检查会有假阳性（通用短语）和假阴性（改写），报告�
 - 用文档数而不是 token 数做配比。
 - 污染检查只做精确匹配，漏掉改写。
 
+## 前沿模型连接
+
+以下事实来自 [`../../SOURCES.md`](../../SOURCES.md)；具体管线细节以论文/官方代码为准。P5（[`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)）是 Month 07→08 的桥接，不插在 Month 08—12 之间。
+
+- **FineWeb**（arXiv:2406.17557）：15T 英文 token 语料 + 1.3T FineWeb-Edu；数据管线消融用 1.71B 模型/28B token 样本。
+- **DCLM**（arXiv:2406.11794）：400M/8.2B tokens 约 26 H100-hours/run，400M 模型能可靠区分数据质量；可作为本地配比消融的规模参照。
+- **规模手算**：uint16 存储 `bytes = tokens × 2`，15T token ≈ 30 TB、1.3T ≈ 2.6 TB；本地 demo 的约 4K train token 只是管线最小版。
+- **去重/划分/污染**：精确 hash 去重、内容哈希划分、n-gram 污染检查是可复现教学版；近重复（MinHash（Min-wise independent permutations hashing，最小哈希）/SimHash（Similarity hashing，相似哈希））与过滤阈值等论文细节未收入 `SOURCES.md`，以 FineWeb/DCLM 论文与官方管线为准。
+- **实验落点**：用 `pipeline.py --demo` 做 mini-filtering/packing toy，把每个阶段映射到现代数据 mix 阅读笔记；100 step smoke 接 `month_08_pretrain_ablation/train.py`（Mac 48GB 自动 cuda→mps（Metal Performance Shaders，Apple GPU 加速后端）→cpu）。
+
 ## 9. 自检
 
 - [ ] 说明 tokenizer 版本对数据管线的影响。

@@ -3,8 +3,10 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
 
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：FlashAttention/online softmax、白板 MHA、研究提案结构、4h 模拟面。
+> 前沿模型连接见 [`KNOWLEDGE.md`](KNOWLEDGE.md) 的 `前沿模型连接`（现代开源架构动物园、FlashAttention-3、P5 小实验）。
 
 > 对应任务卡：`../../monthly_tasks/month_07_synthesis.md`。
+> 邻近小项目：P4 [`../../projects/p4_inference_lab/TASK.md`](../../projects/p4_inference_lab/TASK.md)（本月前）、P5 [`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)（本月后、进入 Month 08 前的配置桥接）。
 > 本目录是**完整参考实现 + 模板**，不是 TODO 桩。
 
 ## 文件
@@ -24,6 +26,8 @@ python learning_env/scaffold/month_07_synthesis/flash_attention.py --demo
 
 本机实测：block=8/16/32/64 时 `max|flash-naive|` 约 1e-16 量级；causal 检查
 通过。demo 会打印每个 block 的误差。
+
+Mac 48GB：本目录 demo 为纯 NumPy，可直接跑，不需要 GPU/MPS（Metal Performance Shaders，Apple GPU 加速后端）；P5 估算同样不需要 GPU。
 
 ## 你要做的
 

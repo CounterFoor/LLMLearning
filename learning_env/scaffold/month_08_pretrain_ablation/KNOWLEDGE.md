@@ -109,6 +109,15 @@ smoke test 不是性能结论，只是**管线可用性检查**。
 - 按 step 而不是 token 比较不同配置。
 - 只记录最终 loss，不记录曲线/配置/seed。
 
+## 前沿模型连接
+
+以下事实来自 [`../../SOURCES.md`](../../SOURCES.md)（引用前回查原始论文/model card）。P5（[`../../projects/p5_frontier_config_lab/TASK.md`](../../projects/p5_frontier_config_lab/TASK.md)）是 Month 07→08 的桥接；本目录 `train.py`/`eval.py` 自动选择设备 cuda→mps（Metal Performance Shaders，Apple GPU 加速后端）→cpu，Mac 48GB 可跑 tiny/debug_1m。
+
+- **大模型配方锚点**：DeepSeek-V3 14.8T tokens + MLA（Multi-head Latent Attention，多头潜在注意力） + MoE（Mixture of Experts，混合专家） + FP8（8-bit Floating Point，8 位浮点） + MTP（Multi-Token Prediction，多 token 预测） + aux-loss-free（arXiv:2408.15664） + DualPipe（Dual Pipeline，双向流水线），约 2.664M H800 GPU-hours（arXiv:2412.19437）；Llama 3 8B 15T tokens、405B 38–43% BF16（Brain Floating Point 16，16 位脑浮点）MFU（Model FLOPs Utilization，模型浮点运算利用率）（arXiv:2407.21783）；Kimi K2 15.5T tokens（arXiv:2507.20534）；Qwen3 32K 原生、YaRN（Yet another RoPE extensioN，另一种 RoPE 扩展方法） + Dual Chunk Attention 到 131K（arXiv:2505.09388）。
+- **公开小规模锚点**：DCLM（DataComp-LM，DataComp 语言模型数据集） 400M/8.2B tokens 约 26 H100-hours/run，400M 模型能可靠区分数据质量（arXiv:2406.11794）；llm.c 复现 GPT-2 124M/10B FineWeb tokens，8×A100 约 90 分钟、8×H100 约 45 分钟（github.com/karpathy/llm.c）。
+- **预算换算**：0.1B/20B tokens 约 1.2e19 FLOPs（Floating Point Operations，浮点运算次数），H100 30–40% MFU 约 8–11 GPUh/run（SOURCES §4 推导）；用 `--tokens` 固定 token 预算。
+- **实验钩子**：Mac 48GB MPS 上跑 `tiny`/`debug_1m` 记录峰值内存/吞吐，autocast 仅 CUDA 开启、MPS/CPU 保持 float32；真实 0.1B 训练在租用 GPU 上跑。
+
 ## 9. 自检
 
 - [ ] 写出一个可证伪假设，并给出“什么结果会否定它”。

@@ -3,6 +3,7 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
 
 > 本月知识详解见 [`KNOWLEDGE.md`](KNOWLEDGE.md)：四类失败原因、低成本验证、否定结果归档、证据 vs 猜测、下一步决策。
+> 前沿失败锚点见 [`KNOWLEDGE.md`](KNOWLEDGE.md) 的 `前沿模型连接`（DeepSeek-V3 FP8 精度、V3.2 DSA warmup、DAPO/Dr. GRPO 偏差；3 假设卡可分析 P2/P3 的失败 tiny run；不编造 postmortem）。
 
 > 对应任务卡：`../../monthly_tasks/month_13_failure_attribution.md`。
 > 一个轻量 JSONL 日志 + 分类统计；没有训练代码。

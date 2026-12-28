@@ -6,6 +6,8 @@
 
 > 对应任务卡：`../../monthly_tasks/month_05_moe.md`。完整参考实现 + 可视化 demo，不是 TODO 桩。
 
+> 动手强化见 P3（小项目）：[`../../projects/p3_tiny_moe/TASK.md`](../../projects/p3_tiny_moe/TASK.md)（tiny MoE 对比 aux 与 aux-loss-free bias，衔接 Month 05 → Month 06）。
+
 ## 文件
 
 | 文件 | 作用 |
@@ -21,6 +23,8 @@
 python selfcheck.py   # 期望：All checks PASS
 python demo.py        # 期望：偏斜 1.95x -> 均衡 1.02x；256 MiB @ 100Gbps = 21.47ms
 ```
+
+> 环境：本月脚本为 NumPy，Mac 48GB 可直接跑；P3 的 tiny MoE 可在 MPS（Metal Performance Shaders，Apple 的 GPU 计算后端）上跑，较大 MoE/多卡 EP 实验仍租卡。
 
 ## 机制
 

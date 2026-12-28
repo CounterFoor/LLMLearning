@@ -80,6 +80,17 @@ $$
 - 用不同数据配比/评估的点放在同一条拟合曲线上。
 - 把 Chinchilla 的 20 tokens/param 当绝对定律。
 
+## 前沿模型连接
+
+`SOURCES.md` 中的公开锚点可直接用来校准幂律外推与 10× 方案（引用前回查官方来源）：
+
+- DeepSeek-V3：671B 总参 / 37B 激活、14.8T tokens、2048 H800、约 2.664M H800 GPU-hours（含上下文扩展/后训练合计 2.788M）；PP=16、EP=64、ZeRO-1、无 TP（arXiv:2412.19437）。
+- Llama 3 405B：最高 16,384 H100、38–43% BF16（Brain Floating Point 16，16 位脑浮点）MFU（Model FLOPs Utilization，模型浮点运算利用率）、总计 30.84M H100-hours（arXiv:2407.21783）；DCLM（DataComp-LM，DataComp 语言模型数据集）400M/8.2B ≈26 H100-hours/run，且 400M 能可靠区分数据质量（arXiv:2406.11794）。
+- llm.c 复现 GPT-2 124M/10B FineWeb tokens：8×A100 约 90 分钟（约 $20），8×H100 约 45 分钟（github.com/karpathy/llm.c）；Kimi K2：1T / 32B 激活、384 routed + 1 shared top-8、V3 风格 MLA（Multi-head Latent Attention，多头潜在注意力）、15.5T tokens（arXiv:2507.20534）。
+- 复现警告：Chinchilla 常数不一致，部署最优常远超 20 tokens/param，Llama 3 8B 用 15T tokens（约 1,875 tokens/param）（arXiv:2404.10102；Llama 3 报告）——写 10× 方案时不要只按 20 tokens/param 推。
+- Mac 48GB 口径：本机统一内存只跑 tiny/0.05B–0.1B 级 smoke 与配置演练（可回引 P5 `learning_env/projects/p5_frontier_config_lab/`）；按 16 B/param（混合精度 Adam，arXiv:1910.02054）0.1B 训练状态约 1.6 GB，但 Mac 墙钟时间不是 H100 GPU-hours，不能拿本机时间做 scaling 拟合点。
+- H100 预算口径：989 TFLOPS dense BF16、MFU 30–40% 下，0.1B/20B ≈8–11 GPU-hours/run、0.5B/50B ≈105–140 GPU-hours/run；不要用 1,979 稀疏峰值（`SOURCES.md` §3–§4）。
+
 ## 7. 自检
 
 - [ ] 写出 `L(N,D)` 的 Chinchilla 形式，解释每一项。

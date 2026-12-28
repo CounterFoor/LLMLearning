@@ -5,8 +5,8 @@ Examples:
     python train.py --preset small_100m --tokens 20000000000 --batch_size 8 --grad_accum 8
     python train.py --preset tiny --data path/to/train.bin --seq_len 64
 
-The tiny preset is a CPU smoke test. The 100M preset is a realistic single-GPU
-starting point but is not run by selfcheck.py.
+The tiny preset is a CPU/MPS smoke test. The 100M preset is a realistic
+single-GPU starting point but is not run by selfcheck.py.
 """
 from __future__ import annotations
 
@@ -24,6 +24,16 @@ from model import GPT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.join(HERE, "artifacts")
+
+
+def default_device() -> str:
+    """Auto-select CUDA, then Apple Silicon MPS, then CPU."""
+    if torch.cuda.is_available():
+        return "cuda"
+    mps = getattr(torch.backends, "mps", None)
+    if mps is not None and torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
 
 
 def cosine_lr(step: int, warmup: int, total: int, peak: float, floor: float) -> float:
@@ -58,7 +68,7 @@ def main() -> int:
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
-    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+    device = args.device or default_device()
     cfg = get_preset(args.preset)
     if args.seq_len is not None:
         if args.seq_len > cfg.block_size:
@@ -108,6 +118,7 @@ def main() -> int:
                 with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
                     _, loss = model(x, y)
             else:
+                # CPU and MPS stay in float32 (autocast is CUDA-only).
                 _, loss = model(x, y)
             (loss / args.grad_accum).backward()
             loss_sum += loss.item() / args.grad_accum

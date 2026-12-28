@@ -1,4 +1,4 @@
-# 18 个月路线（Month 01—18，2026-12 → 2028-06）
+# 18 个月路线（Month 01—18 + 6 个小项目，2026-12 → 2028-07）
 
 > 缩写全称见 [`GLOSSARY.md`](GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
 
@@ -10,9 +10,11 @@
 
 ## 0. 起点
 
-路线从 Month 01（反向传播与梯度检查）开始。Month 01 是前置基础；完成后按
-Month 02—18 的顺序执行。每月的任务卡、脚手架和门禁都在对应文件里，不在此处
-记录个人进度。
+路线从 Month 01（反向传播与梯度检查）开始。Month 01 是前置基础；之后按
+`Month 01 → 02 → P0 → 03 → P1 → 04 → P2 → 05 → P3 → 06 → P4 → 07 → P5 → 08 → … → 18`
+的顺序执行，其中 P0—P5 是穿插在 Month 02—08 之间的 6 个练手小项目
+（见 `projects/README.md`，每个约 1 周）。每月的任务卡、脚手架和门禁都在
+对应文件里，不在此处记录个人进度。
 
 ## 1. 运行点与时间
 
@@ -22,14 +24,17 @@ Month 02—18 的顺序执行。每月的任务卡、脚手架和门禁都在对
 - **压缩选项**：每周 7 条 → 约 12–14 个月；阶段二消融闭环不能省。
 - **最低可行**：每周 3 条 → 约 28–30 个月；只适合保持连续性。
 
-按 **每月 4 周 × 18 个月 = 72 周 + 6 周缓冲 = 78 周**：
+按 **每月 4 周 × 18 个月 = 72 周 + 6 个小项目周 + 6 周缓冲 = 84 周**：
 
 ```
-Month 01—07   week 1–28    → 2027-06-21
-Month 08—15   week 29–60   → 2028-01-31
-Month 16—18   week 61–72   → 2028-04-24
-缓冲           week 73–78   → 2028-06-05
+Month 01—07（含 P0—P5） week 1–34   → 2027-08-02
+Month 08—15             week 35–66  → 2028-03-13
+Month 16—18             week 67–78  → 2028-06-05
+缓冲                     week 79–84  → 2028-07-17
 ```
+
+小项目 P0—P5 各约 1 周（4–5 个 2h 块），按表中位置紧接对应月份，**不替代**
+月份门禁；若某周时间紧张，可占用当月复盘周或缓冲周，但不要跳过 P0 与 P1。
 
 ## 2. Month 01—18 路线表
 
@@ -41,13 +46,19 @@ Month 16—18   week 61–72   → 2028-04-24
 | --- | --- | --- | --- |
 | 01 | 反向传播与梯度检查 | `month_01_backprop_numpy`；预测—校准 | 自己的训练 CONVERGED；predictions 有 observed |
 | 02 | Transformer / MHA | `month_02_transformer_mha`；forward/backward、方差/Pre-LN、显存估算 | 对齐 PASS；梯度 <1e-4；显存误差 ≤20% |
+| **P0** | **nanoGPT 从零训练（桥接）** | `projects/p0_nanogpt_bridge`；字符级 GPT 训练/采样、单 batch 过拟合 | selfcheck 7/7；val CE 3.41→0.39；4 关计分板（必修） |
 | 03 | 注意力变体 | `month_03_attention_variants`；GQA/MQA/MLA/RoPE/cache | 白板 MLA cache；GQA cache 手算；trade-off |
+| **P1** | **注意力变体 GPT** | `projects/p1_attention_variants_gpt`；GQA/MQA、RoPE、QK-Norm、滑窗、cached decode、MLA lab | selfcheck 10/10；cached decode 等价；cache 账 4×/32× |
 | 04 | 后训练 / RL | `month_04_post_training`；DPO/GRPO/PPO/RLVR | 闭卷 2h 完整推导；组大小 vs 方差 |
+| **P2** | **小模型后训练** | `projects/p2_post_training_tiny`；SFT → DPO → GRPO/规则奖励、自己实现 loss | selfcheck 13/13；DPO/GRPO 指标达标；≥2 组 GRPO 消融 |
 | 05 | MoE | `month_05_moe`；路由/aux/均衡/EP 通信 | 2h 估算 + 诊断设计 |
+| **P3** | **微型 MoE-GPT** | `projects/p3_tiny_moe`；top-k 路由、共享专家、aux vs aux-loss-free、利用率诊断 | selfcheck 11/11；bias 把 imbalance 压到 1.05 以内；前沿表 PASS |
 | 06 | 分布式 / 显存 | `month_06_systems` + `simulations/`；FSDP/OOM/吞吐 | 显存/FLOPs 误差 ≤25%；3 个瓶颈 |
+| **P4** | **推理加速实验室** | `projects/p4_inference_lab`；int8/int4/6-bit KV 量化、投机解码、前缀/Paged cache、bench | selfcheck 12/12；量化误差/打包/分布保持 PASS；bench 徽章 |
 | 07 | 综合压力 / 提案 | `month_07_synthesis` + `month_16_interview_drills` | 4h 模拟每项 ≥3/5；提案变量 ≤2、≤500 GPUh |
+| **P5** | **前沿 config 对照与微型消融** | `projects/p5_frontier_config_lab`；前沿 config 估算 + 微型 GPT 消融 | selfcheck 16/16；官方数字命中 7/7；smoke 5 arms |
 
-**Phase 1 出口**：20 分钟白板 MHA 核心；解释 sequence/batch、FP16→FP8 的显存/计算变化。
+**Phase 1 出口**：20 分钟白板 MHA 核心；解释 sequence/batch、FP16→FP8 的显存/计算变化；P0—P5 的 4 关计分板均有记录。
 
 ### Phase 2 · 小规模预训练研究（Month 08—15）
 
@@ -82,7 +93,7 @@ Month 16—18   week 61–72   → 2028-04-24
 | --- | --- | --- | --- |
 | 01 | `month_01_backprop_numpy` | 两层网络、梯度检查、训练循环 | 学员实现 PASS |
 | 02 | `month_02_transformer_mha` | MHA forward/对齐 + backward + 消融 | selfcheck PASS |
-| 03 | `month_03_attention_variants` | MQA/GQA/MLA、RoPE、KV cache | 7/7 |
+| 03 | `month_03_attention_variants` | MQA/GQA/MLA、RoPE、KV cache | 8/8 |
 | 04 | `month_04_post_training` | DPO/GRPO/PPO | 9/9 |
 | 05 | `month_05_moe` | 路由/均衡/all-to-all | 7/7 |
 | 06 | `month_06_systems` | 显存/FLOPs/planner + 模拟 | 11/11 |
@@ -95,15 +106,28 @@ Month 16—18   week 61–72   → 2028-04-24
 | 13 | `month_13_failure_attribution` | 失败日志 | 3/3 |
 | 14 | `month_14_scaling` | 幂律拟合/外推 | 5/5 |
 | 15 | `month_15_memo_interview` | memo + 20 问 | demo OK |
-| 16 | `month_16_interview_drills` | 45 题 + mock | `--check` OK |
-| 17 | `month_17_deepseek_deepdive` | 6 个设计点三层追问 | `--check` OK |
+| 16 | `month_16_interview_drills` | 60 题（9 类，含前沿 15 题）+ mock | `--check` OK |
+| 17 | `month_17_deepseek_deepdive` | 10 个设计点三层追问 | `--check` OK |
 | 18 | `month_18_mock_interview` | 4h 评分器 | `--check` OK |
+
+### 4.1 小项目轨道（6 个，全部已实现并本机验证）
+
+| 位置 | 项目 | 覆盖 | 验证 |
+| --- | --- | --- | --- |
+| M02 → M03 | `projects/p0_nanogpt_bridge` | 字符级 GPT 训练/采样（必修） | selfcheck 7/7；450 步 val CE 3.41→0.39 |
+| M03 → M04 | `projects/p1_attention_variants_gpt` | GQA/MQA/RoPE/QK-Norm/滑窗/cached decode/MLA | selfcheck 10/10；bench PASS |
+| M04 → M05 | `projects/p2_post_training_tiny` | SFT → DPO → GRPO/规则奖励 | selfcheck 13/13；三阶段指标达标 |
+| M05 → M06 | `projects/p3_tiny_moe` | tiny MoE-GPT、aux vs aux-loss-free、EP 估算 | selfcheck 11/11；analysis 10/10 |
+| M06 → M07 | `projects/p4_inference_lab` | KV 量化/打包、投机解码、前缀/Paged cache、bench | selfcheck 12/12；milestones 4/4 |
+| M07 → M08 | `projects/p5_frontier_config_lab` | 前沿 config 估算 + 微型消融 | selfcheck 16/16；官方数字 7/7 |
 
 **仍需真实环境（不是脚手架缺失）**：
 
 - Month 06 的 FSDP/OOM/吞吐 lab：需要 torch + GPU（或 CPU offload）。
 - Month 08—15 的真实预训练：需要 uint16 token 数据 + 租用 GPU。
 - Month 09 的真实 tokenizer/近重复：可换 `tiktoken`/MinHash。
+- 小项目 P0—P5 的 `mac` 预设面向 48GB 统一内存 Apple Silicon（MPS 自动选择），
+  本机为 Windows CPU-only，按 MPS 路径仅做设计检查，未在真机跑满步数。
 
 ## 5. 算力与成本（现实检查）
 
@@ -128,6 +152,9 @@ MFU 30–40%（1,979 是稀疏峰值，不能用于 dense 训练估算）。
 - 2026 年末 H100 80GB on-demand 中位约 **$3.25–3.45/h**；0.1B 十 run 约 $300–400，
   0.5B 四臂约 $1.4k–1.8k。价格波动，跑前重新询价。
 - **算力不是主要约束**：数据质量、固定 eval harness、实验设计和工程时间才是。
+- **小项目本地算力**：P0—P5 只需本机 CPU 或 Apple Silicon（48GB 统一内存
+  的 Mac 绰绰有余）：全部 float32、默认 `smoke` 预设几十秒、`mac` 预设显存
+  占用远小于 8GB；不依赖 CUDA-only 算子、`torch.compile` 或 flash-attn。
 
 ## 6. 每周节奏与门禁
 
@@ -141,15 +168,18 @@ MFU 30–40%（1,979 是稀疏峰值，不能用于 dense 训练估算）。
 1. 不把机制可解释性当主线（可选外部工具）。
 2. 不写论文投稿闭环；memo + mock 追问替代。
 3. 不追多模态/世界模型，除非目标岗位明确。
-4. 不要求 nanoGPT 大训练本地跑通；主训练用 Month 08 或租卡。
+4. 不要求官方 nanoGPT 仓库的大训练本地跑通；P0 是从零手写的小规模
+   nanoGPT 桥接（约 34 万参数，CPU / Apple Silicon 可跑），主训练用
+   Month 08 或租卡。
 5. 不保留“12 个月 + 5 条/周”的隐含假设。
 
 ## 8. 开始方式
 
 1. 打开 `monthly_tasks/month_01_backprop.md`，按任务卡完成 Month 01 的门禁。
-2. 按顺序进入 Month 02—18；每月先读任务卡“能力目标/门禁”，再跑对应脚手架。
-3. 每月产出落 `workspace/month_XX/`；实验前写预测，月末复盘。
-4. 真实预训练/FSDP 需要 GPU；先用 tiny 配置跑通管线。
+2. 按顺序进入 Month 02—18，中间按 `projects/README.md` 插入 P0—P5；每月先读任务卡“能力目标/门禁”，再跑对应脚手架。
+3. 小项目产出落 `workspace/projects/pX_.../`；先跑 `selfcheck.py` 拿 L1，再按 `milestones.py` 计分板逐关推进。
+4. 每月产出落 `workspace/month_XX/`；实验前写预测，月末复盘。
+5. 真实预训练/FSDP 需要 GPU；先用 tiny 配置跑通管线。小项目在 Mac（MPS）或 CPU 上直接跑即可。
 
 ## 9. 风险与停止条件
 
@@ -158,6 +188,7 @@ MFU 30–40%（1,979 是稀疏峰值，不能用于 dense 训练估算）。
 | 算力不足 | 4 周内做不完 baseline | 降到 0.05B/10B 或先做管线演练 |
 | 时间不足 | 连续 2 个月门禁未过 | 降到 3 条/周并延长；不砍阶段二 |
 | 只背面试题 | 项目追问无边界 | 回到 Month 08—15 补失败归因 |
+| 只看视频不动手 | 名词都认识但落不了代码 | 先写后看，用 P0—P5 的 selfcheck/计分板拿正反馈 |
 | 追热点 | 名词多但不会估算/推导 | 用 Month 02—06 硬门禁筛掉 |
 | 过拟合面试 | mock 高但项目弱 | memo 必须来自真实实验；禁止编造 |
 
@@ -177,5 +208,6 @@ MFU 30–40%（1,979 是稀疏峰值，不能用于 dense 训练估算）。
 
 ---
 
-**一句话**：Month 02—07 建立架构/系统手感，Month 08—15 做一次真实消融闭环，
-Month 16—18 把它转成面试表达。其他都是为这三件事服务。
+**一句话**：Month 02—07 建立架构/系统手感（中间穿插 P0—P5 六个小项目把概念
+变成能跑的代码），Month 08—15 做一次真实消融闭环，Month 16—18 把它转成面试
+表达。其他都是为这三件事服务。
