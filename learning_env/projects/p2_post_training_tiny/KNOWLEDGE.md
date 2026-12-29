@@ -17,6 +17,8 @@
 
 一句话主线：**SFT 先学会答案长什么样；DPO 用偏好对把“正确答案相对差一点的答案”的差距拉大；GRPO 不再依赖标注偏好对，而是让模型自己采样、用规则奖励挑出更好的回答并强化。**
 
+GRPO 还有一组变体与 off-policy 扩展（§5.8）：Dr. GRPO 去掉 std 与逐序列长度归一化；RFT（Rejection Fine-Tuning，拒绝采样微调）只保留正确 rollout 做监督学习；MaxRL（Maximum Likelihood Reinforcement Learning，最大似然强化学习）除以组均值按难度重加权；off-policy 复用同一批 rollout 时用 token-level 重要性采样（IS，Importance Sampling）或 GSPO（Group Sequence Policy Optimization，组序列策略优化）的序列几何平均比率 + clip 校正分布偏移。
+
 ## 1. 任务、数据与 tiny 模型
 
 ### 1.1 `add2p1`：两位数加一位数（带进位）
@@ -341,6 +343,57 @@ $$
 - **方差来源**：采样噪声（temperature、G）、奖励稀疏（exact-match 是 0/1）、组内全同、验证集只有 100 题 × 8 采样（reward 估计的标准误约 0.01–0.015）。比较两个配置时，差 0.02 以内的 reward gain 不要过度解读。
 - **单 seed**：所有实测都是 seed=0（除特别注明）；要下结论至少扫 3 个 seed，报告均值与范围。
 
+### 5.8 RL 变体：Dr. GRPO、RFT、MaxRL、off-policy token-level IS 与 GSPO
+
+来源：Stanford CS336 Spring 2026 Assignment 5（alignment / Reasoning RL，handout §4–6；事实见 [`../../SOURCES.md`](../../SOURCES.md) §5）。独立实现：[`rl_variants.py`](rl_variants.py)（复用 `tiny_lm` / `data` / `train` 的采样与评估，不修改 `train.py` 默认行为）；命令与实测见 [`README.md`](README.md)；书面推导题见 [`QUESTIONS.md`](QUESTIONS.md) 与 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)。
+
+#### 5.8.1 统一接口：组归一化 × 聚合 × 重要性重加权
+
+`group_normalized_advantages(rewards, group_size, baseline, advantage_normalizer, eps)` 支持 `baseline ∈ {mean, none}`、`advantage_normalizer ∈ {std, none, mean}`；退化规则与 `losses.grpo_advantages` 一致：std 归一化在组 std ≤ 1e-12（全同奖励或 G=1）时置 0，mean 归一化在 |组均值| ≤ 1e-12（全 0 奖励）时置 0。`token_level_aggregation` 提供 `"sequence"`（每条序列先对有效 token 平均再对序列平均）与 `"constant"`（所有有效 token 求和后除以固定常数 $C$，需显式传 `normalization_constant`）。`token_policy_gradient_loss` / `off_policy_clipped_loss` 提供 `method ∈ {none, noclip, grpo, gspo}`；`rft_loss` 只保留 reward ≥ threshold 的 rollout（`add2p1` 中精确匹配 1.1、其余 0.1，故 threshold=1.0 恰好只留正确样本）。
+
+| 变体（`rl_variants.VARIANTS`） | baseline | normalizer | 聚合 | 重要性重加权 | KL | 每批 rollout 更新次数 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `grpo_constant`（标准 GRPO 对照） | mean | std | constant | 无（on-policy） | 有 | 1 |
+| `drgrpo`（Dr. GRPO） | mean | none | constant | 无 | 有 | 1 |
+| `rft`（RFT） | 无（保留指示） | none | constant | 无 | 无 | 1 |
+| `maxrl`（MaxRL） | mean | mean | constant | 无 | 有 | 1 |
+| `offpolicy_token_clip` | mean | std | sequence | token 级 IS + clip（`method="grpo"`） | 有 | 2 |
+| `gspo` | mean | std | sequence | 序列几何平均比率 + clip（`method="gspo"`） | 有 | 2 |
+
+#### 5.8.2 Dr. GRPO / RFT / MaxRL：对 $\nabla p_x$ 的重加权
+
+设 prompt $x$ 的成功概率 $p_x=\mathbb{E}[r]$，二元奖励 $r\in\{0,1\}$，用同一组 $G$ 条样本估均值/标准差时还带 $(G-1)/G$ 因子（§5.1、Q1）。忽略有限 $G$ 噪声，三种优势的期望梯度都指向 $\nabla p_x$，但系数不同（$\nabla p_x=p_x(1-p_x)\nabla\log p_x$）：
+
+| 方法 | 优势 $A_i$ | $\mathbb{E}[A_i\nabla\log\pi]$ | 相对 $\nabla p_x$ 的系数 $f(p_x)$ | 梯度模长 |
+| --- | --- | --- | --- | --- |
+| Dr. GRPO | $r_i-\bar r$ | $\nabla p_x$ | $1$ | $p_x(1-p_x)$ |
+| 标准 GRPO | $(r_i-\bar r)/(\widehat{\mathrm{std}}+\varepsilon)$ | $\frac{1}{\sqrt{p_x(1-p_x)}}\nabla p_x$ | $1/\sqrt{p_x(1-p_x)}$ | $\sqrt{p_x(1-p_x)}$ |
+| MaxRL | $(r_i-\bar r)/(\bar r+\varepsilon)$ | $\frac{1}{p_x}\nabla p_x=\nabla\log p_x$ | $1/p_x$ | $1-p_x$ |
+| RFT | $r_i$（只留正确） | $\nabla p_x$ | $1$（无 $(G-1)/G$） | $p_x(1-p_x)$ |
+
+- **Dr. GRPO** 同时去掉 std 除法（难度依赖的 $1/\sqrt{p_x(1-p_x)}$）与逐序列 $1/L_i$ 长度权重（改用常数归一化，见 §5.2 与 QUESTIONS Q3）。固定长度 `add2p1` 上序列与常数归一化只差常数，`grpo_constant` vs `drgrpo` 主要是有效步长差别。
+- **RFT**（CS336 A5 §5.2）目标 $L_{\text{RFT}}=-\frac{1}{C}\sum_i r_i\sum_t\log\pi_\theta(y_{i,t}\mid x_i,y_{i,<t})$，错误 rollout 梯度为 0，没有负优势；$\mathbb{E}[r\nabla\log\pi]=\nabla p$ 精确成立。单步二元 bandit 上 $\mathrm{Var}[g_{\text{RFT}}]=p(1-p)^3$，而理想均值基线 $b=p$ 的 $\mathrm{Var}[g_b]=p(1-p)(2p-1)^2$：$p>2/3$ 时 RFT 方差更小，$p<2/3$ 时减均值基线更小（临界点 $p=2/3$），所以“RFT 方差总是更小”是错的。过滤错误样本能省算力，但通过率很低时保留样本少/零梯度、方差大；与 R1 的“拒绝采样 → 再 SFT”同源。
+- **MaxRL**（CS336 A5 §5.3）除以组均值，等价于把目标变成对“解出 prompt”的成功概率做最大似然（期望替代梯度约 $\nabla\log p_\theta(x)$），对低通过率难题的权重是 Dr. GRPO 的 $1/p_x$ 倍（相对标准 GRPO 为 $\sqrt{(1-p_x)/p_x}$ 倍）。$\varepsilon$ 与 $|\text{mean}|\le10^{-12}$ 置 0 的退化保护防止除零并把最大权重限制在约 $1/\varepsilon$；$p_x$ 很小时 $1/p_x$ 会放大采样噪声。
+
+#### 5.8.3 off-policy：token-level IS + clip 与 GSPO
+
+一次 rollout 采样后复用同一批数据更新多次时，当前策略 $\pi_\theta$ 与行为策略 $\pi_{\text{old}}$ 出现偏差，需要重要性重加权。记 $d_t=\log\pi_\theta(y_t\mid\cdot)-\log\pi_{\text{old}}(y_t\mid\cdot)$，token 比率 $r_t=e^{d_t}$，序列比率 $R=\prod_t r_t=e^{\sum_t d_t}$。
+
+- **token-level IS + clip**（`method="grpo"`）：$\ell_t=-A_i r_t$（`noclip`）或 $\ell_t=-\min(r_t A_i,\operatorname{clip}(r_t,1-\varepsilon_{\text{low}},1+\varepsilon_{\text{high}})A_i)$。梯度非零区间：$A_i>0$ 时 $r_t<1+\varepsilon_{\text{high}}$，$A_i<0$ 时 $r_t>1-\varepsilon_{\text{low}}$（不利方向的越界不被裁剪，这是悲观界；`clip_fraction` 统计的是比率落在 $[1-\varepsilon_{\text{low}},1+\varepsilon_{\text{high}}]$ 之外的比例，比“实际梯度被截断比例”更大）。token 比率方差低、比序列乘积稳定，但**有偏**：只在 $\pi_\theta=\pi_{\text{old}}$（第一步）与 on-policy 等价，之后前缀分布不匹配，乘积不能写成逐 token 比率之和的期望；inner 步数越多偏差与 clip_fraction 越大。
+- **GSPO**（`method="gspo"`，CS336 A5 §6.3）：序列级长度归一化比率
+  $$R_i^{\text{seq}}=\exp\!\Big(\frac{1}{L_i}\sum_{t=1}^{L_i}d_{i,t}\Big)=\Big(\prod_t r_{i,t}\Big)^{1/L_i},$$
+  同一序列所有 token 共用 $\ell_{i,t}=-\min(R_i^{\text{seq}} A_i,\operatorname{clip}(R_i^{\text{seq}},1-\varepsilon_{\text{low}},1+\varepsilon_{\text{high}})A_i)$。它是对 token 比率的几何平均（不是乘积 IS，故有偏），方差远小于乘积、数值上先平均 $d_t$ 再 `exp`（正负 ±100 抵消、避免溢出）；mask 掉的 padding 不进入平均；共享比率使每个 token 的梯度多乘 $1/L_i$，相当于隐式长度归一化。正因为比率集中，handout 实验默认 `offpolicy_gspo` cliprange 仅 $3\times10^{-4}$（`offpolicy_clip` 为 0.2，见 SOURCES §5）；本项目 `--demo` 为可比性对 GSPO 也用 0.2，是教学取舍。
+
+#### 5.8.4 本机实测（`rl_variants.py --demo`，smoke，seed=0，60 次更新）
+
+公共起点为 400 步 smoke SFT（val_em 0.785、sampled reward 0.809、sampled_acc 0.709）；`--lr 1e-3 --batch_prompts 16 --group_size 8 --kl_beta 0.01 --clip 0.2`；on-policy 变体每批 rollout 1 次更新（60 批），off-policy 变体每批 2 次（30 批）；完整表见 [`README.md`](README.md)。val_em 变化：`grpo_constant` 0.910（+0.125）、`drgrpo` 0.900（+0.115）、`rft` 0.915（+0.130）、`maxrl` 0.890（+0.105）、`offpolicy_token_clip` 0.860（+0.075，clip_fr 0.024）、`gspo` 0.865（+0.080，clip_fr 0.028）；sampled reward gain 分别为 +0.139、+0.138、+0.159、+0.121、+0.103、+0.094。`--check` 16/16 PASS（与 `losses.py` 的 std/Dr/PPO-clip 一致性、MaxRL 手算值、退化组、RFT、变长聚合、GSPO 几何平均/恒等/极值稳定性、off-policy ratio=1 与 autograd 恒等）。这是单 seed 60 步短对比，只验证实现与量级，不能给方法排座次；`--steps 30 --lr 3e-3` 会步长过大导致回落。demo 默认总耗时约 20–40 s（CPU ≤ 60 s）。
+
+#### 5.8.5 闭卷与书面题
+
+- [`closed_book.py`](closed_book.py)：`--init` 写固定接口模板 `workspace/projects/p2_post_training_tiny/closed_book_impl.py`（不覆盖已有文件）；`--check [--impl PATH]` 先 AST 禁止 `torch.nn`、`torch.nn.functional`、`torch.optim` 与参考模块导入/使用，再跑 20 项隐藏边界测试（`dpo_margin`、`implicit_reward`、`dpo_loss` 的 beta/reference/极端 logits 稳定性、`grpo_group_advantages` 的 std/mean/退化组、`grpo_policy_loss` 标准与 clip-higher/广播/KL、`token_level_aggregation` 的 sequence/constant/mask/梯度、`off_policy_clipped_loss` 的 none/noclip/grpo/gspo 及 mask/极值、`rft_loss` 的阈值/mask/全错零梯度），共 21 项 PASS；全过写 `workspace/projects/p2_post_training_tiny/closed_book_pass.json`，缺失实现退出码 1 并打印指引。测试期望值在脚本内用独立 Python `math` / 直接循环算出，不 import `losses.py` 或 `rl_variants.py`。
+- 检验方式借用 CS336 A1 风格（ban 高层 API + 固定接口 + 隐藏测试）；书面题 [`QUESTIONS.md`](QUESTIONS.md) 5 题（Q1 方差与 baseline、Q2 组均值/std 归一化、Q3 Dr. GRPO 长度/std 偏差、Q4 RFT vs GRPO、Q5 token IS/clip + GSPO + MaxRL），评分见 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)（0–3 档，满分 15，合格 ≥ 10 且无 0 分题）。
+- 规则：**先闭卷写，再看参考；推导与实现时关闭 AI 自动补全**。写完 `questions_my.md` / `closed_book_impl.py` 并自评后，再回看 `losses.py`、`rl_variants.py` 与本文件对照修正。
+
 ## 6. RLVR、规则奖励与 reward hacking
 
 | 概念 | 在本项目中的落点 | 在真实后训练中的形态 |
@@ -387,6 +440,10 @@ $$
 - [ ] 解释 G=2 比 G=8 差、`--adv_norm mean` 比默认差（固定 lr）、clip-higher 略好的可能原因，并知道单 seed 的局限。
 - [ ] 说出 RLVR 的两个优点与两个边界，以及至少 3 种 reward hacking 的监测手段。
 - [ ] 把 R1-Zero / R1 / DAPO / Dr. GRPO 的关键词与本项目对应起来，且不引用 `SOURCES.md` 之外的前沿数字。
+- [ ] 闭卷推导：二元 bandit 无 baseline/有 baseline 的方差（$p(1-p)^3$ 与 $p(1-p)(b-(1-p))^2$，$b^*=1-p$，$b=p$ 的临界 $p=2/3$）；三种归一化的 $f(p)$ 表（$1$、$1/\sqrt{p(1-p)}$、$1/p$）；RFT 的 $
+abla p$ 与方差比较；token-level IS 的偏差/裁剪区间；GSPO 几何平均比率与 $1/L$ 梯度耦合。
+- [ ] `rl_variants.py --check` 16/16 PASS、`rl_variants.py --demo` 跑通并解释 6 个变体差异（固定长度下 sequence≈constant、std 有效步长、RFT 无 KL、off-policy 2 次更新与 clip_fr、GSPO 用 0.2 的教学取舍）。
+- [ ] 闭卷完成 `QUESTIONS.md` Q1–Q5 并自评；`closed_book.py --check` 21/21 PASS（无 `torch.nn` / `torch.nn.functional` / `torch.optim`），写 `closed_book_pass.json`。
 
 ## 9. 本项目实测读数速查
 
@@ -396,6 +453,8 @@ $$
 | DPO（200 步，lr 2e-4，β 0.1） | val_pref_acc 0.500，val_margin 0.00，val_loss 0.6931，policy_pref_acc 0.950 | val_pref_acc **1.000**，val_margin **9.31**，val_loss 0.3469，policy_pref_acc 1.000 | acc ≥ 0.80 且 margin ≥ 1.0（L3） |
 | GRPO（200 步，lr 1.5e-3，G=8，KL β 0.01） | sampled reward 0.809，val_em 0.785，sampled_acc 0.709 | sampled reward **0.979**（gain **+0.170**），val_em **0.915**，sampled_acc 0.879 | val_em ≥ 0.85 且 gain ≥ 0.05 + 1 次消融（L4） |
 | mac 预设（SFT 300 / DPO 250 / GRPO 300 步） | 0.810 / 0.500 & margin 0.00 / reward 0.782 | 0.810 / 1.000 & margin 14.09 / reward 1.063（gain +0.281，val_em 0.985） | 同上，均达标 |
+| `rl_variants.py --demo`（SFT 起点后 60 次更新，seed=0） | val_em 0.785，reward 0.809 | grpo_constant 0.910 / +0.139；drgrpo 0.900 / +0.138；rft 0.915 / +0.159；maxrl 0.890 / +0.121；offpolicy_token_clip 0.860 / +0.103；gspo 0.865 / +0.094（均为 val_em / reward gain） | 无门槛，进阶加练 |
+| `rl_variants.py --check` / `closed_book.py --check` | — | 16/16 PASS / 21/21 PASS（闭卷实现通过后写 `closed_book_pass.json`） | 进阶门禁 |
 
 ## 10. 前沿模型连接
 
@@ -408,5 +467,6 @@ $$
 ## 11. 延伸
 
 - DPO / GRPO / PPO 的公式推导与 bandit 玩具：[`../../scaffold/month_04_post_training/KNOWLEDGE.md`](../../scaffold/month_04_post_training/KNOWLEDGE.md)。
+- CS336 Spring 2026 Assignment 5（alignment，handout §4–6）关于 GRPO / Dr. GRPO / RFT / MaxRL / off-policy IS 与 GSPO 的定义与实验默认：见 [`../../SOURCES.md`](../../SOURCES.md) §5；本项目变体实现与闭卷检查见 [`rl_variants.py`](rl_variants.py)、[`closed_book.py`](closed_book.py)，书面题见 [`QUESTIONS.md`](QUESTIONS.md)、[`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)。
 - 面试限时推导：Month 16 的 [`KNOWLEDGE.md`](../../scaffold/month_16_interview_drills/KNOWLEDGE.md)；DeepSeek 的 GRPO 实践：Month 17 的 [`KNOWLEDGE.md`](../../scaffold/month_17_deepseek_deepdive/KNOWLEDGE.md)。
 - 失败归因练习：Month 13 可用本项目 `--group_size 2` 或 `--adv_norm mean` 的负结果写 3 假设卡（[`../../monthly_tasks/month_13_failure_attribution.md`](../../monthly_tasks/month_13_failure_attribution.md)）。

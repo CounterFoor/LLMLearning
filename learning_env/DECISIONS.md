@@ -114,7 +114,58 @@
   `--device cpu` 对照验证，未在 Apple Silicon 真机跑满步数，已在 README/
   SETUP/FAQ/VERIFICATION 如实标注。
 
-## 6. 边界声明
+## 6. 借鉴 CS336 Spring 2026（2026-12-29）
+
+- **动因**：把 18 个月路线与 Stanford CS336 Spring 2026（5 个作业：basics /
+  systems / scaling / data / alignment-reasoning RL）逐项对照后，确认本路线强在
+  岗位前沿内容与预测—实验闭环，弱在“闭卷从零写 + 固定接口自动判分”、数据/评测
+  审计与 scaling 预算定量。用户批准**选择性借鉴**：只吸收能在本机（Mac 48GB /
+  MPS、验证机 Windows CPU-only）离线确定性复现的部分，不照搬课程作业与集群实验。
+- **P6 · Scaling 预算实验（M14→M15）**：新增第 7 个小项目
+  `projects/p6_scaling_budget_lab/`（`api_sim.py`、`lab.py`、`selfcheck.py`、
+  `milestones.py`、`QUESTIONS.md`、`WRITEUP_RUBRIC.md`）。内容：带 query budget
+  的确定性模拟训练 API；拟合 Chinchilla 损失式 `L(N,D)=E+A/N^α+B/D^β` 与
+  IsoFLOP profiles；推荐 compute-optimal 配置、提交并与 oracle 对比打分。
+  总工期 72 + 7 项目周 + 6 buffer = **85 周**（Phase 2 第 35—67 周 → 2028-03-20；
+  Phase 3 第 68—79 周 → 2028-06-12；buffer 第 80—85 周 → 2028-07-24）。
+- **闭卷固定接口 harness（对标 CS336 A1）**：P0/P1/P2 增加
+  `closed_book.py --init/--check`（学员在 workspace 写 `closed_book_impl.py`；
+  AST（Abstract Syntax Tree，抽象语法树）检查禁用 `torch.nn` /
+  `torch.nn.functional` / `torch.optim`；隐藏边界测试；逐行 `PASS`）；通过后得
+  额外 closed-book 徽章，现有 L1—L4 里程碑不变。另加：P0
+  `bpe_lab.py --init/--check`（打包 mini 语料上从零实现 byte-level
+  BPE）；P0/P1 `challenge.py`（榜单式、预算封顶的训练 / 解码速度挑战）；
+  P2 `rl_variants.py --check/--demo`（Dr. GRPO、RFT（Rejection Sampling
+  Fine-Tuning，拒绝采样微调）、MaxRL、off-policy token-level importance
+  weighting + clipping、GSPO（Group Sequence Policy Optimization，组序列策略
+  优化））；各项目补 `QUESTIONS.md` 与 `WRITEUP_RUBRIC.md`。
+- **Month 09 数据实验室（A4-lite）**：`month_09_data_pipeline/data_lab.py
+  --check/--demo`，在合成语料上完成 HTML→text、语言识别、PII（Personally
+  Identifiable Information，个人身份信息）脱敏、有害内容、Gopher quality
+  rules、质量分类器、精确行去重、MinHash+LSH（Locality-Sensitive Hashing，
+  局部敏感哈希）近重复去重，以及下游 tiny-LM val loss（raw vs filtered +
+  contamination）。
+- **Month 11 评测审计**：`month_11_checkpoint_analysis/eval_audit.py
+  --check/--demo` + `EVAL_CHECKLIST.md`，覆盖固定评测集 fingerprint、按域切片、
+  contamination、pass@k、grader agreement、seed 方差与置信区间。
+- **Month 06 书面题（A2 风格，off-GPU）**：新增 `WRITTEN_QUESTIONS.md` +
+  `WRITTEN_RUBRIC.md`，考 activation checkpointing、mixed precision、
+  DDP/FSDP/TP accounting、ring all-reduce 的定量推导。
+- **不照搬的内容与原因**：Triton / FlashAttention-2 kernel、真实多 GPU
+  DDP/FSDP 实现、完整 Common Crawl pipeline / 430M 8×B200 训练、
+  OLMo-2-1B + vLLM RL 实验、完整 A1/A3 autograder 基础设施——受硬件
+  （Mac 48GB / MPS；验证机无 GPU）、工期与离线确定性约束，本地不伪造。
+- **学习规则**：采用“关闭 AI 自动补全，先闭卷写再看参考实现”，闭卷 harness
+  与书面题按此执行。
+- **工程约定**：新增 lab 一律 CPU / NumPy 友好、离线、确定性；P6 的 API 是模拟
+  训练、M09 语料是合成语料、M11 评测数据是合成数据；不新增第三方依赖；沿用逐行
+  `[PASS]`、`artifacts/` 产物与 `workspace/` 交付约定。
+- **未验证边界**：验证机为 Windows CPU-only；Mac 48GB / MPS 仍是设计目标而非
+  实测环境。P6 / M09 / M11 的结论只在模拟 / 合成口径内成立，不能外推为真实
+  训练曲线、真实网页数据或真实评测集上的结论，已在 README / FAQ /
+  VERIFICATION 如实标注。
+
+## 7. 边界声明
 
 - `learning_env/` 提供任务卡、脚手架、模板；每月门禁写在任务卡里（通过线、
   产出清单、常见失败模式）。

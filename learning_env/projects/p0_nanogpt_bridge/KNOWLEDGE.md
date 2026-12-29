@@ -20,6 +20,9 @@
 | 8 | 采样：temperature / top-k | `GPT.generate`、`sample.py` | 能预测参数变化对输出的影响 |
 | 9 | 为什么先做字符级 | `data.py` | 能说出字符级的好处与局限 |
 | 10 | 与 Month 02 / Month 03 的对应 | 整个目录 | 能指出每个模块如何替换成变体 |
+| 11 | 闭卷 from-scratch 组件（RMSNorm/SwiGLU/CE/调度/裁剪/AdamW/checkpoint） | `closed_book.py` | 能闭卷写出公式与边界条件，通过 16 项检查与静态禁用检查 |
+| 12 | byte-level BPE 与 tokenizer 对比 | `bpe_lab.py` | 能实现训练/编码/解码，解释压缩比与 `ln(V)` / 每字符 loss 换算 |
+| 13 | 墙钟预算榜单与奖牌校准 | `challenge.py` | 能解释固定验证 batch、墙钟 vs 固定步数、阈值余量与调参 |
 
 ## 1. 自回归语言模型与 next-token CE
 
@@ -354,3 +357,40 @@ nanoGPT（Karpathy 的开源极简 GPT 训练项目）按 GPT-2 的结构与配�
 - Month 03：注意力变体、RoPE、KV cache、MLA 见 [`../month_03_attention_variants/KNOWLEDGE.md`](../../scaffold/month_03_attention_variants/KNOWLEDGE.md)。
 - Month 08：预训练骨架（RMSNorm、SwiGLU、RoPE、GQA）见 [`../month_08_pretrain_ablation/KNOWLEDGE.md`](../../scaffold/month_08_pretrain_ablation/KNOWLEDGE.md)。
 - 事实与来源：[`../../SOURCES.md`](../../SOURCES.md) §1–§3。
+
+## 14. 闭卷 from-scratch 组件（`closed_book.py`）
+
+**学习规则**：先闭卷写（关闭 AI（Artificial Intelligence，人工智能）自动补全），再看参考实现与判分代码。`python closed_book.py --init` 生成 `workspace/projects/p0_nanogpt_bridge/closed_book_impl.py` 骨架（只有签名与 docstring，已存在不覆盖），补全 8 个函数后 `--check`。这样练的是面试/白板常见要求：不依赖 `torch.nn` / `torch.optim` 也能把公式写成数值稳定、边界正确的张量代码。
+
+- **RMSNorm（Root Mean Square Layer Normalization，均方根层归一化）**：`ms = (x*x).mean(dim=-1, keepdim=True)`，`y = x / sqrt(ms + eps) * weight`；不减均值、无偏置；`eps=1e-6` 防止零向量除零，`weight` 沿最后一维广播；对 `(..., D)` 任意形状通用。
+- **SwiGLU（Swish-Gated Linear Unit，Swish 门控线性单元）**：`gate = x @ W_gate^T`，`up = x @ W_up^T`，`hidden = gate * sigmoid(gate) * up`（即 `SiLU(gate) * up`，`SiLU(z)=z*sigmoid(z)`），`out = hidden @ W_down^T`；输入 `(..., C)`，`W_gate/W_up` 为 `(H, C)`，`W_down` 为 `(C, H)`；门控/升维都来自同一个 `x`，C 与 H 可不等（非整除/矩形测试）。
+- **数值稳定 cross_entropy**：对 logits `(..., V)` 与 targets `(...,)`，先每行减去 `max`，`log_probs = shifted - log(exp(shifted).sum(-1, keepdim=True))`，取 target 位置后对所有位置取均值。极端 logits（±1e4）也有限，且对整体平移不变；均匀 logits 时等于 `ln(V)`。
+- **cosine_lr（0-based step）**：`warmup_steps > 0` 且 `step < warmup_steps`：`max_lr*(step+1)/warmup_steps`；`step >= total_steps - 1`：`min_lr`；否则 `p = clamp((step - warmup_steps)/max(1, total_steps - 1 - warmup_steps), 0, 1)`，`lr = min_lr + 0.5*(max_lr-min_lr)*(1+cos(pi*p))`。smoke（450 步，warmup=40，3e-3→3e-4）：step 0 为 `7.5e-5`，step 39 为 `3e-3`，step 40 为 `3e-3`，step 449 为 `3e-4`。端点与 `warmup=0`、`total_steps=1` 边界都有隐藏测试。
+- **clip_grad_norm_**：把所有参数的 `p.grad` 拼成一个全局向量求 L2 范数 `total`；若 `total > max_norm`，`scale = max_norm / (total + 1e-6)`，对所有梯度就地 `mul_(scale)`；**返回裁剪前的 `total`**（不是裁剪后）。全局缩放保持方向；空参数/None 梯度/零梯度都要安全，极小梯度不触发裁剪，`1e10` 量级梯度要有限。
+- **AdamW（Adam with decoupled Weight decay，解耦权重衰减的 Adam）**：`m <- b1*m + (1-b1)*g`，`v <- b2*v + (1-b2)*g*g`，`m_hat = m/(1-b1^step)`，`v_hat = v/(1-b2^step)`，`p <- p - lr*(m_hat/(sqrt(v_hat)+eps) + wd*p)`。实现时先用旧 `p` 乘 `(1-lr*wd)` 再做自适应更新；跳过 `g is None`；`p/m/v` 就地更新，返回 `None`；`g` 不变。零梯度（`m=v=0`）时只剩 `p*(1-lr*wd)`（如 `p=[2,-4], lr=0.1, wd=0.5 -> [1.9,-3.8]`），说明权重衰减与自适应分母解耦。
+- **checkpoint**：`save_checkpoint(path, payload)` 用 `torch.save(payload, path)`；`load_checkpoint(path)` 用 `torch.load(path, map_location="cpu", weights_only=False)`，支持嵌套 dict/list/tensor/primitive/`None`/tuple 往返与覆盖写。
+
+**AST（Abstract Syntax Tree，抽象语法树）禁用检查**：`closed_book.py --check` 用 `ast` 静态解析实现文件，禁止 `import torch.nn`、`import torch.nn.functional`、`import torch.optim`、`from torch import nn/functional/optim` 及其别名/属性使用（如 `torch.nn.Linear(...)`、`F.relu`），只允许 torch 张量运算、`math` 与标准库；`torch.save`/`torch.load` 用于 checkpoint 例外放行。检查共 16 项 = 1 项 AST + 15 项隐藏边界测试（接口、形状、零向量、eps、极端 logits、调度端点、梯度边界、AdamW 首步/多步/零梯度/原地、checkpoint 往返等），全过写 `closed_book_pass.json`。
+
+## 15. Byte-level BPE（`bpe_lab.py`）
+
+**规格要点**：初始词表 `vocab[i]=bytes([i])`（i=0..255）；`vocab_size < 256` 抛 `ValueError`，`== 256` 不做合并返回空 merges；最多做 `vocab_size - 256` 次合并（无相邻对则提前停）。先用预分词正则 ` ?[A-Za-z]+| ?[0-9]+| ?[^\sA-Za-z0-9]+|\s+`（`findall` 顺序）切 pre-token，相同 pre-token 按出现频率加权；只在 pre-token **内部**统计相邻 token 对。每轮选频次最高的对，并列取字典序最大（`max(items, key=lambda kv: (kv[1], kv[0]))`，bytes 按字节值、元组先比 a 再比 b）；对每个 pre-token 从左到右做**不重叠**合并；新 id = `256 + len(merges)`，`vocab[new_id] = a + b`。
+
+**编码/解码**：`encode` 同样预分词，每个 pre-token 按 merges **创建顺序**依次应用（不是贪心最长匹配！例如 merges `[(b"b",b"c"), (b"a",b"b")]` 下 `"abc" -> [a, bc]`），最后用 `bytes -> id` 反查拼接；空串返回 `[]`。`decode` 按 ids 顺序拼接 `vocab[id]` 的 bytes，再一次性 `.decode("utf-8", errors="replace")`；任意 Unicode 都先转 UTF-8 字节，无 OOV（Out-of-Vocabulary，词表外），非法字节如 `[0xFF]` 得 U+FFFD。
+
+**实测对比（打包 mini 语料，1472 字符 / 1472 UTF-8 字节 / 唯一字符 25；vocab_size=320 = 256 + 64 merges）**：
+
+| tokenizer | V | tokens | tok/char | `ln(V)` | `ln(V)*tok/char`（nats/char 随机基线） |
+| --- | --- | --- | --- | --- | --- |
+| bytes | 256 | 1472 | 1.000 | 5.5452 | 5.5452 |
+| char | 25 | 1472 | 1.000 | 3.2189 | 3.2189 |
+| BPE | 320 | 492 | 0.334 | 5.7683 | 1.9280 |
+
+- 语料压缩 492/1472 = 0.334x（2.99 字符/token），held-out ASCII 49/133 = 0.368x；最长 token `' chases'`（7 字节，不超过最长 pre-token 7 字节）。`ln(V_BPE)-ln(V_char)=+2.5494`，`ln(V_BPE)-ln(V_bytes)=+0.2231` nats/token——**每 token loss 不能跨 tokenizer 直接比**：V 不同所以每 token 基线不同，token 数也不同；要对齐到每字符（`CE_token * tokens/char`）或 bits/char，或报告相对 `ln(V)` 的比例并注明 tokenizer。
+
+## 16. 墙钟预算挑战榜（`challenge.py`）
+
+- **固定公平性**：模型同 `train.py` smoke（3 层/4 头/96 维/block 64/权重绑定，342,048 参数）；语料 `build_corpus(None, 60000, 0)`；验证 batch 固定为 12 个 `(24,64)`，`val_rng = np.random.default_rng(2)`（与训练 `--seed` / `--batch-size` 无关），评估时 `model.eval()` + `torch.no_grad()`，所以各次尝试 val CE 可比。
+- **两种模式**：`--seconds S`（默认 50 s）用 `time.monotonic()` 计时，训练循环**每步前**检查 `elapsed >= S` 即停，然后评估；因此实际训练耗时略超 S（一步粒度）。`--max-steps N` 为确定性替代（同 seed/参数逐位一致），二者互斥。`--seconds` 的学习率先线性 warmup 40 步，再按实际墙钟进度（从 warmup 结束时刻到预算终点）做 cosine 衰减到 `0.1 * peak_lr`；`--max-steps` 按步数做同样的 warmup + cosine（warmup 取 `min(40, max(1, N//10))`，若 `warmup >= N` 则置 0）。
+- **奖牌阈值**（固定 val 集 val CE，越低越好；随机基线 `ln(29)=3.3673`）：gold ≤ 0.40（约 0.12x 基线）、silver ≤ 0.47（约 0.14x）、bronze ≤ 0.60（约 0.18x）。本机校准：450 步确定性 0.3885（17.54 s）；1000 步确定性 0.3763（40.05 s）；20 s 快时 453 步 0.3866 / 慢时 275 步 0.4400；50 s 慢时 719 步 0.3787（总耗时 52.88 s）。阈值留了余量，正常 450+ 步都能拿 gold；20 s 成绩会随 CPU 负载在 gold/silver 间波动，属于墙钟预算的固有现象，确定对照用 `--max-steps`。
+- **落盘**：`workspace/projects/p0_nanogpt_bridge/challenge_leaderboard.json` 保存 `thresholds`、`baseline`、`best`（最低 val CE 的运行）与 `runs` 历史（最多保留 200 条）；`--leaderboard PATH` 可改路径。调参者可在 `build_model()` 改结构或调 `--lr` / `--batch-size` / `--weight-decay`，但不要改固定验证 batch。附加练习与书面题（`QUESTIONS.md`、`WRITEUP_RUBRIC.md`）独立于 L1–L4，`milestones.py` 未改动。

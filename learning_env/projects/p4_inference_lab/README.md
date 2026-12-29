@@ -3,6 +3,7 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 KV = Key-Value，键值；MHA = Multi-Head Attention，多头注意力）。
 >
 > 对应任务卡：[`TASK.md`](TASK.md)；知识详解：[`KNOWLEDGE.md`](KNOWLEDGE.md)。
+> 书面练习：[`QUESTIONS.md`](QUESTIONS.md) · 评分细则：[`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)（学习规则：关闭 AI 自动补全，先闭卷写再看参考实现/答案要点）。
 > 插入位置：Month 06 之后、Month 07 之前；建议 1 周。离线自包含，只依赖 torch / numpy / 标准库，不下载数据。
 
 ## 快速开始
@@ -29,6 +30,8 @@ python learning_env/projects/p4_inference_lab/milestones.py
 | `selfcheck.py` | 12 项自检（exit 0/1），覆盖打包、量化误差、投机解码、前缀缓存、KV cache 与 logits 一致性 |
 | `TASK.md` | 任务卡：10 节，含分关、交付物、门禁、失败模式、前沿模型连接 |
 | `KNOWLEDGE.md` | 知识详解：prefill/decode 瓶颈、KV 公式、量化、6-bit 打包、投机解码、prefix cache、PagedAttention、PD 分离 |
+| `QUESTIONS.md` | 5 道书面推导/解释题（KV 量化与 6-bit 打包、投机解码、prefix cache、PagedAttention 碎片、prefill/decode 与 PD 分离；不含答案） |
+| `WRITEUP_RUBRIC.md` | 每题 0–3 分评分细则与关键答案要点/公式（对照 `quant.py`、`speculative.py`、`prefix_cache.py`、`bench.py` 与 `KNOWLEDGE.md`） |
 
 ## 命令
 
@@ -84,3 +87,4 @@ BADGES: exact-match PASS | cache speedup 2.23x | GQA 2.00x smaller | int8 1.85x 
 5. **MHA / GQA / MQA decode 计时对比**：用 `TinyConfig(n_kv_head=4/2/1)` 各跑一次 `bench.py`，解释为什么小模型上时间差可能不明显（框架开销主导）。
 6. **MLA 吸收手推**：写出 `q_C^T W_UK^T c_kv` 把 `W_UK` 吸收进查询投影后的形式，说明 RoPE（Rotary Position Embedding，旋转位置编码）key 为什么需要单独保留（推理实现惯例，细节以官方实现为准）。
 7. **面试复述**：2 分钟讲清 prefill / decode 瓶颈、KV 量化、投机解码分布保持、PagedAttention / continuous batching / PD 分离各解决什么问题。
+8. **书面题（闭卷）**：关闭 AI 自动补全，先闭卷完成 [`QUESTIONS.md`](QUESTIONS.md) 的 5 题并落盘 `workspace/projects/p4_inference_lab/writeup.md`，再回看参考实现与 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评 0–3 分。

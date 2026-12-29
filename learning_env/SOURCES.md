@@ -117,7 +117,30 @@
 > “手写 MHA、DPO 推导、MoE 通信、推理加速、论文追问”这些准备方向。不要把
 > “无硬性学历门槛”理解成“门槛低”——加分项和面试深度都很高。
 
-## 5. 教学近似（不是官方数字）
+## 5. CS336 Spring 2026（已核实，2026-12-29 访问）
+
+> 课程：Stanford CS336（Language Modeling from Scratch），Spring 2026。官网
+> https://cs336.stanford.edu/ ；GitHub 组织 https://github.com/stanford-cs336 。
+> 以下事实来自 5 份 Spring 2026 assignment handout（basics / systems / scaling / data /
+> alignment）与 handout 中给出的公开仓库；具体分数、版本与 API 细节以官网和 handout 为准。
+
+| 事实 | 来源 |
+| --- | --- |
+| 课程与仓库：Stanford CS336 Spring 2026；官网 https://cs336.stanford.edu/ ，GitHub 组织 https://github.com/stanford-cs336 ；5 个作业仓库为 assignment1-basics、assignment2-systems、assignment3-scaling、assignment4-data、assignment5-alignment | cs336.stanford.edu；github.com/stanford-cs336；各 assignment handout 封面/仓库链接（2026-12-29 访问） |
+| A1（basics，Building a Transformer LM，handout v26.0.3）：从零实现 BPE tokenizer、带 RMSNorm/RoPE/SwiGLU 的 Transformer LM、交叉熵损失、AdamW、带 warmup 的 cosine 学习率、梯度裁剪、训练循环与模型/优化器 checkpoint 存取；除少量 PyTorch 基类外不得使用 torch.nn/torch.nn.functional/torch.optim 高层定义 | CS336 A1 handout §1–5 |
+| A1 数据与 leaderboard：TinyStories 与 OpenWebText 两个纯文本数据集；在 OpenWebText 上训练并提交 leaderboard，规则为单个 B200 最多 45 分钟，期望至少超过 5.0 loss 的朴素基线 | CS336 A1 handout §1、§7.5；github.com/stanford-cs336/assignment1-basics-leaderboard |
+| A1 low-resource tip（官方）：用 staff solution 可在 Apple M4 Max（36 GB RAM）上训练小型 LM 生成相当流畅的文本，Metal GPU（MPS）约 <5 分钟、CPU 约 30 分钟 | CS336 A1 handout “Low-Resource Tip: Assignment 1 on Apple Silicon or CPU” |
+| A2（systems，Systems and Parallelism，handout v26.1.3）：benchmarking/profiling harness（Nsight 等）、activation checkpointing、FlashAttention-2 的 Triton kernel（前向与反向）、DDP、optimizer state sharding、FSDP | CS336 A2 handout §1 |
+| A2 leaderboard：8B 模型完整训练 step 速度；BF16、causal mask、batch size 2、seq_len 32,768，在 2×B200 上计时；限制是不能改变模型输入/输出行为 | CS336 A2 handout §9 |
+| A3（scaling，Scaling Laws，handout v26.0.5）：用 IsoFLOPs 方法拟合缩放律；通过 training API 提交超参数并读回验证损失；目标是在 48 B200-hour 预算下选最优模型规模与超参；拟合缩放律的额外预算为 12 B200-hour（目标的 25%），超出即硬上限 | CS336 A3 handout §1–3 |
+| A3 training API：在真实 B200 上运行训练任务（共享队列）；提交时按 max_runtime_seconds 预留预算，完成/失败后按实际运行时间重算并退回未用时间；所有 run 为单 B200；支持 AdamW/SGD 与 warmup-cosine 调度 | CS336 A3 handout §3（API 说明） |
+| A4（data，Filtering Language Modeling Data，handout v26.0.1）：Common Crawl HTML→text（Resiliparse；WARC 遍历用 FastWARC）、fastText 语言识别（lid.176.bin）、PII 掩码（邮箱/电话/IP）、有害内容过滤、Gopher 质量过滤规则子集、fastText 质量分类器、精确行去重、MinHash+LSH 模糊文档去重 | CS336 A4 handout §1–3 |
+| A4 训练与评测：在过滤后的数据上训练 GPT-2 small-shaped、约 430M 参数模型；8×B200 数据并行、每卡 batch size 128、16,384 步、context 512，约 2^33 ≈ 8.6B training tokens（handout 报告约 2 小时）；验证指标为 Paloma 的 C4 100 domains 子集困惑度 | CS336 A4 handout §4 与 scripts/train.py 说明 |
+| A5（alignment，Reasoning RL，handout v26.0.0）：模型 OLMo-2-0425-1B，任务 GSM8K；实现 zero-shot / few-shot / chain-of-thought prompting 与 on-policy GRPO，并对比 RFT、Dr. GRPO、MaxRL 等 on-policy 变体 | CS336 A5 handout §1–5 |
+| A5 off-policy 与 GSPO：一次推理后做多个 minibatch 更新；实现 importance reweighting 的 none / noclip / grpo（token 级 clip）/ gspo（序列级 clip，用序列内几何平均重要性权重）；实验默认 cliprange：offpolicy_clip 0.2、offpolicy_gspo 3e-4 | CS336 A5 handout §6 |
+| A5 运行环境与可选补充：两张 GPU，一张用 Hugging Face transformers 训练（GPU 0），另一张跑 vLLM 推理（GPU 1），通过 NCCL 同步权重；handout 提到可选的 alignment/safety supplement（instruction tuning/alignment），主文未展开 DPO 细节 | CS336 A5 handout §3.1、§4.2.1–4.2.2、tests 说明（DPO 等细节需回查 supplement） |
+
+## 6. 教学近似（不是官方数字）
 
 - `month_03_attention_variants` 的 MLA 行用 60 层、128 头、d_c=512、d_rope=64
   做教学算术；DeepSeek-V2 的官方数字以论文/config 为准。
@@ -133,3 +156,13 @@
   per-group 仿射量化，不是任何官方推理引擎的逐位实现。
 - `projects/p5_frontier_config_lab` 的参数/KV/FLOPs 是按公开 config 字段的解析
   估算；官方已给数字的项标注 `official` 并校验命中，派生量用 `*` 标注。
+- P6（scaling budget lab）的 training API 是确定性模拟（deterministic simulation），
+  只返回模拟验证损失，不跑真实 B200 训练，也不连接 CS336 A3 的真实训练队列；
+  query budget 为教学设定的查询预算，不是 12 B200-hour 的真实 wall-clock 额度。
+- Month 09 数据实验（A4-lite）使用合成语料，不包含真实 Common Crawl WARC/WET、
+  fastText 模型或真实 PII/有害内容数据；HTML→text、语言 ID、PII、有害内容、
+  Gopher 过滤、质量分类器、精确行去重、MinHash+LSH 近去重均在合成数据上演练。
+- Month 11 评测审计使用合成评测数据，不包含真实 benchmark 污染、真实 grader 或
+  真实模型采样；pass@k、grader agreement、seed variance/CI 为教学演示。
+- 本仓库不包含完整的 Triton kernel、DDP/FSDP/TP 多卡训练、Common Crawl 管线或
+  1B 级模型复现；CS336 A1–A5 的数字与配置仅作参考锚点，需回查官方 handout/站点。

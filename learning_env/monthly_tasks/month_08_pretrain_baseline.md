@@ -58,12 +58,13 @@ python learning_env/scaffold/month_08_pretrain_ablation/eval.py --batches 5
 - 设备自动选择：CUDA → MPS（Metal Performance Shaders，Apple GPU 加速后端）→ CPU；`--device` 可显式覆盖。autocast 仅 CUDA 开启，CPU/MPS 保持 float32。
 - Mac 48GB：用 `--preset tiny` 或 `debug_1m` 做 smoke 并记录峰值内存/吞吐；`small_100m`/`medium_300m` 的真实训练需要租用 NVIDIA GPU。
 - 前置小项目：P5 `learning_env/projects/p5_frontier_config_lab/TASK.md`（Month 07→08 桥接）。
+- 固定 eval harness 的评测审计清单见 Month 11 的 [`../scaffold/month_11_checkpoint_analysis/EVAL_CHECKLIST.md`](../scaffold/month_11_checkpoint_analysis/EVAL_CHECKLIST.md) 与工具 [`../scaffold/month_11_checkpoint_analysis/eval_audit.py`](../scaffold/month_11_checkpoint_analysis/eval_audit.py)（评测集版本/指纹与留存、切片覆盖、污染检查、pass@k（Pass at k，k 次采样中至少一次通过）、grader 一致性、多种子 95% CI（Confidence Interval，置信区间）、holdout 纪律）。
 
 ## 6. 门禁（通过才进入下月新主题）
 
 - [ ] 假设可证伪；变量 ≤2；预算 ≤500 GPUh；有停止条件。
 - [ ] baseline 在固定 token 预算/seed 下可复跑。
-- [ ] eval harness 的 prompt/解码/指标已冻结。
+- [ ] eval harness 的 prompt/解码/指标已冻结（对照 Month 11 [`EVAL_CHECKLIST.md`](../scaffold/month_11_checkpoint_analysis/EVAL_CHECKLIST.md) 自查：评测集指纹/留存、切片覆盖、污染、多种子 CI）。
 - [ ] `selfcheck.py` 5/5 PASS。
 - [ ] （可选·前沿）能把 tiny baseline 的规模/预算对照一个公开锚点（DCLM 400M/8.2B 或 llm.c GPT-2 124M/10B），并注明模型/数据/硬件差异。
 

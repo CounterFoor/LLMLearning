@@ -89,6 +89,8 @@ $$
 7. **Month 14 scaling 外推**：拟合小曲线，设计 10× 方案，标出风险；
 8. **Month 15 memo**：2–3 页 + 20 个追问。
 
+固定的 eval harness 要用 Month 11 的 [`../month_11_checkpoint_analysis/EVAL_CHECKLIST.md`](../month_11_checkpoint_analysis/EVAL_CHECKLIST.md) 做评测审计（工具 [`../month_11_checkpoint_analysis/eval_audit.py`](../month_11_checkpoint_analysis/eval_audit.py)：`--check` 12/12 PASS + `--demo`）：评测集版本/指纹与留存、domain 切片覆盖、训练语料 n-gram 污染、pass@k（Pass at k，k 次采样中至少一次通过）、grader 一致性、多种子 95% CI（Confidence Interval，置信区间）、holdout 纪律。baseline 冻结时就把 harness 一起冻结。
+
 ## 练习
 
 1. 把 `n_kv_head` 从 2 改成 4（MHA）或 1（MQA），比较参数量/显存/吞吐。
@@ -104,4 +106,5 @@ $$
 - 数据没有 train/val 按内容哈希划分：近重复泄漏会制造假提升。
 - 只跑一个 seed：小差异无法区分噪声。
 - 忘记固定评估 prompt/解码参数：分数不可比。
+- 评测数字没审计（评测集改过没记版本、切片太薄、训练语料泄漏、只跑一个 seed）：先过 Month 11 的 `EVAL_CHECKLIST.md`。
 - 用 vendor 稀疏/FP8 峰值算 dense BF16 吞吐：预算会严重低估。

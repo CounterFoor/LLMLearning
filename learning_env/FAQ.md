@@ -74,16 +74,17 @@ Stage 13 有 Month 01—18 的任务卡/脚手架索引。
 - **瓶颈**：prefill 是大 GEMM/高算术强度 → compute-bound；decode 是矩阵-向量/读权重与 KV cache → memory-bandwidth-bound。
 - **PD 分离**：把 prefill 池和 decode 池分开，不是同一请求内 token 级交替；prompt 仍然一次/分块 prefill，生成阶段才逐 token decode。causal mask 是信息可见性，不是执行顺序。
 
-### Q9. 为什么在 Month 02—08 之间插入 6 个小项目？插入点在哪？
+### Q9. 为什么插入 7 个小项目？插入点在哪？
 
 - **原因**：Month 03 起前沿模型内容密度很高，纯读任务卡/看视频容易出现“名词都认识、代码落不了地、看不到反馈”。用小而完整的 PyTorch 项目把概念变成能训练、能采样、能测出数字的代码。
-- **顺序**：`M02 → P0 → M03 → P1 → M04 → P2 → M05 → P3 → M06 → P4 → M07 → P5 → M08`，每个约 1 周（总工期 78 → 84 周）。
+- **顺序**：`M02 → P0 → M03 → P1 → M04 → P2 → M05 → P3 → M06 → P4 → M07 → P5 → M08`，每个约 1 周；另在 `M14 → P6 → M15` 插入 P6（2026-12-29 借鉴 CS336 新增，见 Q12）。共 7 个项目，总工期 72 + 7 项目周 + 6 buffer = 85 周。
   - P0 `p0_nanogpt_bridge`（必修）：字符级 GPT 训练/采样，把 Month 02 的 MHA 拼成完整模型。
   - P1 `p1_attention_variants_gpt`：GQA/MQA、RoPE、QK-Norm、滑窗、cached decode、简化 MLA。
   - P2 `p2_post_training_tiny`：SFT → DPO → GRPO/规则奖励。
   - P3 `p3_tiny_moe`：top-k 路由、共享专家、aux vs aux-loss-free、利用率诊断。
   - P4 `p4_inference_lab`：KV 量化与打包、投机解码、前缀/Paged cache、prefill/decode bench。
   - P5 `p5_frontier_config_lab`：前沿 config 估算（参数/激活/KV/FLOPs/MoE）+ 微型消融。
+  - P6 `p6_scaling_budget_lab`：带 query budget 的确定性模拟训练 API，拟合 Chinchilla `L(N,D)=E+A/N^α+B/D^β` 与 IsoFLOP profiles，推荐 compute-optimal 配置并与 oracle 对比打分。
 - **前沿内容下沉**：Month 02—18 的任务卡、KNOWLEDGE 与 README 均补充了 `## 前沿模型连接`（以 `SOURCES.md` 为准）；Month 16 题库扩到 60 题/9 类（新增前沿类 15 题），Month 17 追问卡扩到 10 张（新增 V3、V3.2/DSA、R1/RLVR、V4）。
 
 ### Q10. “正反馈”在项目里是怎么设计的？
@@ -99,5 +100,39 @@ Stage 13 有 Month 01—18 的任务卡/脚手架索引。
 - 命令与 Windows/Linux 完全相同（把 `python` 换成 `python3`）；可显式 `--device cpu` 做对照；若个别算子报 MPS 不支持，设 `PYTORCH_ENABLE_MPS_FALLBACK=1`。
 - 显存：默认 `smoke` 预设在 CPU 上几十秒内跑完；`mac` 预设最大约 10.7M 参数（P0）/ 2.6M 参数（P3），float32 权重、优化器状态与激活远小于 8GB，48GB 统一内存足够。
 - **验证边界**：本仓库验证机是 Windows CPU-only；MPS 路径只做了代码检查与 `--device cpu` 对照，未在 Apple 真机跑满步数。自检不对 tok/s 等 wall-clock 断言，跨设备结果确定（形状、误差、字节数、等价性）不变；实际速度与内存以真机为准。
+
+### Q12. 为什么借鉴 CS336、借鉴了什么、路线改了什么？
+
+- **原因**：与 Stanford CS336 Spring 2026（5 个作业：basics / systems / scaling / data / alignment-reasoning RL）对照后，本路线强在前沿内容与预测—实验闭环，弱在“闭卷从零写 + 固定接口自动判分”、数据/评测审计与 scaling 预算定量。因此**选择性借鉴**，只吸收能在 Mac 48GB / CPU 离线确定性复现的部分。
+- **借鉴项**：P6 Scaling 预算实验（`projects/p6_scaling_budget_lab/`，插在 M14→M15）；P0/P1/P2 的 closed-book 固定接口 harness（`closed_book.py --init/--check`）、P0 `bpe_lab.py`（从零 byte-level BPE）、P0/P1 `challenge.py`、P2 `rl_variants.py`（Dr. GRPO、RFT、MaxRL、off-policy token-level importance weighting + clipping、GSPO）、各项目 `QUESTIONS.md` + `WRITEUP_RUBRIC.md`；Month 09 `data_lab.py`（A4-lite 数据实验室）；Month 11 `eval_audit.py` + `EVAL_CHECKLIST.md`；Month 06 `WRITTEN_QUESTIONS.md` + `WRITTEN_RUBRIC.md`（A2 风格 off-GPU 书面题）。
+- **路线变化**：项目 6 → 7 个，总工期 72 + 7 项目周 + 6 buffer = **85 周**；P6 插在 M14 与 M15 之间，其后阶段顺延（Phase 2 第 35—67 周 → 2028-03-20；Phase 3 第 68—79 周 → 2028-06-12；buffer 第 80—85 周 → 2028-07-24）。现有项目 L1—L4 与月份门禁不变。
+- **未照搬**：Triton / FlashAttention-2 kernel、真实多 GPU DDP/FSDP 实现、完整 Common Crawl pipeline / 430M 8×B200 训练、OLMo-2-1B + vLLM RL 实验、完整 A1/A3 autograder 基础设施——受硬件、工期与离线确定性约束。完整决策见 `DECISIONS.md` §6。
+- **学习规则**：采用“关闭 AI 自动补全，先闭卷写再看参考实现”。
+
+### Q13. 闭卷 harness / `--init` / `--check` / challenge 怎么用？额外徽章是什么意思？
+
+- **两个入口**：`--init` 在工作区生成/准备待写的实现骨架（`closed_book_impl.py`，不给参考实现）；写完后 `--check` 跑隐藏边界测试 + AST（Abstract Syntax Tree，抽象语法树）检查，禁用 `torch.nn` / `torch.nn.functional` / `torch.optim`，即前向、反向与优化器都要手写。逐行打印 `PASS`，全过即通过。
+- **参考实现**在项目目录里；按学习规则先闭卷写完再看，不要先抄。
+- **`bpe_lab.py --init/--check`**（P0）：在打包 mini 语料上从零实现 byte-level BPE（Byte Pair Encoding，字节对编码）。
+- **`challenge.py`**（P0/P1）：榜单式、预算封顶的挑战（训练预算上限 / 解码速度），给分数与排名，属于加分挑战，不卡主线。
+- **`rl_variants.py --check/--demo`**（P2）：检查 Dr. GRPO、RFT（Rejection Sampling Fine-Tuning，拒绝采样微调）、MaxRL、off-policy token-level importance weighting + clipping、GSPO（Group Sequence Policy Optimization，组序列策略优化）等变体实现并跑 demo。
+- **额外 closed-book 徽章**：在原有 L1—L4 里程碑之外单独记一枚，表示“未借助 `torch.nn` / `torch.optim` 且通过隐藏边界测试”的闭卷通过；不影响 L1—L4 判定与门禁。
+
+### Q14. 新的 Month 09 数据实验室、Month 11 评测审计与 P6 scaling 实验室怎么适配 Mac 48GB？
+
+- 三者都**不训练真实大模型、不需要 GPU**，纯 CPU / NumPy / 标准库、离线、确定性，内存远小于 48GB：
+  - **Month 09 `data_lab.py`**：在**合成语料**上跑 HTML→text、语言识别、PII（Personally Identifiable Information，个人身份信息）脱敏、有害内容、Gopher quality rules、质量分类器、精确行去重、MinHash+LSH（Locality-Sensitive Hashing，局部敏感哈希）近重复去重，再用极小 tiny-LM 对比 raw vs filtered 的 val loss 与 contamination；CPU 上分钟级。
+  - **Month 11 `eval_audit.py` + `EVAL_CHECKLIST.md`**：在**合成评测数据**上做固定评测集 fingerprint、按域切片、contamination、pass@k、grader agreement、seed 方差与置信区间（CI）统计，纯数值计算。
+  - **P6 Scaling 预算实验**：训练来自 `api_sim.py` 的**确定性模拟 API**（带 query budget），只做拟合 `L(N,D)=E+A/N^α+B/D^β` / IsoFLOP profiles 与配置推荐，无真实显存开销。
+- 现有项目仍 `--device auto`（`mps > cuda > cpu`）、float32、`mac` 预设 <~8GB；本仓库验证机是 Windows CPU-only，MPS 真机未实测。
+- **诚实边界**：模拟 API、合成语料、合成评测数据只验证方法链路（清洗→去重→评估→拟合→决策），数值结论不能当作真实训练曲线、真实网页数据或真实评测集的结论。
+
+### Q15. 这算替代 CS336 吗？
+
+不替代。本路线仍是主线，CS336 只作为**可选外部检查**：
+
+- 最值得选做的是 **CS336 A1（basics）**：可在 TinyStories 上小规模 + MPS 跑通，与本项目 P0/P1 的闭卷 harness 互补；先完成本地项，学有余力再做。
+- **A2 / A4 / A5** 需要多 GPU、真实数据或大规模 RL 实验，Mac 48GB 不适合全量复现；可只读讲义/题目，用本项目 Month 06 书面题（A2 风格）、Month 09 `data_lab.py`（A4-lite）、Month 11 `eval_audit.py`、P6（A3 scaling 预算）做 off-GPU 版本。
+- 日后若有 GPU 预算，可按兴趣选做 CS336 作业作为外部检验；无论做不做，本路线门禁不变。
 
 

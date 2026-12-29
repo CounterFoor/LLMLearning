@@ -3,6 +3,7 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 GQA = Grouped-Query Attention，分组查询注意力；MLA = Multi-head Latent Attention，多头潜在注意力；MoE = Mixture of Experts，混合专家；KV = Key-Value，键-值）。
 > 本项目把 [`../../SOURCES.md`](../../SOURCES.md)（核查日期 2026-12-06）里的前沿开源模型 config 做成可计算、可校验的表格，再在统一微型 GPT（Generative Pre-trained Transformer，生成式预训练 Transformer）上做受控消融（`qk_norm`、iRoPE 式 RoPE/NoPE 交错、GQA/MHA/MQA、`sliding_window`），为 Month 08 预训练消融建立「先预测—同预算对照—判定」的流程。
 > 任务卡：[`TASK.md`](TASK.md) · 原理详解：[`KNOWLEDGE.md`](KNOWLEDGE.md)
+> 书面练习：[`QUESTIONS.md`](QUESTIONS.md) · 评分细则：[`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)（学习规则：关闭 AI 自动补全，先闭卷写再看参考实现/答案要点）。
 
 ## 快速开始
 
@@ -41,6 +42,8 @@ python learning_env/projects/p5_frontier_config_lab/milestones.py
 | `micro_ablation.py` | 公平对照训练脚本：`ARMS`（`baseline/qk_norm/irope/mha/mqa/irope_qk_norm/sliding`）、`PRESETS`（`smoke`/`full`）、`train_arm`、`run_ablation`、`judge`、`format_results`；保存 JSON artifact 并调用 `milestones` 打印计分板 |
 | `milestones.py` | L1–L4 里程碑判定与 ASCII 计分板：`check_milestones`、`format_report`（含下一挑战，无 emoji）；可单独运行重放 |
 | `selfcheck.py` | 16 项快速自检（configs 校验与近似分离、GQA/MLA cache 公式、6ND、Mixtral 参数推导、命中表、报告渲染、前向形状、因果掩码、滑窗感受野、iRoPE flags、QK-Norm、GQA 变体、TinyCorpus 确定性、里程碑），打印 `  [PASS]`/`  [FAIL]`，退出码 0/1 |
+| `QUESTIONS.md` | 5 道书面推导/解释题（参数公式、KV cache 与 6ND/attention FLOPs、MoE all-to-all 下界、结构开关取舍、受控消融与官方命中边界；不含答案） |
+| `WRITEUP_RUBRIC.md` | 每题 0–3 分评分细则与关键答案要点/公式（对照 `estimate.py`、`configs.py`、`micro_gpt.py`、`micro_ablation.py` 与 `KNOWLEDGE.md`） |
 | `.gitignore` | 忽略 `artifacts/` 与 `__pycache__/` |
 | `TASK.md` / `README.md` / `KNOWLEDGE.md` | 任务卡 / 本文件 / 原理讲义 |
 
@@ -132,6 +135,7 @@ smoke 表里的 `sliding` 正好落在随机基线：4 层、窗口 3 的有效�
 8. **自写 tiny MoE**（扩展，P3 预演）：给 `MicroGPT` 的 `MLP` 加 `n_experts`/`top_k`/`n_shared_experts` 选项（每 token 取 top-k 专家 + 1 个 shared），在相同激活参数/步数下与 dense baseline 对照，预测 top-2 与 top-1 的 loss 差异。
 9. **iRoPE 扩展**：把 `rope_mode="irope"` 扩到 8 层（`[T,T,T,F]*2`）或给 RoPE 层加 chunked attention（chunk = 16），复现 Llama 4 的完整思路，并更新 `rope_layer_flags` 自检。
 10. **写选型笔记**：完成 `selection_memo.md`（≥300 字符），跑 `python milestones.py` 看着计分板变 4/4。
+11. **书面题（闭卷）**：关闭 AI 自动补全，先闭卷完成 [`QUESTIONS.md`](QUESTIONS.md) 的 5 题并把答案落盘 `workspace/projects/p5_frontier_config_lab/writeup.md`，再回看参考实现与 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评 0–3 分。
 
 ## 说明与限制
 

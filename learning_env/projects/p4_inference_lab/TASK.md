@@ -4,6 +4,7 @@
 
 > 本项目插在 Month 06（系统：显存/FLOPs/吞吐）之后、Month 07 之前，用 1 周时间把推理加速的四个核心概念——KV cache 量化、6-bit 打包、投机解码、前缀缓存复用——做成可运行、可测量、可复现的微型实验。
 > 代码：`learning_env/projects/p4_inference_lab/`；你的产出落 `workspace/projects/p4_inference_lab/`。
+> 书面练习：[`QUESTIONS.md`](QUESTIONS.md) · 评分细则：[`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)（学习规则：关闭 AI 自动补全，先闭卷写再看参考实现/答案要点）。
 
 ## 1. 元信息
 
@@ -48,11 +49,12 @@
 4. `bench_report.md`：本机（Mac MPS 或 Windows CPU）的 prefill/decode tok/s、cache speedup、cache bytes 表（MHA/GQA/MQA；fp32/fp16/int8/6-bit）、量化 logit max diff。
 5. `prefix_cache_report.md`：复用表与 121/171 = 70.8% 节省的手算；paged allocator 碎片对比；1 页“前沿模型连接”笔记（FP8 KV、DeepSeek-V3 FP8、PagedAttention、RadixAttention、投机解码、PD 分离、DSA、MLA 吸收）。
 6. `knob_experiment.md`：至少改一个旋钮（group size、draft K、block size 三选一）的小实验与 5 行结论。
+7. `writeup.md`：闭卷完成 [`QUESTIONS.md`](QUESTIONS.md) 的 5 道书面题（KV 量化与 6-bit 打包、投机解码、prefix cache、PagedAttention 碎片、prefill/decode 与 PD 分离），先不查参考实现/答案要点，写清推导、数字、假设与局限；完成后按 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评 0–3 分。
 
 ## 5. 脚手架与命令
 
 - 目录：`learning_env/projects/p4_inference_lab/`
-- 文件：`quant.py`、`tiny_gpt.py`、`speculative.py`、`prefix_cache.py`、`bench.py`、`milestones.py`、`selfcheck.py`、`README.md`、`KNOWLEDGE.md`
+- 文件：`quant.py`、`tiny_gpt.py`、`speculative.py`、`prefix_cache.py`、`bench.py`、`milestones.py`、`selfcheck.py`、`README.md`、`KNOWLEDGE.md`、`QUESTIONS.md`、`WRITEUP_RUBRIC.md`
 - 命令（在仓库根目录运行）：
 
 ```bash
@@ -96,6 +98,7 @@ P4 inference lab scoreboard (Month 06 mini-project)
 - [ ] `python prefix_cache.py --demo`：手算 121/171 = 70.8% 复用节省与 paged 碎片对比能对上。
 - [ ] `python milestones.py` 输出 4/4 levels achieved，并把数字与徽章写进 `workspace/projects/p4_inference_lab/` 报告。
 - [ ] 能闭卷回答：prefill vs decode 瓶颈；6-bit 4 码 → 3 字节位运算；rejection sampling 为什么分布不变；PagedAttention / continuous batching / PD 分离各解决什么；MLA 吸收省了什么。
+- [ ] 关闭 AI 自动补全，先闭卷完成 [`QUESTIONS.md`](QUESTIONS.md) 的 5 题并落盘 `workspace/projects/p4_inference_lab/writeup.md`，再对照参考实现与 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评 0–3 分。
 
 ## 8. 常见失败模式
 

@@ -2,6 +2,7 @@
 
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MoE = Mixture of Experts，混合专家；FFN = Feed-Forward Network，前馈网络；aux = auxiliary，辅助；EP = Expert Parallelism，专家并行；GPT = Generative Pre-trained Transformer，生成式预训练 Transformer）。
 > 配套材料：[`README.md`](README.md)（快速开始与命令）、[`KNOWLEDGE.md`](KNOWLEDGE.md)（原理详解）。
+> 书面练习：[`QUESTIONS.md`](QUESTIONS.md) · 评分细则：[`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)（学习规则：关闭 AI 自动补全，先闭卷写再看参考实现/答案要点）。
 
 ## 1. 元信息
 
@@ -41,11 +42,12 @@
 3. `frontier_table.md`：`python analysis.py` 的配置表、激活占比与 all-to-all 估算（至少 3 个配置手算验证并注明教学假设与 `?` 字段）。
 4. `compare_dense.md`（推荐）：`--balance bias --compare-dense` 的 dense vs MoE 对照（参数量、激活占比、val CE、wall time）与 3–5 行解释。
 5. `reflection.md`：1 页复盘——aux loss 与 aux-loss-free 的梯度/路由差异、bias 更新方向、不均衡指标与 O(E) 通信；仍不懂的 2–3 个问题（如 capacity factor / token drop、sequence-wise balance loss、EP 跨节点）。
+6. `writeup.md`：闭卷完成 [`QUESTIONS.md`](QUESTIONS.md) 的 5 道书面题（先不看参考实现/答案要点，写清公式、数字、假设与启示），完成后对照 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评 0–3 分并标注缺口。
 
 ## 5. 脚手架与命令
 
 - 目录：`learning_env/projects/p3_tiny_moe/`（自包含，不 import 其他脚手架；产出只写 `workspace/projects/p3_tiny_moe/`）
-- 文件：`model.py`（`MoEGPTConfig`、`pick_device`、`PRESETS`、`build_config`、`route_topk`、`aux_loss_free_bias_update`、`usage_metrics`、`DenseFFN`、`MoEFFN`、`CausalSelfAttention`、`Block`、`TinyMoEGPT`、`parameter_report`）、`data.py`（离线确定性语法语料 + `CharTokenizer` + `CharDataset` + `make_datasets`）、`train.py`（smoke/mac 预设 + 训练循环 + 进度落盘 + 计分板）、`analysis.py`（前沿配置表 + 激活占比 + all-to-all 估算 + 自检）、`milestones.py`（里程碑判定与计分板）、`selfcheck.py`（11 项快速自检）、`README.md`、`KNOWLEDGE.md`。
+- 文件：`model.py`（`MoEGPTConfig`、`pick_device`、`PRESETS`、`build_config`、`route_topk`、`aux_loss_free_bias_update`、`usage_metrics`、`DenseFFN`、`MoEFFN`、`CausalSelfAttention`、`Block`、`TinyMoEGPT`、`parameter_report`）、`data.py`（离线确定性语法语料 + `CharTokenizer` + `CharDataset` + `make_datasets`）、`train.py`（smoke/mac 预设 + 训练循环 + 进度落盘 + 计分板）、`analysis.py`（前沿配置表 + 激活占比 + all-to-all 估算 + 自检）、`milestones.py`（里程碑判定与计分板）、`selfcheck.py`（11 项快速自检）、`README.md`、`KNOWLEDGE.md`、`QUESTIONS.md`、`WRITEUP_RUBRIC.md`。
 - 命令（仓根执行；或 `cd learning_env/projects/p3_tiny_moe` 后去掉前缀）：
 
 ```bash
@@ -88,7 +90,8 @@ python learning_env/projects/p3_tiny_moe/milestones.py
 - [ ] 白板 5 分钟画出 MoE 层形状链：`x (B,T,C)` → flatten `(N,C)` → `gate` logits `(N,E)` → softmax `(N,E)` → top-k（用 `probs + bias` 选 idx，用 `probs` gather 并重归一化得 gates）→ 逐专家加权求和 + shared expert → 残差。
 - [ ] 能解释总参数 vs 激活参数、aux loss 的 `f_i`/`P_i`、aux-loss-free 的更新方向与“为什么不用梯度”、all-to-all 的 dispatch+combine 双倍。
 - [ ] `analysis.py` 10/10 PASS（L4），能解释配置表里的 `?`、模型名取数与教学假设。
-- [ ] 交付物 5 项落盘 `workspace/projects/p3_tiny_moe/`。
+- [ ] 交付物 6 项落盘 `workspace/projects/p3_tiny_moe/`（含闭卷书面题 `writeup.md`）。
+- [ ] 关闭 AI 自动补全，先闭卷完成 [`QUESTIONS.md`](QUESTIONS.md) 并落盘 `writeup.md`，再按 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评 0–3 分。
 
 不过门禁不进入 Month 06 新主题：先补第 1–3 关（跑通路由/参数量 + 完成 none/bias 对照）。
 

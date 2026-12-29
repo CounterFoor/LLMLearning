@@ -3,6 +3,7 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
 > 对应任务卡：[`TASK.md`](TASK.md)；代码与命令：[`README.md`](README.md)。
 > 原理先修：Month 03 [`KNOWLEDGE.md`](../../scaffold/month_03_attention_variants/KNOWLEDGE.md)。
+> 学习规则（闭卷）：先关闭 AI 自动补全，自己推导/实现再看参考；闭卷 harness、书面题与挑战赛见 [`README.md`](README.md) 与 §11。
 > 本文讲解本项目涉及的**知识**，不是任务清单。
 
 ## 0. 知识地图
@@ -17,6 +18,7 @@
 | 6 | sliding window / local-global | `ModelConfig.window_size` | 能写 mask 条件、算感受野、讨论 cache 截断 |
 | 7 | MLA：latent + 解耦 RoPE + 576 元素 | `mla_lab.py`: `MLAttention` | 能解释 576、93.3% 与 cache 形状 |
 | 8 | 前沿连接：NSA / DSA / 混合架构 | `TASK.md` §9 | 能各说出一个设计点与来源 |
+| 9 | 闭卷自测与挑战赛 | `closed_book.py` / `challenge.py` / `QUESTIONS.md` | 不看参考通过 13 项隐藏测试；书面题自评 ≥ 12/15 |
 
 ## 1. RoPE：旋转 Q/K，让点积只依赖相对位置
 
@@ -323,6 +325,8 @@ DeepSeek-V2 的事实（SOURCES.md §1，arXiv:2405.04434）：512 维 latent + 
 - [ ] 解释 sliding window 的 mask 条件、多层感受野、cache 截断为什么能把 O(T) 变成 O(w)，并说出 gpt-oss / Llama 4 iRoPE 的 local-global 做法。
 - [ ] 写出 MLA 的 cache = `(d_c + d_rope)·n_layers·bytes`，解释 576、93.3%（arXiv:2405.04434）以及 MLA 与 MQA 的区别。
 - [ ] 说出 NSA、DSA、Qwen3-Next 3:1 混合各解决什么问题，并各给出一个 `SOURCES.md` 来源。
+- [ ] 关闭 AI 自动补全与参考实现，独立写出 9 个闭卷接口并通过 `closed_book.py --check`（13/13 PASS，AST 干净）。
+- [ ] 闭卷回答 `QUESTIONS.md`（RoPE 相对性、GQA/MQA cache、QK-Norm 与滑窗、cached decode 等价/失败模式、MLA），对照 `WRITEUP_RUBRIC.md` 自评 ≥ 12/15。
 
 ## 10. 延伸
 
@@ -330,3 +334,12 @@ DeepSeek-V2 的事实（SOURCES.md §1，arXiv:2405.04434）：512 维 latent + 
 - Month 06 系统估算：[`../../scaffold/month_06_systems/README.md`](../../scaffold/month_06_systems/README.md)（显存/FLOPs/吞吐估算）。
 - Month 07 综合与 FlashAttention：[`../../scaffold/month_07_synthesis/README.md`](../../scaffold/month_07_synthesis/README.md)（IO-aware 分块与 online softmax）。
 - 事实核查与来源：[`../../SOURCES.md`](../../SOURCES.md)。
+
+## 11. 闭卷自测、书面题与挑战赛（CS336 风格）
+
+**学习规则**：先关闭 AI 自动补全，自己写/推导，再看参考实现或 `model.py`；卡住时先只查接口 docstring。
+
+- **闭卷实现（`closed_book.py`）**：`--init` 在 `workspace/projects/p1_attention_variants_gpt/closed_book_impl.py` 生成 9 个函数的骨架与精确约定；`--check` 先做 AST 政策扫描（禁用 `torch.nn` / `torch.nn.functional` / `torch.optim`、`.softmax` / `.log_softmax`、import 本项目参考模块），再跑 13 项隐藏边界测试，用独立的 NumPy float64 朴素实现与恒等式做 float32 容差比对，结果写入 `closed_book_pass.json`。9 个函数与本文对应关系：`rmsnorm` / `qk_norm`（§5）、`build_rope_tables` / `apply_rope`（§1）、`repeat_kv` / `gqa_attention`（§2）、`scaled_dot_product_attention`（手写 softmax + 右对齐 causal，§4）、`causal_mask`（§4、§6）、`cached_decode_step`（§3，cache 存 repeat 之前、K 已旋转、`T_past == position_offset`）。
+- **书面题（`QUESTIONS.md` + `WRITEUP_RUBRIC.md`）**：5 题闭卷 40 分钟，每题 0–3 分，总分 15，≥12 通过；评分要点含具体数字与来源（如 Llama-3-8B GQA 128 KiB/token、MLA 576 元素/93.3%、QK-Norm 每层 `2·head_dim` 参数）。
+- **挑战赛（`challenge.py`）**：训练挑战在墙钟预算内跑 smoke 预设 GQA GPT，按最佳 val CE 发牌（金 ≤ 0.33、银 ≤ 0.45、铜 ≤ 0.75；随机基线 `ln(23)=3.1355`）；解码挑战在 tiny MHA/GQA/MQA 上比较 cached 与 uncached 的贪心解码速度，先验证 token 一致，再取跨变体中位加速比发牌（金 ≥ 1.70×、银 ≥ 1.45×、铜 ≥ 1.20×）。榜单与个人最佳写入 `challenge_leaderboard.json`。这些是加练徽章（`[CB]`、`[LB]`、`[W]`），不影响 L1—L4 里程碑与门禁；阈值在本机 CPU 校准，共享机器计时噪声大，绝对 tok/s 仅供参考。
+- **与知识点的关系**：挑战赛不是新知识，而是把 §1—§7 的数值约定（split-half RoPE、pre-repeat cache、右对齐 causal、滑窗条件、latent 576）变成可执行、可自测的闭环；能背公式 ≠ 能写对边界，闭卷测试专门覆盖 `seq_len=1`、奇数头数、GQA == repeated-KV MHA、chunk decode 等价、masking 量级等易错点。

@@ -2,6 +2,7 @@
 
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MoE = Mixture of Experts，混合专家；FFN = Feed-Forward Network，前馈网络；aux = auxiliary，辅助；EP = Expert Parallelism，专家并行）。
 > 对应任务卡：[`TASK.md`](TASK.md) · 配套代码与命令：[`README.md`](README.md)
+> 书面练习：[`QUESTIONS.md`](QUESTIONS.md) · 评分细则：[`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)（学习规则：关闭 AI 自动补全，先闭卷写再看参考实现/答案要点）。
 > 本文讲解本项目涉及的**知识**，不是任务清单；实现步骤与门禁见任务卡。
 > 与 Month 05 脚手架的关系：[`../../scaffold/month_05_moe/KNOWLEDGE.md`](../../scaffold/month_05_moe/KNOWLEDGE.md) 用纯 NumPy 讲机制；本文讲同一套机制在可训练 tiny MoE 语言模型里的落地与差异（第 10 节逐项对照）。
 
@@ -324,6 +325,8 @@ $$
 - 把 tiny 字符级 val CE 与子词/大模型 loss 直接比较。
 
 ## 12. 自检
+
+> 以下自检与 [`QUESTIONS.md`](QUESTIONS.md) 的 5 道书面题对应：先关闭 AI 自动补全、闭卷作答并落盘 `workspace/projects/p3_tiny_moe/writeup.md`，再对照参考实现与 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 的 0–3 分档自评。
 
 - [ ] 写出 top-k 路由公式（含 selection-only bias）与 smoke 每层形状；解释 `indices = [3, 0]` 时 gate 为什么是 `[0.0909, 0.9091]`。
 - [ ] 手算 smoke `total = 202,560 / active = 137,024`（67.6%），说清哪些参数算 active。

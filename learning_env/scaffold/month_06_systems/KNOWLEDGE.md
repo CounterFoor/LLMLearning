@@ -17,6 +17,7 @@
 | 5 | PP bubble 与 1F1B | `simulations/pipeline_1f1b.py` | 能用公式算 bubble |
 | 6 | FLOPs / MFU / 吞吐 | `flops.py` | 能算训练时间 |
 | 7 | 激活重算与 FlashAttention | 任务卡第 3 周 | 能解释省显存不省计算 |
+| 8 | 纸上题（CS336 A2 风格） | `WRITTEN_QUESTIONS.md` / `WRITTEN_RUBRIC.md` | 10 题 0–3 分自评 ≥24/30 且无 0 分题 |
 
 ## 1. 训练显存账本
 
@@ -124,7 +125,29 @@ FLOPs ≈ 6 N D
 - **激活重算（gradient checkpointing）**：不保存所有中间激活，反向时重算。显存从 O(层数) 降到 O(√层数) 或 O(1) 每段，代价是约多 1/3 前向计算。
 - **FlashAttention**：分块计算、online softmax，不物化 `T×T` 矩阵，显存从 `O(T²)` 降到 `O(T)`；**FLOPs 基本不变**（甚至因重算略增），省的是 HBM（High Bandwidth Memory，高带宽显存） 读写。任务卡要求能解释“省显存不省 FLOPs”。
 
-## 8. 常见错误清单
+## 8. 纸上题要点（CS336 A2 风格）
+
+[`WRITTEN_QUESTIONS.md`](WRITTEN_QUESTIONS.md) 共 10 题（Stanford CS336 Spring 2026
+Assignment 2: Systems 的 off-GPU 分析题风格），评分与全部参考数字见
+[`WRITTEN_RUBRIC.md`](WRITTEN_RUBRIC.md)。本节只列每题核心公式，方便复习时快速定位。
+
+| 题 | 核心公式/结论 | 关键数字（本仓库约定） |
+| --- | --- | --- |
+| Q1 激活重算 | `R=34BTdb`，`C=2BTdb`；`M(k)=ceil(L/k)C+kR`；`k*=sqrt(LC/R)`；连续下界 `2sqrt(LCR)`；递归 `T(L)=L(1+½log2 L)`；整步 `4F/3F`（每块）或 `5.5F/3F`（递归） | `R/C=17`；L=32：R=0.53125 GiB、C=0.03125 GiB、k=1 最优 1.53125 GiB（不重算 17）；L=128：k=3 最优 2.9375 GiB；递归峰值 `R+5C=0.6875 GiB` |
+| Q2 混合精度 | FP16 间距（ULP，Unit in the Last Place，末位单位）随数值增大；`lr/ULP<1` 时更新被舍掉 → 需 FP32 master；混合精度 Adam = 16 B/param；CUDA autocast：fc1/logits FP16，LN/loss FP32，参数与梯度 FP32；Tensor Core 用 FP32 累加 + loss scaling 防 FP16 梯度下溢 | 1000×0.01 累加：FP32 10.000134，FP16 9.953125，FP32 累加 + FP16 加数 10.002136；1.0 处 ULP：BF16 2^-7、FP16 2^-10、FP32 2^-23；lr=3e-4 是 FP16 半 ULP 的 0.614 倍 |
+| Q3 DDP | DDP（Distributed Data Parallel，分布式数据并行）每 rank `2(N-1)/N·S`；naive 延迟 `(T-1)α`，flat 为 `α`；重叠步时间 `t_ideal/3 + max(2t_ideal/3, t_comm)`；隐藏条件 `β≥vol/t_bwd` | 7B：S=14 GB、vol=24.5 GB、0.49 s@50 GB/s；226 张量 naive 2.25 ms vs flat 0.01 ms；总 FLOPs 9.261e13（attn 7.12%），串行 MFU 5.15%，300 GB/s 重叠 MFU 27.4%，阈值 507.9 GB/s |
+| Q4 状态切分 | 每卡：ZeRO-1 `p+g+opt/W`，ZeRO-2 `p+(g+opt)/W`，ZeRO-3 `(p+g+opt)/W`；通信量单位 `(N-1)/N·S`：DDP/ZeRO-1/ZeRO-2 = 2，CS336 sharded optimizer 与 ZeRO-3 = 3 | 7B、W=8：112 / 38.5 / 26.25 / 14 GB（GiB：104.31 / 35.86 / 24.45 / 13.04）；通信 24.5 vs 36.75 GB（1.5×） |
+| Q5 FSDP | 通信：前向 all-gather（AG）`(W-1)/W·wbytes`，反向 AG + reduce-scatter（RS）为 2×；条件 `W-1 ≤ 2BTβ/(bC)`；前向 `6(BT/W)dFF` | FFN 3dFF=78,643,200 参数=150 MiB；W=8 前向 AG 137.63 MB 2.75 ms vs 计算 1.61 ms（1.709×）；上界 5.096（B=1,T=2048：2.024）；层状态 DDP 1.1719 GiB vs FSDP 0.1465 GiB |
+| Q6 TP | MLP：列并行 W1/W3 → 激活函数 → 行并行 W2 → all-reduce；反向 all-reduce `dx`；上界前向 `t ≤ 1+3FFβ/(bC)`、反向 `t ≤ 1+6FFβ/(bC)`；每层 attention 另 4 次 AR | `S_act=BT·d·b=41.94 MB`；上界 8.68 / 16.36；t=8：AR 73.40 MB 1.468 ms，前向比值 0.9115、反向 0.4557；每层 4 次 AR 共 293.60 MB |
+| Q7 2D FSDP×TP | 可重叠：两轴独立条件相乘；不可重叠：`(x-1)/A+(y-1)/D ≤ β/(Cb)`，内点最优 `W*=[A(1+Dr)+D]²/(4AD)` | `r=2.5e-4, A=16384, D=30720`；可重叠 `x≤5.096, y≤8.68, W≤44.233`；不可重叠 `x*=2.815, y*=5.277, W*=14.854`，整数最大 12（如 (2,6)、(3,4)、(4,3)） |
+| Q8 alternate ring | 每步发整张量、第 t 步发送 `x^((i-t+1) mod N)`；时间 `(N-1)S/β`，为标准 ring 的 `N/2` 倍 | N=8、14 GB、50 GB/s：1.96 s vs 0.49 s（4×） |
+| Q9 xl 账本 | `P=32(4d²+3dFF)+2·vocab·d`；`total = 6P·tokens + 12Ld·tokens·T`；MFU = FLOPs/(N·Peak·t)；峰值 = 状态 + 激活 | P=3.4066B；16P=50.763 GiB；FLOPs 1.8394e14（attn 8.97%）；0.60 s → MFU 15.33%，0.4 MFU 需 0.2299 s；不重算激活 42.5 GiB（DDP 93.26 GiB OOM），重算 2.5 GiB（53.26 GiB 可跑）；单 block R=1360 MiB vs 实测 3651.31 MiB |
+| Q10 诊断 | 差距拆成：理想 + 重算 ×4/3 + DDP 通信 `S/β`（N=2）+ 未解释项；再列可证伪假设（重叠、attention 实现、kernel/optimizer 开销、allocator） | 理想 0.2299 s，×4/3 → 0.3066 s，+ 6.813 GB/50 GB/s = 0.1363 s → 0.4428 s，剩余 ≈0.157 s；FSDP 状态 25.38 + 42.5 = 67.88 GiB（紧），通信 10.22 GB / 0.2044 s |
+
+通用提醒：先写清单位（GB 与 GiB）与约定（BF16/FP16=2 B、16 B/param），再代数；重叠类
+问题先写“通信 ≤ 计算”的不等式，再解出并行度上界；整数并行度要回到可行点验证。
+
+## 9. 常见错误清单
 
 - 把 112 GB 写成 112 GiB（相差约 7%）。
 - 漏算 optimizer state，低估 3 倍。
@@ -134,7 +157,7 @@ FLOPs ≈ 6 N D
 - 用总参数算 MoE 的 FLOPs。
 - 只算理论 cache/显存，忽略 allocator 碎片和临时 buffer。
 
-## 9. 自检
+## 10. 自检
 
 - [ ] 手算 7B 混合精度 Adam 的 16P 账本，并换算成 GiB。
 - [ ] 说出 ZeRO-1/2/3 各切了什么、每卡剩下什么。
@@ -142,9 +165,10 @@ FLOPs ≈ 6 N D
 - [ ] 给定 P、M，算 1F1B bubble 比例。
 - [ ] 用 `6ND` 估算训练 FLOPs 与时间，并解释 MFU。
 - [ ] 解释激活重算与 FlashAttention 各自的省显存机制。
+- [ ] 完成 `WRITTEN_QUESTIONS.md` 的 10 题并对照 `WRITTEN_RUBRIC.md` 自评（目标 ≥24/30 且无 0 分题）：能复述 `M(k)=ceil(L/k)C+kR` 与 `k*`、4F/3F 重算倍率、ZeRO/CS336 通信单位、FSDP/TP 上界与 2D 的 44.23/14.85。
 - [ ] 设计一次 OOM（Out Of Memory，显存不足） 复现与解决记录。
 
-## 10. 前沿模型连接
+## 11. 前沿模型连接
 
 - **DeepSeek-V3 训练系统**（arXiv:2412.19437；来源 [`../../SOURCES.md`](../../SOURCES.md) §1/§3）：PP=16、EP=64（跨 8 节点）、ZeRO-1、无 TP；自定义 all-to-all，IB（InfiniBand，无限带宽网络）~50 GB/s、NVLink（NVIDIA Link，NVIDIA 高速 GPU 互联）~160 GB/s，每 token 最多发 4 节点；DualPipe（Dual Pipeline，双向流水线）bubble (PP/2−1)(F&B+B−3W)，参数内存 2×、激活 buffer PP+1；FP8 E4M3（Exponent 4, Mantissa 3）GEMM，激活按 1×128 tile、权重按 128×128 block scaling，每 128 元素提升到 CUDA（Compute Unified Device Architecture，统一计算设备架构）core 累加，相对 BF16 loss 误差 <0.25%。
 - **DeepEP**（DeepSeek Expert Parallelism，DeepSeek 专家并行通信库；github.com/deepseek-ai/DeepEP）：2025-02-25 开源，支持 all-to-all dispatch/combine、NVLink/RDMA（Remote Direct Memory Access，远程直接内存访问）、FP8；V2 扩展到 EP2048。
@@ -152,7 +176,7 @@ FLOPs ≈ 6 N D
 - **MLA（Multi-head Latent Attention，多头潜在注意力）推理惯例**：把 `W_UK` 吸收进 `W_Q`（利用结合律直接以 latent 计算部分 logits，避免显式上投影）；这是推理实现惯例，细节以官方实现为准。
 - **动手**：P4（[`../../projects/p4_inference_lab/TASK.md`](../../projects/p4_inference_lab/TASK.md)）推理实验室；在 Mac 48GB 的 MPS（Metal Performance Shaders，Apple 的 GPU 计算后端）上测小模型吞吐/显存（tiny 配置可跑），多卡 FSDP/更大 GPU 实验仍租卡。
 
-## 11. 延伸
+## 12. 延伸
 
 - MoE 的 EP 与 all-to-all 见 Month 05 的 [`KNOWLEDGE.md`](../month_05_moe/KNOWLEDGE.md)。
 - FlashAttention 的 tiling/online softmax 细节见 Month 07 的 [`KNOWLEDGE.md`](../month_07_synthesis/KNOWLEDGE.md)。

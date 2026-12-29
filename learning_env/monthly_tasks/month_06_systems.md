@@ -27,7 +27,7 @@
 | 1 | 读 ZeRO / Megatron / FSDP；读 DeepSeek-V3 训练系统（PP=16、EP=64、ZeRO-1、无 TP） | 跑 `memory.py`/`planner.py` | 复算 7B/70B 显存表 | 写显存公式卡 |
 | 2 | 读 1F1B / GPipe / 通信原语；对照 DualPipe、DeepEP（DeepSeek Expert Parallelism，DeepSeek 专家并行通信库）与 FP8 E4M3（Exponent 4, Mantissa 3）的 1×128/128×128 scaling | 跑 `simulations/` 四个模拟 | 记录 bubble/通信/分片 | 写并行选型表 |
 | 3 | 读 FlashAttention/激活重算；读推理系统（PagedAttention / continuous batching / RadixAttention / 投机解码 / PD（Prefill-Decode，预填充-解码）分离） | 真跑 FSDP 或 checkpointing；制造 OOM | 记录吞吐/显存；在 P4 推理实验室与 Mac 48GB（Apple Silicon，MPS 后端）上测小模型吞吐/显存 | 写 OOM 排障记录 |
-| 4 | 复习 | 修实现/测试 | 复核瓶颈 | 2h 估算 + 瓶颈假设测验 |
+| 4 | 复习 | 修实现/测试 | 复核瓶颈 | 2h 纸上题 + 瓶颈假设测验 |
 
 第 4 周只做 Q（测验）与复盘，不追新内容。测验不通过，不进入下月新主题，先用下月前两条补测。
 
@@ -37,12 +37,12 @@
 2. 并行方案对比表：DDP（Distributed Data Parallel，分布式数据并行）/ZeRO-1/2/3/TP/PP 组合。
 3. 一次 OOM 复现与解决记录（配置、现象、修复、吞吐）。
 4. 吞吐曲线的 3 个瓶颈假设 + 验证方法。
-5. 2h 测验答卷。
+5. 2h 测验答卷（含 `WRITTEN_QUESTIONS.md` 10 题手算与对照 `WRITTEN_RUBRIC.md` 的自评分）。
 
 ## 5. 脚手架与命令
 
 - 目录：`learning_env/scaffold/month_06_systems/`
-- 文件：`memory.py`、`flops.py`、`planner.py`、`demo.py`、`selfcheck.py`、`simulations/`
+- 文件：`memory.py`、`flops.py`、`planner.py`、`demo.py`、`selfcheck.py`、`simulations/`、`WRITTEN_QUESTIONS.md`、`WRITTEN_RUBRIC.md`
 - 命令：
 
 ```bash
@@ -56,12 +56,28 @@ python learning_env/scaffold/month_06_systems/simulations/zero_fsdp.py
 - 真实 FSDP/OOM lab 需要 torch + GPU（Graphics Processing Unit，图形处理器）或 CPU（Central Processing Unit，中央处理器） offload；记录命令与结果。
 - 环境：本脚手架估算器与模拟为纯 NumPy，Mac 48GB 可直接跑；真实 FSDP/OOM lab 可在 Mac 48GB 的 MPS（Metal Performance Shaders，Apple 的 GPU 计算后端）上先跑 tiny/单卡 torch 显存与吞吐测试，多卡 FSDP/更大实验仍租卡。
 
+### 纸上题（CS336 A2 风格）
+
+不用 GPU，纸笔 + 计算器即可（参考 Stanford CS336 Spring 2026 Assignment 2: Systems 的
+off-GPU 分析题；缩写全称见 [`../GLOSSARY.md`](../GLOSSARY.md)）：
+
+- 题目：[`../scaffold/month_06_systems/WRITTEN_QUESTIONS.md`](../scaffold/month_06_systems/WRITTEN_QUESTIONS.md)
+  —— 10 题：激活重算分段/递归、混合精度累加与 master weight、DDP（Distributed Data Parallel，分布式数据并行）通信与重叠、
+  优化器状态切分（ZeRO 各阶段与 CS336 sharded optimizer 通信量）、FSDP（Fully Sharded Data Parallel，全分片数据并行）、
+  TP（Tensor Parallelism，张量并行）、2D FSDP×TP、alternate ring all-reduce、xl 模型 MFU/显存账本、0.60 s/step 诊断。
+- 评分与参考数字：[`../scaffold/month_06_systems/WRITTEN_RUBRIC.md`](../scaffold/month_06_systems/WRITTEN_RUBRIC.md)
+  —— 每题 0–3 分（共 30 分），含关键公式、参考数字、常见扣分点与可复跑校验片段。
+- 用法：第 4 周先闭卷作答 2h，再逐题自评；≤1 分的题回 [`../scaffold/month_06_systems/KNOWLEDGE.md`](../scaffold/month_06_systems/KNOWLEDGE.md)
+  第 8 节复习后重做。校验片段在 `month_06_systems/` 目录下运行，用 `memory.py`/`flops.py` 复算全部参考数字，
+  期望输出 `WRITTEN_RUBRIC reference numbers: all assertions passed`。
+
 ## 6. 门禁（通过才进入下月新主题）
 
 - [ ] 给定参数量/精度/并行策略，显存估算误差 ≤25%。
 - [ ] 能指出 7B 在 8 卡上 ZeRO-1/2/3 的每卡 state，解释差异。
 - [ ] 至少一次真实 OOM 复现与解决，有吞吐前后对比。
 - [ ] `selfcheck.py` 11/11 PASS。
+- [ ] `WRITTEN_QUESTIONS.md` 10 题自评 ≥24/30 且无 0 分题（按 `WRITTEN_RUBRIC.md` 的 0–3 分标准）。
 - [ ] （可选）解释 DeepSeek-V3 为何选 PP=16 / EP=64 / ZeRO-1 / 无 TP，并各举一个推理加速技巧的收益来源。
 
 ## 7. 常见失败模式

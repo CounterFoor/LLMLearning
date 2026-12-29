@@ -17,7 +17,9 @@
 | `flops.py` | 6ND、attention S² 项、GPU-hours、MFU、Chinchilla token 规则 |
 | `planner.py` | 枚举 TP/PP/DP 组合，估算每卡显存与 pipeline bubble |
 | `demo.py` | 7B 显存表、70B/64 卡方案表、0.1B-7B 的 FLOPs/GPU-hours |
-| `selfcheck.py` | 10 项算术自检 |
+| `selfcheck.py` | 11 项算术自检 |
+| `WRITTEN_QUESTIONS.md` | 纸上题（CS336 A2 风格）：10 道手算题，覆盖激活重算、混合精度、DDP、优化器状态切分、FSDP、TP、2D 并行、alternate ring all-reduce、MFU/显存 |
+| `WRITTEN_RUBRIC.md` | 纸上题 0–3 分评分标准、关键公式与参考数字、可复跑的校验片段 |
 
 ## 快速验证
 
@@ -110,6 +112,42 @@ PP=8、M=8 时 bubble=46.67%；1F1B 与 GPipe 的渐近 bubble 相同，1F1B 的
 5. 面试题：FP16→FP8 时，权重、激活、KV cache、通信量、FLOPs 各自怎么变？
    哪些是真实加速，哪些只是省显存？
 6. 在 P4 推理实验室与 Mac 48GB（MPS）上测小模型吞吐/显存，把结果与本月估算对照。
+
+## 纸上题（CS336 A2 风格）
+
+[`WRITTEN_QUESTIONS.md`](WRITTEN_QUESTIONS.md) 是 10 道不用 GPU、只需纸笔和计算器的系统题
+（参考 Stanford CS336 Spring 2026 Assignment 2: Systems 的 off-GPU 分析题）：
+
+| 题 | 主题 | 关联代码 |
+| --- | --- | --- |
+| Q1 | 激活重算：分段 `M(k)=ceil(L/k)C+kR`、`k*`、递归嵌套 `T(L)`、计算倍率 | `memory.activation_bytes` |
+| Q2 | 混合精度：累加轨迹、ULP/master weight、autocast 数据类型、16 B/param | `memory.training_state_breakdown` |
+| Q3 | DDP：ring 通信量、naive vs flat、串行/重叠 MFU、带宽阈值 | `flops.training_flops` |
+| Q4 | 优化器状态切分：显存账本、DDP/CS336/ZeRO-1/2/3 通信量 | `memory.zero_state_per_gpu` |
+| Q5 | FSDP：FFN all-gather/reduce-scatter、计算受限上界 | 公式题 |
+| Q6 | TP：MLP 前向/反向通信、上界、attention 的 4 次 AR | 公式题 |
+| Q7 | 2D FSDP×TP：可重叠 44.23 vs 不可重叠 14.85（整数 12） | 公式题 |
+| Q8 | alternate ring all-reduce：`(N-1)S/β`，比标准慢 `N/2` | 公式 |
+| Q9 | xl 模型：MFU、激活/状态峰值、residual stream、R 与实测对比 | `flops.py` + `memory.py` |
+| Q10 | 诊断：2 卡 0.60 s/step、MFU 15.3% 的差距拆解与可证伪实验 | 综合 |
+
+用法：先独立作答，再对照 [`WRITTEN_RUBRIC.md`](WRITTEN_RUBRIC.md) 的 0–3 分标准自评
+（每题含关键公式、参考数字、常见扣分点）。不写代码也能做，但文末“校验片段”可在本目录
+运行，用 `memory.py`/`flops.py` 复算全部参考数字（纯标准库，几秒内）：
+
+```bash
+cd learning_env/scaffold/month_06_systems
+python - <<'PY'
+import pathlib
+text = pathlib.Path("WRITTEN_RUBRIC.md").read_text(encoding="utf-8")
+fence = chr(96) * 3  # 避免在 Markdown 代码块里嵌套三反引号
+code = text.split(fence + "python\n", 1)[1].split(fence, 1)[0]
+exec(compile(code, "WRITTEN_RUBRIC_snippet.py", "exec"), {"__name__": "__main__"})
+PY
+# 期望输出：WRITTEN_RUBRIC reference numbers: all assertions passed
+```
+
+> 参考数字与 `selfcheck.py`（11 项）一致；不改变任何现有代码或自检行为。
 
 ## 常见错误
 

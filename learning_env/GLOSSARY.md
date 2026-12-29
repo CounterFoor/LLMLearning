@@ -75,6 +75,12 @@
 | PPO | Proximal Policy Optimization | 近端策略优化 | 带 ratio clip 的策略梯度 |
 | GRPO | Group Relative Policy Optimization | 组相对策略优化 | 组内相对优势，去掉 critic |
 | DAPO | Decoupled Clip and Dynamic sAmpling Policy Optimization | 解耦裁剪与动态采样策略优化 | GRPO 的工程改进 |
+| Dr. GRPO | — | 无偏 GRPO 变体 | 去掉组内 std 归一化与逐序列长度归一化，改用常数归一化；Dr. GRPO 论文指出长度/难度归一化引入优化偏差（2025；CS336 A5 §5.1） |
+| RFT | Rejection Fine-Tuning | 拒绝采样微调 | 采样多条 rollout，只保留正确答案做 SFT；也叫 expert iteration（EI）（CS336 A5 §5.2） |
+| MaxRL | Maximum Likelihood Reinforcement Learning | 最大似然强化学习 | 优势除以组内均值（而非 std 或常数），平均上更看重低通过率难题（CS336 A5 §5.3，据 Tajwar et al., 2026） |
+| GSPO | Group Sequence Policy Optimization | 组序列策略优化 | 用序列内 token 重要性比率的几何平均做序列级重加权与 clip，替代 token 级 clip（CS336 A5 §6.3，据 Zheng et al., 2025） |
+| on-policy / off-policy | On-Policy / Off-Policy | 同策略 / 异策略 | on-policy：每批 rollout 后立即更新；off-policy：一次推理后做多个 minibatch 更新，样本变旧（stale），需重要性重加权修正偏差 |
+| Importance ratio | Importance Ratio | 重要性比率 | π_θ(y∣x) / π_old(y∣x)；off-policy 校正偏差但增大方差，PPO/GRPO 做 token 级 clip，GSPO 做序列级 clip |
 | BT | Bradley-Terry | Bradley-Terry 模型 | 把成对偏好转成概率 |
 | KL | Kullback-Leibler divergence | KL 散度 | 衡量两个分布的差异 |
 | RM | Reward Model | 奖励模型 | 给回答打分 |
@@ -107,8 +113,23 @@
 | BLEU | Bilingual Evaluation Understudy | 双语评估替补 | 机器翻译常用评估指标 |
 | MinHash | Min-wise independent permutations hashing | 最小哈希 | 估计集合 Jaccard 相似度 |
 | SimHash | Similarity hashing | 相似哈希 | 近重复文本检测 |
+| LSH | Locality-Sensitive Hashing | 局部敏感哈希 | 用哈希分桶快速找高相似项；MinHash + LSH 做模糊近重复文档去重（CS336 A4） |
+| Exact line deduplication | Exact Line Deduplication | 精确行去重 | 只保留全语料中仅出现一次的行；去除逐字重复的模板/页眉页脚（CS336 A4 §3.1） |
 | DCLM | DataComp-LM | DataComp 语言模型数据集 | 预训练数据基准 |
 | FineWeb | — | 预训练数据集名 | 专有名词，不是缩写 |
+| PII | Personally Identifiable Information | 个人可识别信息 | 姓名、邮箱、电话、IP、地址等；A4 用规则掩码/过滤邮箱、电话与 IPv4 |
+| Gopher quality filters | Gopher Quality Filters | Gopher 质量过滤规则 | Gopher 论文的启发式规则：词数、平均词长、省略号行比例、含字母词比例等；A4 实现其子集 |
+| Quality classifier | Quality Classifier | 质量分类器 | 用高质量/低质量样本训练分类器给网页打质量分，再按阈值过滤；A4 用 fastText |
+| Contamination | Contamination | 评测污染 | 评测集内容泄漏进训练数据导致分数虚高；需做去重/污染检查 |
+| Domain slice | Domain Slice | 领域切片 | 按领域/来源切分的评测子集（如 C4 100 domains），用于看分领域表现与退化 |
+| pass@k | Pass at k | k 次通过率 | 采样 k 个候选、至少 1 个正确/通过测试的概率估计；代码与数学评测常用 |
+| Grader agreement | Grader Agreement | 评分器一致性 | 不同评分器（人/模型/规则）判分的一致程度，可用一致率或 kappa 度量 |
+| CI | Confidence Interval | 置信区间 | 统计置信区间（如 95% CI）；本表评测语境不是持续集成（Continuous Integration） |
+| Seed variance | Seed Variance | 随机种子方差 | 同配置更换随机种子的结果波动；应报告多次运行的均值 ± 标准差 / CI |
+| fastText | — | 文本分类库 | A4 用预训练模型 lid.176.bin 做语言识别，并用其训练质量分类器 |
+| WARC / WET | Web ARChive / Web Extracted Text | 网页归档 / 网页提取文本 | Common Crawl 的原始网页归档（WARC）与提取后的纯文本（WET）；A4 从 WARC 提取文本并比对 WET |
+| Common Crawl | — | 公开网页爬取语料 | 非营利组织提供的公开网页存档；A4 数据管线的起点 |
+| Paloma | — | 语言模型评测基准 | 其 C4 100 domains 子集按 100 个常见域名切分；A4 用作验证集 |
 
 ## 4. 系统、并行与硬件
 
@@ -161,6 +182,15 @@
 | GiB | Gibibyte | 吉比字节 | 二进制 2^30 字节；`112 GB ≈ 104.3 GiB` |
 | TB | Terabyte | 太字节 | 十进制 10^12 字节 |
 | IO | Input/Output | 输入/输出 | 读写数据；FlashAttention 的 IO-aware 指减少 HBM 读写 |
+| Triton | — | GPU kernel 编程语言/DSL | OpenAI 开源；CS336 A2 用 Triton 写 FlashAttention-2 前向/反向 kernel |
+| Activation checkpointing | Activation Checkpointing | 激活检查点 / 梯度检查点 | 不保存全部激活，只保存部分检查点，反向时重算其余；用额外计算换显存（CS336 A2；约多一次前向） |
+| Mixed precision | Mixed Precision | 混合精度 | 前向/反向用 BF16/FP16 低精度，master weights、优化器状态与累加保留 FP32；FP16 常需 loss scaling |
+| Ring all-reduce | Ring All-Reduce | 环形全归约 | GPU 排成环做 reduce-scatter + all-gather；每卡通信量约 2(N−1)/N × 数据量，带宽最优（Month 06 / CS336 A2） |
+| IsoFLOPs | Iso-FLOPs | 等算力曲线 | 固定训练 FLOPs 预算下扫描模型/数据规模，取 loss 最低点估计该预算的最优配置（CS336 A3） |
+| Chinchilla scaling law | Chinchilla Scaling Law | Chinchilla 缩放律 | 算力最优时模型参数与训练 token 近似同比例扩展；Chinchilla 70B/1.4T ≈ 20 tokens/param（arXiv:2203.15556） |
+| Compute-optimal | Compute-Optimal | 算力最优 | 给定算力预算下使 loss 最低的模型规模/数据量/超参组合 |
+| Query budget | Query Budget | 查询预算 | 调用 training API 做 scaling 实验的额度；CS336 A3 为 12 B200 小时（目标 48 B200 小时训练的 25%），按预留/实际运行时间计 |
+| Training API | Training API | 训练查询接口 | 提交模型/训练超参并取回验证损失的接口；CS336 A3 为真实 B200 任务队列，本项目 P6 为确定性模拟 |
 
 ## 5. 通用、工程与文档
 
@@ -202,6 +232,8 @@
 | YAML | YAML Ain't Markup Language | 一种配置格式 | 递归缩写 |
 | OK | Okay | 正常 | 状态 |
 | ACM | Association for Computing Machinery | 美国计算机协会 | “ACM 编程题”指该协会竞赛风格的算法题 |
+| Closed-book | Closed-Book | 闭卷实现 | 不看参考实现/资料，独立从零写出组件或推导并通过测试（CS336 A1 风格；本项目 P0 用） |
+| Adapter tests | Adapter Tests | 适配器测试 | 测试通过调用你实现的 adapter 钩子判分；只填实现，不改测试文件（CS336 A1–A5 与 A4-lite 形式） |
 
 ## 6. 项目内专名与待核实项
 
@@ -210,6 +242,7 @@
 | IRTK | — | 旧方案中的机制可解释性工具名。公开检索未找到对应项目；`DECISIONS.md` 记录公开生态中 IRTK 指 Image Registration Toolkit（医学影像配准），本项目按“未核实”处理 |
 | NDIF | National Deep Inference Fabric | 美国国家深度推理设施；`nnsight` 的远程模型推理服务，需申请 API key |
 | R1 | DeepSeek-R1 | DeepSeek 的推理模型名，不是缩写 |
+| CS336 | Stanford CS336: Language Modeling from Scratch | 斯坦福大学“从零构建语言模型”课程；官网 cs336.stanford.edu、GitHub 组织 stanford-cs336 |
 | V2 / V3 / V3.2 | DeepSeek-V2 / V3 / V3.2 | DeepSeek 模型版本号，不是缩写 |
 | MH | Mechanism Hypothesis | 本项目“机制假设卡”编号前缀（如 MH-02-01） |
 | DX | Design eXperiment | 本项目“实验设计”编号前缀（如 DX-08-01） |

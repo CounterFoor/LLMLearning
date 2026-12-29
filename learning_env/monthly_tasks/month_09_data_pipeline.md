@@ -45,7 +45,7 @@
 ## 5. 脚手架与命令
 
 - 目录：`learning_env/scaffold/month_09_data_pipeline/`
-- 文件：`pipeline.py`、`selfcheck.py`、`README.md`
+- 文件：`pipeline.py`、`selfcheck.py`、`README.md`、`synthetic_web.py`、`web_filters.py`、`minhash_lsh.py`、`downstream_lm.py`、`data_lab.py`
 - 命令：
 
 ```bash
@@ -57,6 +57,70 @@ python learning_env/scaffold/month_09_data_pipeline/pipeline.py --demo
   `month_08_pretrain_ablation/train.py --data ...`。
 - 小项目回看：P5 `learning_env/projects/p5_frontier_config_lab/TASK.md`（Month 07→08 桥接）。
 - Mac 48GB：`pipeline.py`/`selfcheck.py` 为纯 Python/NumPy，本机可跑；100 step smoke 接 `month_08_pretrain_ablation/train.py`，设备自动 cuda→mps（Metal Performance Shaders，Apple GPU 加速后端）→cpu。
+
+## 5.1 数据过滤实验室（CS336 A4-lite）
+
+> Stanford CS336（Language Modeling from Scratch，斯坦福“从零构建语言模型”课程）Assignment 4（A4，数据过滤作业）的离线精简版：复现 HTML→文本、语言识别、PII 掩码、有害过滤、Gopher 规则、质量分类器、精确行去重、MinHash+LSH 近重复去重与下游评测。语料为代码生成的 103 篇合成网页（48 clean + 6 exact_dup + 10 near_dup + 8 非英文 + 6 short + 4 ellipsis + 4 garbled + 5 boilerplate + 6 PII + 5 harmful + 1 eval 泄漏）与 12 篇固定干净评测文档；不联网、确定性、纯 Python/NumPy，Windows CPU 空载约 0.4 s（负载高时约 1.1 s）跑完。
+
+### 命令
+
+```bash
+python learning_env/scaffold/month_09_data_pipeline/data_lab.py --check
+python learning_env/scaffold/month_09_data_pipeline/data_lab.py --demo --out /tmp/m09_data_lab_summary.json
+# 参数练习（K、bands、阈值）：
+python learning_env/scaffold/month_09_data_pipeline/data_lab.py --demo --out /tmp/m09_mh.json --num-hashes 64 --bands 8 --threshold 0.7
+```
+
+- 原有 `selfcheck.py`（5/5）与 `pipeline.py` 保持不变；`data_lab.py --check` 13 项 PASS。
+- `--demo` 默认写 `artifacts/data_lab_summary.json`（未跟踪生成物）；验证或提交前用 `--out` 指向临时目录，避免污染已跟踪的 `artifacts/`（`train.bin`、`val.bin`、`data_card.json`）。
+
+### 阶段与过滤器（合成语料实测漏斗 103 → 48）
+
+| 阶段 | 做法 | 实测 |
+| --- | --- | --- |
+| HTML（HyperText Markup Language，超文本标记语言）→文本 | `html.parser` 去 `script/style`、块标签换行、实体解码、空白折叠 | 103 → 103 |
+| 语言识别 | CJK 占比 + 英/法/西停用词比例，返回 `(lang, conf)`；保留 `en, conf≥0.5` | 103 → 95（删 8 非英文） |
+| 有害内容 | 关键词短语 + 词边界，hits≥3 | 95 → 90（删 5） |
+| Gopher 质量规则 | 词数 50–100000、平均词长 3–10、`...` 结尾行 ≤30%、含字母词 ≥80%、停用词 ≥2 | 90 → 76（删 6 短页、4 省略号页、4 乱码页） |
+| PII（Personally Identifiable Information，个人可识别信息）掩码 | email / IPv4 / 美式电话正则替换为占位符并计数 | email=8、phone=7、ip=6（6 篇，不删文档） |
+| 质量分类器 | 512 维 hashed unigram+bigram + 8 维统计特征 + NumPy 逻辑回归；训练池 96 篇（63/33）与语料分离 | 76 → 71（删 5 模板页）；train/val acc 1.000/1.000 |
+| 精确行去重 | SHA-256（Secure Hash Algorithm 256-bit，安全哈希算法 256 位）行哈希全语料计数，仅留出现 1 次的行 | 71 → 59（删 227 次重复行；6 原文 + 6 exact_dup 整篇消失） |
+| MinHash（Min-wise independent permutations hashing，最小哈希）+ LSH（Locality-Sensitive Hashing，局部敏感哈希） | NFD（Unicode Normalization Form D，Unicode 规范分解形式）去重音/小写/去标点；词 5-gram shingle；K=128 通用哈希签名；16 bands × 8 rows；精确 Jaccard ≥0.7 验证后并查集聚类 | 59 → 49（10 候选对 = 10 真近重复，全部删对；|估计−真实| 均值 0.0157） |
+| 去污染 | 评测 token 的 13-gram 重叠：matched≥5 且 frac≥0.5 判泄漏 | 49 → 48（删 1 篇 eval 泄漏；污染率 0.1024 → 0.0000） |
+
+### 下游效果（tiny interpolated trigram LM，固定 12 篇干净 eval，2,295 token）
+
+| 训练语料 | 文档 | Token | 保留率 | Val loss | PPL | 13-gram 污染率 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| raw（含泄漏） | 103 | 19,717 | 1.000 | 2.4482 | 11.57 | 0.1024 |
+| raw 去污染后 | 102 | 19,503 | 0.989 | 4.5158 | 91.45 | 0.0000 |
+| filtered（完整管线） | 48 | 9,030 | 0.458 | 4.2167 | 67.81 | 0.0000 |
+
+- 公平对比（raw 去污染 vs filtered）：过滤+去重让固定评测集 loss 降低 0.2991 nats/token（PPL 91.45 → 67.81）；保留 45.8% token（去掉了非英文/有害/低质/重复，行去重连带删掉 6 篇原文）。
+- raw 含泄漏时 loss 最低是“假好”：泄漏文档直接抬高了 eval 覆盖并背下评测文本；先看污染率再看 loss。
+- 实测耗时空载约 0.38 s（负载高时约 1.1 s；分类器 0.083 s、MinHash+LSH 0.044 s、下游 LM 0.152 s、其余各 <0.03 s，为空载实测）。
+
+### 陷阱（至少能口头解释）
+
+- **MinHash/LSH 参数**：`bands×rows=K`；候选概率 `1-(1-s^r)^b`，拐点 `(1/b)^(1/r)`；实测 K=128 16×8 候选 10/删 10，K=128 32×4 候选 14/删 10，K=128 4×32（拐点 0.958）候选 0/删 0，K=64 16×4 候选 76/删 10；LSH 只产生候选，必须用精确 Jaccard 复核；规范化、shingle 长度与 K 都影响估计误差（方差约 `J(1-J)/K`）。
+- **PII 假阳性/假阴性**：版本号 `1.2.3.4` 像 IPv4；日期/订单号/国际号码/分机/`[at]` 写法易误报或漏报；本地只用保留域名/号码段（`example.org`、`555-01xx`、`192.0.2.0/24` 等）；掩码占位符会进入下游 token 分布。
+- **质量分类器泄漏**：模板/近重复/同域名同时出现在 train/val 会抬高 val 准确率；本 lab 用独立合成训练池但 val_acc=1.000 仍只是“合成语料太简单”，真实 CC 须按文档/域名/近重复簇分组划分，并看 precision/recall 与阈值；用被过滤语料自评是循环论证。
+- **为什么下游评测重要**：过滤器价值由固定干净 eval 的 loss + 污染率决定，不是删了多少；泄漏会让 raw 看起来更好；tiny trigram 只是 CPU 教学代理，不能替代 430M Transformer 的结论。
+- **行去重连带删除**：全局“只留唯一行”会让被整篇复制的原文与副本一起消失。
+
+### 练习
+
+1. **换哈希**：把 `minhash_lsh.py` 的基础 shingle 哈希从 `zlib.crc32` 换成 `blake2b` 取模（或改 `MinHasher` seed），比较签名估计误差与耗时（保持确定性）。
+2. **调 bands/rows**：跑 `--num-hashes 64 --bands 8`、`--num-hashes 128 --bands 4` 等，记录候选对/真重复/漏检，推导 `1-(1-s^r)^b` 曲线并解释取舍。
+3. **过滤消融**：临时跳过某个过滤阶段（质量分类器、Gopher、MinHash 或去污染），比较最终文档数、token 保留率、eval loss 与污染率，写一张消融表。
+4. **PII 审计**：构造 `version 1.2.3.4`、`2026-01-15`、`+44 20 7946 0958` 等样本统计误报/漏报并调整正则。
+5. **换下游模型**：把 `downstream_lm.py` 的 tiny LM 换成 `month_08_pretrain_ablation/train.py` 或字符级 GPT，比较三组语料的 loss 排序。
+6. **可选真实 CC**：若能离线取得少量 WARC/WET 样本，用现有 `extract_text`/`mask_pii` 处理并人工审计 20 篇；默认命令不联网、不下载。
+
+### 诚实边界
+
+- 合成语料 103 篇、eval 12 篇；语言识别/有害过滤/PII/质量分类器都是简化启发式，真实作业用 fastText（专有名词，Facebook AI Research 开源文本分类库）`lid.176`、Dolma fastText、Resiliparse 等。
+- 本地没有 Common Crawl 全量（250B+ 页面）、没有 430M GPT-2 small 训练（CS336 A4 用 8×B200、16,384 步约 8.6B token、在 Paloma 的 C4（Colossal Clean Crawled Corpus，巨型干净网页语料库）100 domains 子集评测）；任何百分比不能外推；真实 CC 子集只作为后续可选扩展。
 
 ## 6. 门禁（通过才进入下月新主题）
 
