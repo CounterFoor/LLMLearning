@@ -1,7 +1,8 @@
 # P2 · 小模型后训练：SFT → DPO → GRPO/规则奖励（Month 04 练手项目）
 
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 SFT = Supervised Fine-Tuning，监督微调；DPO = Direct Preference Optimization，直接偏好优化；GRPO = Group Relative Policy Optimization，组相对策略优化；RLVR = Reinforcement Learning with Verifiable Rewards，可验证奖励强化学习）。
-> 配套材料：[`README.md`](README.md)（快速开始与命令）、[`KNOWLEDGE.md`](KNOWLEDGE.md)（原理详解）。
+> 配套材料：[`README.md`](README.md)（快速开始与命令）、[`KNOWLEDGE.md`](KNOWLEDGE.md)（原理详解）、[`QUESTIONS.md`](QUESTIONS.md)（5 道闭卷书面推导题）、[`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)（评分细则）。
+> 闭卷规则：书面题与 `closed_book.py` 代码题都**先闭卷写，再看参考**；推导/实现时**关闭 AI 自动补全**（Copilot / IDE autocomplete / agent 补全），写完后再对照 `losses.py`、`rl_variants.py` 与 `KNOWLEDGE.md` 自评。
 
 ## 1. 元信息
 
@@ -26,6 +27,7 @@
 - **PPO（Proximal Policy Optimization，近端策略优化）clip**：写出 `ratio`、`min(ratio·A, clip(ratio, 1-ε, 1+ε)·A)` 并解释 clip 为什么在 ratio 越界时截断梯度；能对照 `ppo_clip_loss` 与 `grpo_policy_loss(clip_low, clip_high)` 的统一实现。
 - **RLVR（Reinforcement Learning with Verifiable Rewards，可验证奖励强化学习）与边界**：说明规则奖励为什么客观、便宜、适合有 verifier 的任务，以及它的风险面——reward hacking、只看训练 reward、长度/难度偏差（Dr. GRPO）、KL 约束过弱导致的策略漂移。
 - **前沿改装**：能独立完成至少一组单变量消融（`--group_size 2`、`--beta 0.1`、`--adv_norm mean`、`--clip_variant clip_higher`），先写预测再跑，记录 reward gain / val exact-match / KL 的偏差并给出解释；能把这些开关对应到 R1-Zero/R1 流程、DAPO、Dr. GRPO 与 Qwen3 thinking/non-thinking 混合模式（事实以 [`../../SOURCES.md`](../../SOURCES.md) 为准，不编造数字）。
+- **RL 变体与闭卷推导**：能在 `add2p1` 上实现并对比 Dr. GRPO（去 std、常数归一化）、RFT（只保留正确 rollout 的监督目标）、MaxRL（除以组均值按难度重加权）、off-policy token-level 重要性采样 + clip 与 GSPO（长度归一化序列级比率 + clip）；能闭卷推导 Q1–Q5（策略梯度方差与 baseline、组均值/std 归一化、Dr. GRPO 长度/std 偏差、RFT vs GRPO、token IS / GSPO / MaxRL），并能从零实现固定接口的 DPO/GRPO 损失（不用 `torch.nn` / `torch.optim`）。
 - **诊断**：能定位本项目的典型 bug——prompt token 混入 log-prob、reference 未冻结或误用当前策略、chosen/rejected 写反、GRPO 忘记减均值/除零、old log-prob 在更新后重算、ratio/advantage 广播错误、KL 项符号写反、数据 split 泄漏。
 
 ## 3. 分关安排
@@ -36,6 +38,7 @@
 | 第 2 关 · 亲手实现 DPO 并看 margin/偏好准确率上升 | 把 Month 04 的 DPO 推导变成自己的代码，理解 margin、reference 冻结与两类偏好准确率 | 在 `workspace/projects/p2_post_training_tiny/` 新建 `losses_my.py`：自己写 `dpo_margin` / `implicit_reward` / `dpo_loss`（含零 margin = ln 2 与解析梯度检查），再对照 `losses.py`；运行 `train.py --stage dpo` | 先预测：step 0 的 val_loss = 0.6931、val_margin = 0、val_pref_acc = 0.500、policy_pref_acc ≈ 0.95；200 步后 margin > 1 且偏好准确率接近 1.0；val_loss 与 margin 是否满足 `loss ≈ softplus(-β·margin)`？ | 自己的实现通过等价/梯度检查；默认 DPO `val_pref_acc ≥ 0.80` 且 `val_margin ≥ 1.00`（实测 0.500 → 1.000，margin 0.00 → 9.31，policy_pref_acc 0.950 → 1.000，L3） |
 | 第 3 关 · GRPO 组采样 + 可验证奖励看到 reward 上升 | 把组采样、规则奖励、组内 advantage、ratio/KL/clip 接成真实 GRPO 循环 | 读 `data.verifiable_reward`、`losses.grpo_advantages` / `grpo_policy_loss` / `kl_penalty_k3` 与 `train.run_grpo`；运行 `train.py --stage grpo`；在 `losses_my.py` 里补 `grpo_advantages`、`grpo_policy_loss`、`ppo_clip_loss` 并用 selfcheck 思路对照 | 先预测：初始 sampled reward ≈ 0.81（0.785 exact + 0.1 format）；200 步后 reward 会上升多少？val exact-match 能否从 0.785 升到 0.85 以上？KL 曲线会不会单调？ | 默认 GRPO `val exact-match ≥ 0.85` 且 `reward_gain ≥ 0.05`（实测 reward 0.809 → 0.979，gain +0.170；val EM 0.785 → 0.915，L4 指标达标） |
 | 第 4 关 · 前沿改装：DAPO / Dr. GRPO 或 group size / KL 消融 | 用单变量对照理解 GRPO 各部件的作用，完成 L4 并形成“预测 → 实验 → 结论”闭环 | 至少跑 2 组不同 GRPO 配置：`--group_size 2`、`--beta 0.1`、`--adv_norm mean`（Dr. GRPO 式去 std 归一化）、`--clip_variant clip_higher`（DAPO 式非对称 clip 0.2/0.28）；把对比写入 `ablation.md` | 先预测：G=2 的 advantage 方差更大还是更小、reward gain 会升还是降？β=0.1 会压住漂移还是拖慢学习？去掉 std 除法后等效步长怎么变？clip-higher 会更激进探索吗？ | `grpo_history.jsonl` 中至少 2 个不同配置；计分板 4/4 PASS 并打印 `Ablation: ...` 行；能解释至少 2 个现象（实测见 [`README.md`](README.md) 消融表） |
+| 第 5 关（进阶加练，不计入 L1–L4 计分板）· RL 变体对比与闭卷推导 | 把 CS336 A5 的 on-policy / off-policy 变体在 tiny 任务上落地，并用书面推导检验理解 | 读 `rl_variants.py` 与 [`QUESTIONS.md`](QUESTIONS.md)；运行 `rl_variants.py --check` / `--demo`；闭卷完成 Q1–Q5 写入 `questions_my.md` 并用 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评；按 `closed_book.py --init` 模板闭卷实现后 `--check` | 先预测：Dr. GRPO 去掉 std 后有效步长变小还是变大？RFT 与 GRPO 的梯度方向/方差何时相同？MaxRL 对难题权重如何变化？off-policy 为什么 clip fraction 随 inner 步数上升？再运行对照 | `rl_variants.py --check` 16/16 PASS；`--demo` 打印合成 rollout 表与 6 个变体 tiny 对比表（默认 CPU ≤ 60 s）；`closed_book.py --check` 21/21 PASS 并写 `closed_book_pass.json`；Q1–Q5 自评 ≥ 10/15 |
 
 ## 4. 交付物（落盘 `workspace/projects/p2_post_training_tiny/`）
 
@@ -44,11 +47,13 @@
 3. `ablation.md`：至少 2 组 GRPO 配置对比表（`group_size` / `beta` / `adv_norm` / `clip_variant` → val exact-match、reward start→end、gain、预测 vs 实际），并解释 group size 与方差/采样成本、KL 系数、std 归一化、clip-higher 至少两项。
 4. `notes.md`：1 页复盘——DPO 四步推导的代码落点、`val_pref_acc` 与 `policy_pref_acc` 的区别、`val_loss = ln 2` 的来源、GRPO advantage + KL + clip 的实现要点、和 Month 04 推导/踩坑的对应；仍不懂的 2–3 个问题。
 5. `frontier_map.md`：把本项目的 SFT 冷启动、规则奖励、GRPO 组采样、DAPO clip-higher、Dr. GRPO 归一化修正对应到 R1-Zero/R1 流程、DAPO、Dr. GRPO 与 Qwen3 thinking/non-thinking（以 Qwen3 官方报告/blog 为准）；前沿数字只引用 [`../../SOURCES.md`](../../SOURCES.md)。
+6. `questions_my.md`（进阶加练）：闭卷完成 [`QUESTIONS.md`](QUESTIONS.md) 的 Q1–Q5 书面推导（先闭卷写再看参考，关闭 AI 自动补全），附 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评表（满分 15，合格 ≥ 10 且无 0 分题）。
+7. `closed_book_impl.py` + `closed_book_pass.json`（进阶加练）：`python closed_book.py --init` 生成模板后闭卷实现 DPO / GRPO / 聚合 / off-policy / RFT 损失（禁用 `torch.nn`、`torch.nn.functional`、`torch.optim` 与参考模块），`python closed_book.py --check` 21/21 PASS 后自动写 `closed_book_pass.json`。
 
 ## 5. 脚手架与命令
 
 - 目录：`learning_env/projects/p2_post_training_tiny/`（自包含，只用 `torch` / `numpy` / 标准库，不 import 其他脚手架；产出写 `artifacts/` 与 `workspace/projects/p2_post_training_tiny/`）
-- 文件：`tiny_lm.py`（`TinyLMConfig` / `TinyLM` / completion log-prob / SFT loss / 贪心与 Gumbel-max 采样）、`data.py`（`add2p1` 数据、确定性切分、`verifiable_reward`）、`losses.py`（DPO / GRPO / PPO clip / k3 KL）、`train.py`（`--stage sft|dpo|grpo` + 预设 + 评估 + 落盘）、`milestones.py`（4 关判定与计分板）、`selfcheck.py`（13 项快速自检）、`README.md`、`KNOWLEDGE.md`。
+- 文件：`tiny_lm.py`（`TinyLMConfig` / `TinyLM` / completion log-prob / SFT loss / 贪心与 Gumbel-max 采样）、`data.py`（`add2p1` 数据、确定性切分、`verifiable_reward`）、`losses.py`（DPO / GRPO / PPO clip / k3 KL）、`train.py`（`--stage sft|dpo|grpo` + 预设 + 评估 + 落盘）、`milestones.py`（4 关判定与计分板）、`selfcheck.py`（13 项快速自检）、`rl_variants.py`（Dr. GRPO / RFT / MaxRL / off-policy token clip / GSPO + `--check` 16 项 + `--demo`）、`closed_book.py`（闭卷模板 `--init` 与 AST 禁止项 + 20 项隐藏测试 `--check`）、`QUESTIONS.md`、`WRITEUP_RUBRIC.md`、`README.md`、`KNOWLEDGE.md`。
 - 命令（仓根执行；或 `cd learning_env/projects/p2_post_training_tiny` 后去掉前缀）：
 
 ```bash
@@ -62,10 +67,19 @@ python learning_env/projects/p2_post_training_tiny/train.py --stage grpo --adv_n
 python learning_env/projects/p2_post_training_tiny/train.py --stage grpo --clip_variant clip_higher
 python learning_env/projects/p2_post_training_tiny/train.py --stage sft --preset mac   # 48GB Apple Silicon；默认 device=auto
 python learning_env/projects/p2_post_training_tiny/milestones.py                       # 从 artifacts/ 重新打印计分板
+
+# 进阶加练：RL 变体检查与短对比（默认 CPU 约 20–40 s）
+python learning_env/projects/p2_post_training_tiny/rl_variants.py --check               # 16/16 PASS
+python learning_env/projects/p2_post_training_tiny/rl_variants.py --demo                # 合成 rollout 表 + 6 变体 tiny 表
+# 闭卷：生成模板（不覆盖已有文件）→ 闭卷实现 → 检查（21/21 PASS 写 closed_book_pass.json）
+python learning_env/projects/p2_post_training_tiny/closed_book.py --init
+python learning_env/projects/p2_post_training_tiny/closed_book.py --check
+python learning_env/projects/p2_post_training_tiny/closed_book.py --check --impl PATH   # 指定实现文件（测试用）
 ```
 
 - 常用参数：`--stage sft|dpo|grpo`、`--preset smoke|mac`、`--steps N`、`--batch_size N`（SFT/DPO 为序列数，GRPO 为 prompts 数）、`--lr`、`--device auto|mps|cuda|cpu`、`--seed`、`--beta`（DPO 温度默认 0.1；GRPO KL 系数默认 0.01，mac 预设 0.03）、`--group_size`、`--clip`、`--clip_variant standard|clip_higher`、`--adv_norm std|mean`、`--inner_epochs`、`--temperature`、`--init PATH`、`--out DIR`、`--log_every N`。
 - 流程说明：`dpo` 与 `grpo` 默认都从 `artifacts/sft_model.pt` 初始化（两条并行分支，不是 DPO → GRPO 串联）；若想从 DPO checkpoint 继续做 GRPO，可传 `--init artifacts/dpo_model.pt`。`train.py --stage dpo/grpo` 要求先跑过 SFT，否则会提示缺 checkpoint 并退出。
+- 进阶产物：`rl_variants.py --check` 只打印；`--demo` 不写 `artifacts/`（纯内存对比）。`closed_book.py --init` 默认写 `workspace/projects/p2_post_training_tiny/closed_book_impl.py`（已存在则跳过）；`--check` 全过写 `workspace/projects/p2_post_training_tiny/closed_book_pass.json`。两条命令都不改动现有 `artifacts/` 或默认 `train.py` 行为。
 - 落盘（默认 `artifacts/`，已在本目录 `.gitignore` 忽略）：`sft_model.pt`、`sft_result.json`、`dpo_model.pt`、`dpo_result.json`、`grpo_model.pt`、`grpo_result.json`、`grpo_history.jsonl`（每次 GRPO 追加一行，供消融与 L4 判定）、`selfcheck.json`。
 
 ## 6. 正反馈里程碑与徽章
@@ -88,6 +102,8 @@ python learning_env/projects/p2_post_training_tiny/milestones.py                
 
 ## 7. 门禁（通过才进入 Month 05 新主题）
 
+> L1–L4 与 `selfcheck.py` 13/13 保持原样；下列闭卷与变体项为进阶加练门禁，不改变 L1–L4 判定。
+
 - [ ] `selfcheck.py` 退出码 0（L1，13/13 PASS）。
 - [ ] 默认 smoke SFT 达到 L2：`val_em ≥ 0.70`（val CE 明显下降）。
 - [ ] 默认 smoke DPO 达到 L3：`val_pref_acc ≥ 0.80` 且 `val_margin ≥ 1.00`，并能解释 `val_loss = ln 2` 与 `policy_pref_acc` vs `val_pref_acc`。
@@ -95,6 +111,9 @@ python learning_env/projects/p2_post_training_tiny/milestones.py                
 - [ ] 白板 5 分钟：从 Bradley-Terry + KL 约束推出 DPO loss；写出 GRPO 组内 advantage、policy loss + KL/clip；对比 DPO（2 个模型、离线偏好对）与 GRPO（2 个模型 + 可采样策略、在线组采样、无 critic）。
 - [ ] 能解释 completion-only log-prob 切片、冻结 reference、规则奖励与 reward hacking、group size 的方差/成本权衡、Dr. GRPO 的去 std 归一化、DAPO clip-higher。
 - [ ] 交付物 5 项落盘 `workspace/projects/p2_post_training_tiny/`。
+- [ ] 闭卷完成 [`QUESTIONS.md`](QUESTIONS.md) Q1–Q5 写进 `questions_my.md`，用 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评 ≥ 10/15 且无 0 分题；推导时关闭 AI 自动补全（先闭卷写再看参考）。
+- [ ] `python rl_variants.py --check` 16/16 PASS；`python rl_variants.py --demo` 跑通（默认 CPU ≤ 60 s），能解释合成 rollout 表与 6 个变体的 tiny 对比结果。
+- [ ] 闭卷代码：`python closed_book.py --init` 后按模板实现，`python closed_book.py --check` 21/21 PASS（AST 禁止 `torch.nn` / `torch.nn.functional` / `torch.optim` 与参考模块），并写出 `closed_book_pass.json`。
 
 不过门禁不进入 Month 05 新主题：先补第 1–3 关（自检 → SFT → DPO → GRPO 指标）。
 
@@ -113,6 +132,7 @@ python learning_env/projects/p2_post_training_tiny/milestones.py                
 - 改了数据/seed 却沿用旧 `artifacts/`（计分板混入旧结果）；DPO/GRPO 没先跑 SFT 或手动删了 `sft_model.pt`；在 `--out` 指向别的目录后忘记 selfcheck.json 不在该目录。
 - MPS 兼容性：用 float64（MPS 不支持）；用 `torch.Generator(device="mps")`（本项目在 CPU 生成 Gumbel 噪声再搬到模型设备）；未设 seed 导致不可复现。
 - 把 tiny 模型的绝对指标（0.85 / 9.31 / +0.170）与真实 LLM 的 DPO/GRPO 结果直接比较，或把消融的单 seed 观察说成普遍规律。
+- 变体常见错误：把序列归一化与常数归一化在固定长度任务上的等价性忘掉（`add2p1` 答案固定 3 token，长度偏差只能靠变长 mask/任务观察）；RFT 误用 KL 或给错误 rollout 负优势；MaxRL 在全 0 奖励组忘记均值保护导致除零；off-policy token-level IS 当成精确无偏（只在第一步/与 π_old 相同时等价）；GSPO 先乘 token 比率再开方导致溢出（应先平均 log-ratio）；把 handout 的 GSPO cliprange 3e-4 与本项目 demo 的 0.2 混为一谈；闭卷实现中偷用 `torch.nn.functional.logsigmoid` 或直接 import 参考模块（AST 会拒绝）；`dpo_loss` 极端 logits 用朴素 `log(sigmoid(x))` 溢出/NaN。
 
 ## 9. 前沿模型连接
 
@@ -122,6 +142,7 @@ python learning_env/projects/p2_post_training_tiny/milestones.py                
 - **GRPO**（DeepSeekMath，arXiv:2402.03300；R1-Zero/R1、DAPO、Dr. GRPO 等采用/改进）：组内均值/标准差作为 baseline，无 critic。本项目的 `grpo_advantages`（组内标准化）、`grpo_policy_loss`（ratio + clip + KL）与“同一 prompt 采样 G 条 completion”直接对应这条路线。
 - **DAPO**（DAPO 论文，2025）：4 项技巧（动态采样、clip-higher、token-level loss、超长奖励塑形）并去掉 KL；Qwen2.5-32B 在 AIME（American Invitational Mathematics Examination，美国数学邀请赛）2024 得 50，约一半 step 超过 R1-Zero-Qwen-32B 的 47。本项目只实现了其中最易在 tiny 上落地的一个简化开关：`--clip_variant clip_higher`（下界 0.2、上界 0.28 的非对称 clip，见 `losses.grpo_policy_loss` 的 `clip_low` / `clip_high`）；KL 项仍保留为可调的 `--beta`（教学取舍，不是完整 DAPO）。实测 smoke 默认 200 步下 clip-higher 的 reward gain +0.205（val 0.925）略高于对称 clip 的 +0.170（val 0.915）；单 seed 玩具结果只用于建立直觉，不能当作 DAPO 在真实规模上的证据。
 - **Dr. GRPO**（Dr. GRPO 论文，2025）：指出 GRPO 的长度/难度归一化引入优化偏差（倾向变长），给出无偏修正。本项目答案固定 3 个 token，不涉及长度归一化，只在 `--adv_norm mean` 中演示“去掉组内标准差除法、只减均值”这一简化变体。实测在本任务里它把 reward gain 从 +0.170 降到 +0.089（val 0.810），原因更可能是固定学习率下等效步长缩小（二值奖励混合组的 std ≤ 0.5，除以 std 相当于放大梯度），而不是“去归一化一定更差”，也不是对 Dr. GRPO 结论的反驳；公平对照还需重调 lr。
+- **CS336 Spring 2026 Assignment 5（alignment / Reasoning RL）**（见 [`../../SOURCES.md`](../../SOURCES.md) §5）：handout §4–6 给出 on-policy GRPO、Dr. GRPO、RFT、MaxRL、off-policy token-level IS + clip 与 GSPO 的定义与实验默认（offpolicy_clip 0.2、offpolicy_gspo 3e-4）。本项目 `rl_variants.py` 在 `add2p1` 上独立实现并做 60 步短对比（见 [`README.md`](README.md) 实测表），`closed_book.py` 用 A1 式“禁用高层 API + 固定接口 + 隐藏测试”检查从零实现；推理/数学推导见 [`QUESTIONS.md`](QUESTIONS.md)。
 - **Qwen3 thinking / non-thinking 混合模式**：以 Qwen3 官方报告/blog 为准（[`../../SOURCES.md`](../../SOURCES.md) 暂未收录具体数字，不在此编造）。本项目只有单一固定长度的答案模式，可以把“thinking / non-thinking 数据混合”类比为 SFT / 偏好 / 规则奖励数据的配比与阶段编排问题。
 - **规模对照**（只作规模感，不声称 P2 配方可直接放大）：
 

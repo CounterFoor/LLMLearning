@@ -10,7 +10,7 @@
 | 阶段 | Phase 2 · 小规模预训练研究 |
 | 能力重心 | 证据陈述 + 压力表达 |
 | 前置 | 第 14 月：Scaling 外推 |
-| 项目轨 | 无新项目；memo 证据来自 Month 08—15 消融与 P0–P5（`learning_env/projects/`）的 tiny 实验；前沿引用须源自 `SOURCES.md` |
+| 项目轨 | 无新项目（P6 已在 Month 14→15 之间完成）；memo 证据来自 Month 08—15 消融、P0–P5 的 tiny 实验与 P6 的 scaling 预算实验（`learning_env/projects/`）；前沿引用须源自 `SOURCES.md` |
 | 本月主线 | 2–3 页技术 memo → 20 个追问 → 45–60min 模拟追问 |
 | 下月 | 第 16 月：限时面试题库 |
 
@@ -96,4 +96,4 @@ python learning_env/scaffold/month_15_memo_interview/memo_builder.py --demo
 - 前置：第 14 月：Scaling 外推
 - 后续：第 16 月：限时面试题库
 - 贯穿：每次实验前写可证伪预测；每周保留 2–3h 不产出深度块；产出只落 `workspace/`。
-- 项目轨：P0–P5 已在 Month 02—08 插入（`learning_env/projects/`），本月不新增项目；memo 的证据可回引 P0–P5 的 tiny 实验与 Month 08—15 消融。
+- 项目轨：P0–P5 已在 Month 02—08 插入、P6 已在 Month 14→15 之间完成（`learning_env/projects/`），本月不新增项目；memo 的证据可回引 P0–P5 的 tiny 实验、P6 的 scaling 预算实验与 Month 08—15 消融。

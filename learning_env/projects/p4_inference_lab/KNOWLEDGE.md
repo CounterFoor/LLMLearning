@@ -3,6 +3,7 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 KV = Key-Value，键值；MHA = Multi-Head Attention，多头注意力）。
 >
 > 对应任务卡：[`TASK.md`](TASK.md)；代码与命令：[`README.md`](README.md)。
+> 书面练习：[`QUESTIONS.md`](QUESTIONS.md) · 评分细则：[`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)（学习规则：关闭 AI 自动补全，先闭卷写再看参考实现/答案要点）。
 > 本文讲知识；实现步骤、交付物与门禁见任务卡。
 
 ## 0. 知识地图
@@ -201,6 +202,8 @@ $$P(\text{emit } x) = q(x)\min\!\left(1, \frac{p(x)}{q(x)}\right) + Z \cdot \fra
 - **概念**：以为 PagedAttention 减少计算量（它主要省显存、提高 batch 与吞吐）；以为 continuous batching 改变模型输出（只是调度）；以为 PD 分离没有代价。
 
 ## 11. 自检
+
+> 以下自检与 [`QUESTIONS.md`](QUESTIONS.md) 的 5 道书面题对应：先关闭 AI 自动补全、闭卷作答并落盘 `workspace/projects/p4_inference_lab/writeup.md`，再对照参考实现与 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 的 0–3 分档自评。
 
 - [ ] 写出 KV cache 公式，算 Llama-3-8B 每 token 128 KiB、8K 上下文 1 GiB。
 - [ ] 手算 DeepSeek-V2 MLA 576 元素/token/层 的 16-bit 与 6-bit 字节；手推 4 码 → 3 字节打包 / 解包。

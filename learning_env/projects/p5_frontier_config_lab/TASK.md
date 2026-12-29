@@ -3,6 +3,7 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 GQA = Grouped-Query Attention，分组查询注意力；MLA = Multi-head Latent Attention，多头潜在注意力；MoE = Mixture of Experts，混合专家；KV = Key-Value，键-值）。
 > 配套材料：[`README.md`](README.md)（快速开始与命令）、[`KNOWLEDGE.md`](KNOWLEDGE.md)（原理详解）。
 > 事实来源：本项目所有前沿模型数字以 [`../../SOURCES.md`](../../SOURCES.md)（核查日期 2026-12-06）为准；标注「教学近似」的字段不是官方数字，引用前以官方 config 为准。
+> 书面练习：[`QUESTIONS.md`](QUESTIONS.md) · 评分细则：[`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)（学习规则：关闭 AI 自动补全，先闭卷写再看参考实现/答案要点）。
 
 ## 1. 元信息
 
@@ -42,11 +43,12 @@
 3. `ablation_log.md` + `ablation_smoke.json`：每个 arm 的预注册预测、实际 train/eval loss、Δ（相对 baseline）、判定与原因；`ablation_smoke.json` 从 `learning_env/projects/p5_frontier_config_lab/artifacts/ablation_smoke.json` 复制一份（计分板两处都会找）。
 4. `selection_memo.md`：1 页「前沿架构选型」笔记（≥300 字符，L4 判定依据）：场景 → 架构 → 数字依据（KV cache / 激活参数 / 6N / 上下文）→ 局限与待核实字段。
 5. `reflection.md`：1 页复盘——哪些数字是 SOURCES 核实、哪些是教学近似；哪个 arm 的结果最意外；仍不懂的 2–3 个问题。
+6. `writeup.md`：闭卷完成 [`QUESTIONS.md`](QUESTIONS.md) 的 5 道书面题（dense/MoE 参数公式、KV cache 与 6ND/attention FLOPs、MoE all-to-all 下界、四个结构开关的取舍、受控消融与官方数字命中边界），先不查参考实现/答案要点，写清推导、数字、假设与局限；完成后按 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评 0–3 分。
 
 ## 5. 脚手架与命令
 
 - 目录：`learning_env/projects/p5_frontier_config_lab/`（自包含，不 import 其他脚手架；交付物写 `workspace/projects/p5_frontier_config_lab/`，运行时 artifact 写本目录 `artifacts/`）。
-- 文件：`configs.py`（20 条前沿 config + `validate_configs()`）、`estimate.py`（参数/KV/FLOPs/MoE 估算 + 官方数字命中表）、`micro_gpt.py`（可配置微型 decoder-only GPT + `TinyCorpus`）、`micro_ablation.py`（公平对照训练 + 预测 vs 观察判定）、`milestones.py`（L1–L4 计分板）、`selfcheck.py`（16 项自检）、`README.md`、`KNOWLEDGE.md`、`TASK.md`。
+- 文件：`configs.py`（20 条前沿 config + `validate_configs()`）、`estimate.py`（参数/KV/FLOPs/MoE 估算 + 官方数字命中表）、`micro_gpt.py`（可配置微型 decoder-only GPT + `TinyCorpus`）、`micro_ablation.py`（公平对照训练 + 预测 vs 观察判定）、`milestones.py`（L1–L4 计分板）、`selfcheck.py`（16 项自检）、`README.md`、`KNOWLEDGE.md`、`TASK.md`、`QUESTIONS.md`、`WRITEUP_RUBRIC.md`。
 - 命令（仓根执行；或 `cd learning_env/projects/p5_frontier_config_lab` 后去掉前缀）：
 
 ```bash
@@ -88,7 +90,8 @@ python learning_env/projects/p5_frontier_config_lab/milestones.py
 - [ ] 能解释 GQA cache 与 MLA cache 公式、6N 为何用激活参数、MoE `expert_touch%` 与 all-to-all 下界。
 - [ ] 完成 `python micro_ablation.py --preset smoke`，artifact 落盘；能解释每个 arm 的判定与 `sliding` 感受野 `1+4·(3−1)=9 < code_len 12`。
 - [ ] L4：`selection_memo.md` 落盘（≥300 字符），计分板 4/4。
-- [ ] 交付物 5 项落盘 `workspace/projects/p5_frontier_config_lab/`。
+- [ ] 交付物 6 项落盘 `workspace/projects/p5_frontier_config_lab/`（含闭卷书面题 `writeup.md`）。
+- [ ] 关闭 AI 自动补全，先闭卷完成 [`QUESTIONS.md`](QUESTIONS.md) 并落盘 `writeup.md`，再按 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评 0–3 分。
 
 不过门禁不进入 Month 08 新主题：先补第 1–2 关（config 表 + 手算命中）。
 

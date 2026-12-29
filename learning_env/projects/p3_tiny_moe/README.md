@@ -2,6 +2,7 @@
 
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)。本项目用一份自包含的字符级 GPT（Generative Pre-trained Transformer，生成式预训练 Transformer）实现，把 Month 05 的 MoE（Mixture of Experts，混合专家）路由、共享专家与 aux-loss-free（aux = auxiliary，辅助）负载均衡做成可训练模型，并配有专家利用率诊断与前沿配置/EP（Expert Parallelism，专家并行）all-to-all 估算。
 > 任务卡：[`TASK.md`](TASK.md) · 原理详解：[`KNOWLEDGE.md`](KNOWLEDGE.md)
+> 书面练习：[`QUESTIONS.md`](QUESTIONS.md) · 评分细则：[`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)（学习规则：关闭 AI 自动补全，先闭卷写再看参考实现/答案要点）。
 
 ## 快速开始
 
@@ -35,6 +36,8 @@ python learning_env/projects/p3_tiny_moe/analysis.py
 | `analysis.py` | 前沿 MoE 配置表（11 行，grounded in `../../SOURCES.md`）、激活参数占比、EP all-to-all 估算（按 top-k 列表 + 带宽敏感性）、10 项自检；写 `artifacts/frontier.json` |
 | `milestones.py` | 4 关里程碑判定与计分板：`LEVELS`、`evaluate`、`next_challenge`、`format_report`、`report_from_artifacts`；可单独运行重放计分板 |
 | `selfcheck.py` | 11 项快速自检（top-k gate 归一化与 selection、bias 更新方向、偏斜路由器玩具、shared expert 参数、active/total 参数、MoE 前向/反向、aux loss 公式、单 batch 过拟合、确定性、analysis 算术、计分板逻辑），打印 `[PASS]`/`[FAIL]`，退出码 0/1，写 `artifacts/selfcheck.json`（L1 标记） |
+| `QUESTIONS.md` | 5 道书面推导/解释题（只给背景、交付要求与 KNOWLEDGE 提示，不含答案；答案落盘 `workspace/projects/p3_tiny_moe/writeup.md`） |
+| `WRITEUP_RUBRIC.md` | 每题 0–3 分评分细则与关键答案要点/公式（对照 `model.py`、`train.py`、`analysis.py` 与 `KNOWLEDGE.md`） |
 | `.gitignore` | 忽略 `artifacts/` 与 `__pycache__/` |
 | `TASK.md` / `README.md` / `KNOWLEDGE.md` | 任务卡 / 本文件 / 原理讲义 |
 
@@ -136,6 +139,7 @@ python learning_env/projects/p3_tiny_moe/model.py
 8. **all-to-all 扫描**：自己写脚本或改 `analysis.py` 的参数，扫 tokens ∈ {2048, 8192, 32768}、bandwidth ∈ {100, 400, 900} Gbps、top-k ∈ {1, 2, 4, 8}，列敏感性表并解释。
 9. **核对 SOURCES**：在 `../../SOURCES.md` 找到 `analysis.py` 每个数字的来源行，检查 `?` / `—` 是否合理，若有遗漏或口径错误写出修正建议。
 10. **Mac 预设**：在 Apple Silicon 上跑 `--preset mac --balance none` 与 `--preset mac --balance bias`（各 1000 步），对比 loss、imbalance 与 wall time。
+11. **书面题（闭卷）**：关闭 AI 自动补全，先闭卷完成 [`QUESTIONS.md`](QUESTIONS.md) 的 5 题并把答案落盘 `workspace/projects/p3_tiny_moe/writeup.md`，再回看参考实现与 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 自评 0–3 分。
 
 ## 说明与限制
 

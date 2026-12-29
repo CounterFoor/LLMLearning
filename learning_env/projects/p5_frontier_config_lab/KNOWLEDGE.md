@@ -3,6 +3,7 @@
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 GQA = Grouped-Query Attention，分组查询注意力；MLA = Multi-head Latent Attention，多头潜在注意力；MoE = Mixture of Experts，混合专家；KV = Key-Value，键-值）。
 > 对应任务卡：[`TASK.md`](TASK.md)
 > 本项目代码与命令：[`README.md`](README.md)
+> 书面练习：[`QUESTIONS.md`](QUESTIONS.md) · 评分细则：[`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)（学习规则：关闭 AI 自动补全，先闭卷写再看参考实现/答案要点）。
 > 事实来源：[`../../SOURCES.md`](../../SOURCES.md)（核查日期 2026-12-06）；标「教学近似」的字段不是官方数字。
 > 本文讲解本项目涉及的**知识**，不是任务清单；分关、门禁与交付物见任务卡。
 
@@ -397,6 +398,8 @@ $$
 - MPS 上用 float64、CUDA-only API 或 `torch.compile`。
 
 ## 11. 自检
+
+> 以下自检与 [`QUESTIONS.md`](QUESTIONS.md) 的 5 道书面题对应：先关闭 AI 自动补全、闭卷作答并落盘 `workspace/projects/p5_frontier_config_lab/writeup.md`，再对照参考实现与 [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md) 的 0–3 分档自评。
 
 - [ ] 写出任意一个 config 的字段表：`n_layers / n_heads / n_kv_heads / head_dim / d_ff / vocab / tie_weights / n_experts / top_k / n_shared_experts` 各影响参数、cache 还是 FLOPs。
 - [ ] 闭卷写出 `P_attn`、`P_mlp`、`P_moe_total`、`P_moe_active`、`P_embed`，并手算 Mixtral 46.70B / 12.88B。

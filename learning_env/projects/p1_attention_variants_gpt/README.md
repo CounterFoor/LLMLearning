@@ -1,8 +1,9 @@
 # P1 · 把小 GPT 改装成 GQA/MQA/MLA + RoPE + KV cache
 
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
-> 任务卡：[`TASK.md`](TASK.md)（关卡、门禁、前沿连接）；知识详解：[`KNOWLEDGE.md`](KNOWLEDGE.md)。
+> 任务卡：[`TASK.md`](TASK.md)（关卡、门禁、前沿连接）；知识详解：[`KNOWLEDGE.md`](KNOWLEDGE.md)；闭卷书面题：[`QUESTIONS.md`](QUESTIONS.md) + [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)。
 > 插入位置：Month 03 之后、Month 04 之前；前置：Month 03（注意力变体）+ P0 nanoGPT（PyTorch 训练循环）。
+> **学习规则（闭卷）**：先闭卷写再看参考实现；关闭 AI 自动补全。`closed_book.py` 与 `QUESTIONS.md` 按此执行，L1—L4 里程碑不变。
 
 把 Month 03 的 NumPy 概念变成一个**可训练、可生成、可缓存解码**的微型 PyTorch GPT：同一份代码只改配置就能切换 MHA/GQA/MQA、RoPE（Rotary Position Embedding，旋转位置编码）开关、QK-Norm（Query-Key Normalization，查询-键归一化）与 sliding window（滑窗注意力），并用等价性测试和基准测试拿 4 枚徽章。
 
@@ -17,6 +18,9 @@
 | `bench.py` | Part 1：MHA/GQA/MQA/MLA cache 记账表；Part 2：tiny GPT decode 吞吐（cached vs no-cache，MHA/GQA/MQA）与记分板 |
 | `milestones.py` | 4 关（L1—L4）定义与 `format_report(...)` 记分板（纯 ASCII，无 emoji） |
 | `selfcheck.py` | 10 项自检：RoPE、repeat_kv、GQA/MQA 前向、GQA=MHA、cached decode 等价、滑窗、QK-Norm、MLA、cache 数字、训练一步 |
+| `closed_book.py` | 闭卷固定接口 harness：`--init` 在 `workspace/` 生成 9 函数骨架（不覆盖）；`--check` AST（Abstract Syntax Tree，抽象语法树）禁用检查 + 13 项隐藏边界测试 + 写 `closed_book_pass.json` |
+| `challenge.py` | 榜单式挑战：`--mode train` 预算封顶训练（val CE 奖牌）、`--mode decode` cached vs uncached 解码速度（加速比奖牌 + 个人最佳），写 `challenge_leaderboard.json` |
+| `QUESTIONS.md` / `WRITEUP_RUBRIC.md` | 5 道闭卷书面题（RoPE、GQA/MQA、QK-Norm/滑窗、cached decode、MLA）与 0—3 分评分量规 + 关键得分点 |
 | `TASK.md` | 任务卡（元信息、4 关安排、交付物、门禁、前沿连接） |
 | `KNOWLEDGE.md` | 知识详解（RoPE、GQA/MQA、cached decode、mask、QK-Norm、滑窗、MLA、常见错误、自检） |
 
@@ -31,14 +35,40 @@ python mla_lab.py --check                               # 期望：MLA 形状/ca
 python train.py --preset smoke --steps 200              # 默认 GQA 4Q/2KV，约 5 s CPU
 python train.py --preset smoke --steps 200 --n_kv_heads 4   # MHA
 python bench.py                                         # cache 表 + decode 吞吐，记分板 3/4
+python closed_book.py --init                            # 生成 workspace 闭卷骨架（不覆盖）
+python closed_book.py --check                           # 闭卷 13 项 + AST 禁用检查
+python challenge.py --seconds 15                        # 训练挑战（15 s 预算）
+python challenge.py --mode decode --seconds 15          # 解码速度挑战（15 s 预算）
 ```
 
-本机实测（2026-12-28，Windows 11，Python 3.13.17，torch 2.15.0+cpu，device=cpu；计时随机器负载波动，下表为一次干净复跑）：
+本机实测（2026-12-28 至 2026-12-29，Windows 11，Python 3.13.17，torch 2.15.0+cpu，device=cpu；计时随机器负载波动，下表为一次干净复跑）：
 
 - `selfcheck.py`：10/10 PASS，退出码 0，约 5—10 s；cached decode 与全序列 `max|diff| = 2.4e-07`。
 - `mla_lab.py --check`：8 项全 PASS；`mla_lab.py --demo`：教学 MLA 24 元素/token/层 vs MHA 128（5.3×）。
 - `train.py --preset smoke --steps 200`（GQA 4Q/2KV，93,952 参数）：train loss 3.2556 → 0.3295，val loss 3.2585 → 0.3235，4.2 s（20.8 ms/step）；sample：`'the red cat sees the corn . / the gold cat sees a '`；cached 与 uncached 贪心 token 一致。
 - `bench.py`：cache 表与 Month 03 一致（Llama-3-8B GQA 128 KiB/token、8K=1.000 GiB；MLA 576 元素/token/层）；tiny 模型 cached decode 中位加速 1.95×（MHA 2.07×、GQA 1.95×、MQA 1.90×）；`max|logit diff| = 5.96e-07`；整脚本约 12 s（含 torch 导入）。
+- `closed_book.py --check --impl <参考实现>`：13/13 PASS，AST 干净，约 0.1 s（测试本身；不含 torch 导入）；未实现的骨架 0/13、退出码 1，缺文件会打印 `--init` 指引。
+- `challenge.py --seconds 15`：校准 5 步 21.5 ms/step → 计划 684 步；实际训练 639 步、14.7 s（43.4 steps/s，`stop=wall-clock`），val CE 3.2585 → 最佳 0.2993（随机基线 3.1355），GOLD，整脚本 19.8 s。`--mode decode --seconds 15`：5 次重复 13.8 s，中位加速 2.09×（MHA 2.19×、GQA 2.09×、MQA 1.97×；cached 483.8 tok/s、uncached 214.9 tok/s），GOLD，整脚本 16.9 s；共享机器上其他复跑为 1.94×—2.12×（仍 GOLD，步数随负载在 550—640 步间波动，val CE 稳定在 0.30 左右）。
+
+## 闭卷自测与挑战赛（CS336 风格加练）
+
+**闭卷规则**：先关闭 AI 自动补全，自己写；写不出来再看 `model.py` / `KNOWLEDGE.md`。闭卷通过或订正后才对照参考实现。
+
+```bash
+python closed_book.py --init          # 创建 workspace/projects/p1_attention_variants_gpt/closed_book_impl.py（已存在则跳过）
+python closed_book.py --check         # AST 检查 + 13 项隐藏边界测试；全过写 closed_book_pass.json
+python closed_book.py --check --impl PATH   # 评测另一份实现文件
+python challenge.py --seconds 45      # 训练挑战（默认 45 s，整脚本约 50 s）
+python challenge.py --mode decode     # 解码速度挑战（默认 30 s 预算，整脚本约 35 s 以内）
+```
+
+- **固定接口**：`closed_book_impl.py` 需实现 9 个函数（签名与精确约定见 `--init` 生成的 docstring）：`rmsnorm(x, weight, eps=1e-6)`、`build_rope_tables(seq_len, head_dim, base=10000.0)`（split-half，返回 `(T, d/2)` 的 `cos/sin`）、`apply_rope(x, cos, sin)`、`repeat_kv(x, n_rep)`、`scaled_dot_product_attention(q, k, v, causal=True)`（手写 softmax、缩放 `1/sqrt(d)`、非方阵 causal 右对齐）、`gqa_attention(q, k, v, n_kv_heads, causal=True)`、`causal_mask(seq_len_q, seq_len_k, sliding_window=None)`（bool 掩码，True=可见）、`qk_norm(q, k, weight_q, weight_k, eps=1e-6)`、`cached_decode_step(q, k, v, past_kv=None, position_offset=0, sliding_window=None)`（返回 `(out, (K_full, V_full))`，cache 存 `repeat_kv` 之前、K 已旋转、完整 cache 要求 `T_past == position_offset`）。
+- **AST 禁用**：`torch.nn`、`torch.nn.functional`、`torch.optim` 的 import/属性使用；任何 `.softmax` / `.log_softmax` 属性快捷方式（必须手写 max 减法 + exp + 归一化）；import 参考模块（`model`、`mla_lab` 等）。允许 `torch` 张量算子与 `math`。
+- **隐藏测试**：13 项覆盖偶数/奇数头数、奇数 head_dim 只在定义处（attention 可奇数维度，RoPE 必须偶数并抛 `ValueError`）、`seq_len=1`、masking 量级（未来 key 设为 1000 也不泄漏）、RoPE 相对点积恒等、GQA == 重复 KV 的 MHA、cached chunk/滑窗等价、与 `model.Attention` 逐位约定对齐（`max|diff| ≈ 1e-7`）等。参考实现验证 13/13 PASS；未实现骨架 0/13。
+- **训练挑战**（`--mode train`）：在 `--seconds` 预算内用 smoke 预设训练 GQA GPT（`batch=16, block=64, lr=3e-3`），每 25% 与结束评估 val CE，取最佳；奖牌阈值（越低越好）：铜 ≤ 0.75、银 ≤ 0.45、金 ≤ 0.33；随机基线 `ln(23) = 3.1355`。校准的步数只依赖首次 5 步实测 ms/step，墙钟到点即停。
+- **解码挑战**（`--mode decode`）：与 `bench.py` Part 2 同款 tiny MHA/GQA/MQA，先验证 cached vs uncached 贪心 token 一致，再交替重复测 cached/uncached 耗时；奖牌按跨变体中位加速比（越高越好）：铜 ≥ 1.20×、银 ≥ 1.45×、金 ≥ 1.70×；同时记录 cached/uncached tokens/sec。CPU 共享机器上计时噪声大，因此用配对每次重复的比值取中位、阈值宽松；绝对 tok/s 随设备变化，奖牌以加速比为准。
+- **榜单**：结果写入 `workspace/projects/p1_attention_variants_gpt/challenge_leaderboard.json`（`train` / `decode` 各自的 `last`、`personal_best`、`runs`）。`--leaderboard PATH` 可改路径。
+- **加练徽章**（不影响 L1—L4 记分板）：`[CB] 闭卷实现`、`[LB] 训练挑战`、`[LB] 解码挑战`、`[W] 闭卷书面题`（`QUESTIONS.md` 自评 ≥ 12/15）。
 
 ## 训练开关与消融
 
@@ -120,6 +150,8 @@ MLA 行是教学配置：DeepSeek-V2 论文（arXiv:2405.04434）给出 512 维 
 
 `selfcheck.py` 只做正确性/数值断言，**不做任何计时断言**（避免机器抖动造成假失败）；吞吐只在 `bench.py` 里以 warmup + 多次中位数报告，阈值宽松（≥1.25×）。`bench.py` 的 L3 若因设备过慢没达到 1.25× 会返回退出码 1 并提示增大 `--new_tokens` 或用 `--device cpu` 复测。
 
+**加练榜单（不改变上面 L1—L4）**：`closed_book.py --check` 全过得 `[CB] 闭卷实现`；`challenge.py` 训练/解码挑战按奖牌与个人最佳写入 `challenge_leaderboard.json`（`[LB]`）；`QUESTIONS.md` + `WRITEUP_RUBRIC.md` 闭卷自评 ≥ 12/15 得 `[W]`。详见 `TASK.md` §6.1。
+
 ## 练习
 
 1. **先预测后运行**：不跑代码，手算 `bench.py` 的 4 行 cache 表（Llama-3-8B GQA = 128 KiB/token，8K = 1 GiB；MLA 576 元素/layer），再运行对照。
@@ -129,6 +161,7 @@ MLA 行是教学配置：DeepSeek-V2 论文（arXiv:2405.04434）给出 512 维 
 5. **MLA latent 宽度**：把 `mla_lab.py` 的 `MLAConfig.d_c` 从 16 改成 4/32，记录参数量、`cache_per_token_elements` 与 cached decode 等价性；写一段“为什么 DeepSeek-V2 取 512+64”的假设。
 6. **RoPE 对照**：`--use_rope 0` vs 默认，先写可证伪预测（如“无 RoPE 仍能学局部词形，但 val loss 明显更高”），跑 200 步验证并解释。
 7. **前沿连接**：读 `TASK.md` §9，挑 QK-Norm、sliding window、iRoPE 三个设计，各写 3 条与 `model.py` 开关的对应关系和来源。
+8. **闭卷挑战**：关闭 AI 自动补全，`python closed_book.py --init` 后从零写 `closed_book_impl.py`，直到 `--check` 13/13 PASS；再跑 `python challenge.py --seconds 45` 与 `--mode decode` 刷新个人最佳；最后闭卷写 `QUESTIONS.md` 并用 `WRITEUP_RUBRIC.md` 自评。
 
 ## 常见错误
 

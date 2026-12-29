@@ -1,8 +1,9 @@
 # P1 · 把小 GPT 改装成 GQA/MQA/MLA + RoPE + KV cache
 
 > 缩写全称见 [`../../GLOSSARY.md`](../../GLOSSARY.md)（如 MHA = Multi-Head Attention，多头注意力）。
-> 知识详解：[`KNOWLEDGE.md`](KNOWLEDGE.md)；快速上手：[`README.md`](README.md)。
+> 知识详解：[`KNOWLEDGE.md`](KNOWLEDGE.md)；快速上手：[`README.md`](README.md)；闭卷书面题：[`QUESTIONS.md`](QUESTIONS.md) + [`WRITEUP_RUBRIC.md`](WRITEUP_RUBRIC.md)。
 > 前置项目：[P0 · nanoGPT 桥接](../p0_nanogpt_bridge/)；对应月份：Month 03（注意力变体与 KV cache）。
+> **学习规则（闭卷）**：先闭卷写再看参考实现；关闭 AI 自动补全。闭卷 harness（`closed_book.py`）、书面题与挑战赛按此执行；原有 L1—L4 里程碑与门禁不变。
 
 ## 1. 元信息
 
@@ -44,11 +45,13 @@
 3. `bench_table.md`：L3 的 cache 表与吞吐表（含设备名、prompt/new_tokens、重复次数与中位数），以及 3—5 行解释：cache 省多少、为什么 tiny CPU 上 MHA/GQA/MQA 吞吐差很小。
 4. `ablation.md`：至少 2 组对照（如 GQA vs MHA、RoPE on/off、QK-Norm on/off、window 0 vs 4）的 val loss、参数量、训练时间与 sample；每组先写可证伪预测，再写实测与判定。
 5. `frontier_notes.md`：从 §9 选 3 个前沿设计，各写 3—5 条要点（含来源）＋ 1 个动手实验记录（例如 `--window_size 4` 或 `--qk_norm 1` 的 loss 与 cache 变化）。
+6. `closed_book_impl.py`（`workspace/`）：`python closed_book.py --init` 生成固定接口骨架，闭卷实现 `rmsnorm`、`build_rope_tables`、`apply_rope`、`repeat_kv`、`scaled_dot_product_attention`、`gqa_attention`、`causal_mask`、`qk_norm`、`cached_decode_step` 共 9 个函数；`python closed_book.py --check` 打印逐条 `[PASS]` 并写 `closed_book_pass.json`（13 项隐藏边界测试 + AST（Abstract Syntax Tree，抽象语法树）禁用检查）。
+7. `challenge_leaderboard.json`：`python challenge.py --seconds 45`（预算封顶训练）与 `python challenge.py --mode decode --seconds 30`（cached decode 速度）的奖牌与个人最佳记录；书面题闭卷作答与自评（`QUESTIONS.md` → `WRITEUP_RUBRIC.md`）。
 
 ## 5. 脚手架与命令
 
 - 目录：`learning_env/projects/p1_attention_variants_gpt/`
-- 文件：`model.py`（可配置注意力 GPT）、`mla_lab.py`（MLA + cache 记账）、`data.py`（确定性模板语料 + 字符 tokenizer）、`train.py`（微型训练 + 开关）、`bench.py`（cache 表 + decode 吞吐）、`milestones.py`（4 关记分板）、`selfcheck.py`（10 项自检）、`README.md`、`KNOWLEDGE.md`、`TASK.md`。
+- 文件：`model.py`（可配置注意力 GPT）、`mla_lab.py`（MLA + cache 记账）、`data.py`（确定性模板语料 + 字符 tokenizer）、`train.py`（微型训练 + 开关）、`bench.py`（cache 表 + decode 吞吐）、`closed_book.py`（闭卷固定接口 harness）、`challenge.py`（预算封顶训练 / 解码速度挑战）、`QUESTIONS.md` + `WRITEUP_RUBRIC.md`（书面题与评分量规）、`milestones.py`（4 关记分板）、`selfcheck.py`（10 项自检）、`README.md`、`KNOWLEDGE.md`、`TASK.md`。
 - 命令（项目目录内执行；从仓库根加前缀 `learning_env/projects/p1_attention_variants_gpt/` 也可以）：
 
 ```bash
@@ -64,6 +67,10 @@ python train.py --preset smoke --steps 200 --window_size 4   # 滑窗
 python bench.py                                  # cache 表 + decode 吞吐，记分板 3/4
 python train.py --preset mac --steps 400         # 稍大配置（Mac/GPU 可选）
 python milestones.py                             # 只看记分板
+python closed_book.py --init                     # 生成 workspace 闭卷骨架（不覆盖已有）
+python closed_book.py --check                    # 闭卷 13 项 + AST 禁用检查（也可 --impl PATH）
+python challenge.py --seconds 45                 # 预算封顶训练挑战（默认约 50 s）
+python challenge.py --mode decode --seconds 30   # cached vs uncached 解码速度挑战
 ```
 
 ## 6. 正反馈里程碑与徽章
@@ -77,6 +84,17 @@ python milestones.py                             # 只看记分板
 
 每个脚本末尾都会打印同一块 4 行记分板（`format_report`，纯 ASCII `[x]`/`[ ]`，无 emoji）和“下一关”提示。`selfcheck.py` **不做任何计时断言**，避免不同机器上抖动导致假失败；吞吐只在 `bench.py` 里用中位数报告。
 
+### 6.1 加练徽章与榜单（CS336 风格，不影响 L1—L4）
+
+| 加练 | 徽章 | 判定标准（宽松、确定性优先） | 哪里看到 |
+| --- | --- | --- | --- |
+| CB 闭卷实现 | `[CB] 闭卷实现` | `workspace/projects/p1_attention_variants_gpt/closed_book_impl.py` 通过 `python closed_book.py --check`：13/13 隐藏边界测试 PASS，且 AST 检查未使用 `torch.nn` / `torch.nn.functional` / `torch.optim` / `.softmax` 快捷方式、未 import 参考模块 | `closed_book.py`（写 `closed_book_pass.json`） |
+| LB 训练挑战 | `[LB] 训练挑战`（铜/银/金） | `python challenge.py --seconds 45`（或 `--seconds 15`）在预算内训练 smoke，最佳 val CE（Cross-Entropy，交叉熵）≤ 0.75 铜 / 0.45 银 / 0.33 金（随机基线 `ln 23 = 3.1355`） | `challenge.py`（写 `challenge_leaderboard.json`） |
+| LB 解码挑战 | `[LB] 解码挑战`（铜/银/金） | `python challenge.py --mode decode`：cached vs uncached 贪心 token 完全一致后，3 个变体中位加速 ≥ 1.20× 铜 / 1.45× 银 / 1.70× 金；同时记录 cached tokens/sec 与个人最佳 | `challenge.py`（同一 JSON） |
+| W 闭卷书面题 | `[W] 闭卷书面题` | 关闭 AI 自动补全，闭卷完成 `QUESTIONS.md` 5 题，再按 `WRITEUP_RUBRIC.md` 自评 ≥ 12/15 | `QUESTIONS.md` + `WRITEUP_RUBRIC.md` |
+
+挑战赛是加分榜单，不卡主线；时间封顶导致步数随机器负载波动，阈值按本机 CPU 宽松校准。
+
 ## 7. 门禁
 
 - [ ] `python selfcheck.py` 输出 `All checks PASS` 且退出码 0。
@@ -85,6 +103,11 @@ python milestones.py                             # 只看记分板
 - [ ] 能解释 prefill 与 decode 的差异、`position_offset` 的作用，以及 cache 场景下 causal mask 怎么从 `T×T` 变成 `T_new×(T_past+T_new)`。
 - [ ] `bench.py` 拿到 L3 徽章（记分板 3/4），并在 `workspace/` 写下自己的 cache/吞吐表与解释。
 - [ ] L4 至少完成一个改装对照，并能说出 QK-Norm、sliding window、MLA、DSA、iRoPE 各解决什么问题（各带一个 `SOURCES.md` 来源）。
+
+加练（可选，不替代以上门禁）：
+
+- [ ] 闭卷通过 `python closed_book.py --check`（13/13 PASS、AST 干净），再对照 `model.py` 订正。
+- [ ] 在 `challenge.py` 训练或解码挑战拿到至少铜牌并写入 `challenge_leaderboard.json`；书面题闭卷自评 ≥ 12/15。
 
 ## 8. 常见失败模式
 
